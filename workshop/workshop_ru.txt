@@ -1,0 +1,42 @@
+title=Dirt Town: Mod Economy — Платный магазин модов [Ручная установка]
+visibility=public
+description=[url=https://boosty.to/lrgpp][img]https://raw.githubusercontent.com/druidqwerty/DirtTownModEconomy/1272b7e5d932eeaf730ded8424778f5606591219/docs/banner.png[/img][/url]
+description=Бесплатно, исходники открыты. Код пишет нейросеть, а с меня — постановка задач, тесты и время. Если мод сделал игру лучше: [url=https://boosty.to/lrgpp]поддержать на Boosty[/url].
+description=
+description=[h1]Dirt Town: Mod Economy — Платная покупка всей техники из модов[/h1]
+description=
+description=В ванильной Dirt Town любая техника и навесное оборудование из Steam Workshop доступны [b]бесплатно[/b], ломая экономику и прогрессию карьеры.
+description=[b]Mod Economy[/b] переносит всю модовую технику в [b]магазин передовой станции[/b] с продуманными ценниками, родными превью и описаниями на русском и английском!
+description=
+description=[h2]Основные возможности[/h2]
+description=[list]
+description=[*][b]125 вручную сбалансированных позиций из 37 популярных модов Workshop:[/b] экскаваторы, шагающий драглайн, роторный экскаватор, тяжёлые бульдозеры, грейдеры, погрузчики, самосвалы, щековые дробилки, конвейеры, автокраны, тралы, мосты, стропы и паки навесного (S70, RL586, L350H, KAT 895, HX-90).
+description=[*][b]Баланс под экономику игры:[/b] от [b]750 кр[/b] (мини-отвал) и [b]2 900–38 000 кр[/b] (навесное S70, захваты, фрезы) до [b]82k–595k кр[/b] (от компактной до тяжёлой карьерной техники) и [b]780k–1.85M кр[/b] (эндгейм-гиганты и высокодоходные дробилки) — с учётом массы, мощности/момента, объёма кузова, выхода дробилок и оснащения.
+description=[*][b]Автоцены для будущих модов:[/b] если вы позже подпишетесь на новый мод вне списка, аддон сам рассчитает адекватную цену по его реальным ТТХ из [code].toml[/code].
+description=[*][b]Гибкая настройка:[/b] в [code]mod_shop_prices.toml[/code] (или [code]mod_shop_prices.local.toml[/code]) можно задать общий множитель цен ([code]price_multiplier[/code]), язык описаний ([code]auto/en/ru[/code]) или вернуть бесплатность любой позиции ([code]price = 0[/code] / [code]free = true[/code]).
+description=[*][b]Безопасность при обновлениях:[/b] автоматически пересобирает магазин при перезагрузке модов в меню и сам отключается, если будущий патч игры изменит бинарник.
+description=[/list]
+description=
+description=[h2]Как установить (вручную — 3 шага)[/h2]
+description=[i]Встроенный загрузчик Workshop в Dirt Town поддерживает только TOML-паки техники и карты и не умеет загружать нативные [code].dll[/code]. Скачайте архив с GitHub:[/i]
+description=[olist]
+description=[*]Скачайте [b]DirtTownModEconomy-v1.0.0-win64.zip[/b] с GitHub Releases (скопируйте и уберите точку в начале): [code].github.com/druidqwerty/DirtTownModEconomy/releases/latest[/code]
+description=[*]В Steam: ПКМ по [b]Dirt Town[/b] -> [b]Управление[/b] -> [b]Просмотреть локальные файлы[/b].
+description=[*]Распакуйте [b]оба[/b] файла — [code]VERSION.dll[/code] и [code]mod_shop_prices.toml[/code] — рядом с [code]dirttown.exe[/code] и запускайте игру как обычно.
+description=[/olist]
+description=
+description=[h2]Save-Guard и совместимость с сохранениями[/h2]
+description=[list]
+description=[*][b]Безопасно добавлять в текущее сохранение:[/b] уже стоящая на площадке техника не пропадёт, а некупленные модовые классы перенесутся из «Вашей техники» в магазин.
+description=[*][b]Безопасно удалять в любой момент:[/b] просто удалите [code]VERSION.dll[/code] и [code]mod_shop_prices.toml[/code]. Купленные ID из [code]player/owned.toml[/code] ванильная игра молча игнорирует без ошибок, а модовая техника снова станет бесплатной.
+description=[/list]
+description=
+description=[h2]Информация и безопасность[/h2]
+description=[list]
+description=[*][b]Проверено на:[/b] Dirt Town [code]0.2.0[/code] (билд [code]20263572033[/code]).
+description=[*][b]Минимализм и открытый код:[/b] импортирует строго только [code]KERNEL32.dll[/code] — без хуков DirectX, оверлеев и сети.
+description=[*][b]SHA-256 (v1.0.0 VERSION.dll):[/b] [code]E6E84B3FBBD25B1F3EFD0C3FE15CCA4105902B2A1041E2AD963E672183BE64E5[/code]
+description=[*][b]Исходный код, полная таблица 125 цен и лог изменений (уберите точку в начале):[/b] [code].github.com/druidqwerty/DirtTownModEconomy[/code]
+description=[/list]
+description=
+description=© 2026 druidqwerty. Лицензия MIT.

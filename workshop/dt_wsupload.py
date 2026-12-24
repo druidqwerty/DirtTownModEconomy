@@ -46,10 +46,13 @@ def read_page(path):
             elif key in ("id", "title", "visibility"):
                 page[key] = val.strip()
     page["description"] = "\n".join(lines)
+    title_bytes = len(page["title"].encode("utf-8"))
+    if title_bytes > 128:
+        fail(f"{path}: title too long ({title_bytes} bytes > 128 UTF-8 limit)")
     byte_len = len(page["description"].encode("utf-8"))
     if byte_len > 7999:
         fail(f"{path}: description too long ({byte_len} bytes > 7999 UTF-8 limit)")
-    print(f"Loaded {os.path.basename(path)}: title_len={len(page['title'])}, desc_bytes={byte_len}", flush=True)
+    print(f"Loaded {os.path.basename(path)}: title_bytes={title_bytes}, desc_bytes={byte_len}", flush=True)
     return page
 
 
@@ -70,7 +73,8 @@ def init_steam():
     api = C.CDLL(os.path.join(dll_dir, "steam_api64.dll"))
     u64, ptr = C.c_uint64, C.c_void_p
     for name, res, args in [
-        ("SteamAPI_Init", C.c_bool, []),
+        ("SteamAPI_InitFlat", C.c_int, [C.c_char_p]),
+        ("SteamAPI_RunCallbacks", None, []),
         ("SteamAPI_Shutdown", None, []),
         ("SteamAPI_SteamUGC_v018", ptr, []),
         ("SteamAPI_SteamUtils_v010", ptr, []),
@@ -92,8 +96,10 @@ def init_steam():
         fn = getattr(api, name)
         fn.restype, fn.argtypes = res, args
 
-    if not api.SteamAPI_Init():
-        fail("SteamAPI_Init failed (is Steam client running?)")
+    err_buf = C.create_string_buffer(1024)
+    init_res = api.SteamAPI_InitFlat(err_buf)
+    if init_res != 0:
+        fail(f"SteamAPI_InitFlat failed (code={init_res}): {err_buf.value.decode('utf-8', 'replace')}")
     ugc = api.SteamAPI_SteamUGC_v018()
     utils = api.SteamAPI_SteamUtils_v010()
     if not ugc or not utils or api.SteamAPI_ISteamUtils_GetAppID(utils) != APP_ID:
@@ -105,6 +111,7 @@ def wait_call(api, utils, call, struct_cls, callback_id, label):
     failed = C.c_bool()
     deadline = time.time() + 180
     while time.time() < deadline:
+        api.SteamAPI_RunCallbacks()
         if api.SteamAPI_ISteamUtils_IsAPICallCompleted(utils, call, C.byref(failed)):
             if failed.value:
                 reason = api.SteamAPI_ISteamUtils_GetAPICallFailureReason(utils, call)

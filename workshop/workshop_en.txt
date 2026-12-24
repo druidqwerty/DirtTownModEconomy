@@ -1,0 +1,42 @@
+title=Dirt Town: Mod Economy — Paid Mod Shop (125+ Vehicles & Tools) [Manual Install]
+visibility=public
+description=[url=https://boosty.to/lrgpp][img]https://raw.githubusercontent.com/druidqwerty/DirtTownModEconomy/1272b7e5d932eeaf730ded8424778f5606591219/docs/banner.png[/img][/url]
+description=Free and open source. The code is written by an AI; the direction, the testing and the time are mine. If the mod made your game better: [url=https://boosty.to/lrgpp]support on Boosty[/url].
+description=
+description=[h1]Dirt Town: Mod Economy — Paid Shop for All Modded Machinery[/h1]
+description=
+description=In vanilla Dirt Town, every vehicle and attachment from Steam Workshop spawns completely [b]free[/b], skipping career progression.
+description=[b]Mod Economy[/b] turns all modded machinery into real [b]Forward Station Shop[/b] purchases with balanced prices, native mod previews, and localized EN/RU shop descriptions!
+description=
+description=[h2]Key Features[/h2]
+description=[list]
+description=[*][b]125 hand-balanced items across 37 popular Workshop packs:[/b] excavators, walking draglines, bucket-wheel excavators, heavy dozers, road & snow graders, wheel loaders, articulated & rigid haulers, jaw crushers, conveyors, cranes, lowloaders, modular bridges, rigging kits, and S70 / loader attachments.
+description=[*][b]Calibrated to Dirt Town's vanilla economy:[/b] from [b]750 cr[/b] (mini blade) and [b]2,900–38,000 cr[/b] (S70 tools & powered grapples/cutters) up to [b]82k–595k cr[/b] (compact to heavy quarry machines) and [b]780k–1.85M cr[/b] (endgame megamachines and high-yield crushers), weighted by mass, power/torque, hopper volume, crusher yield, and operator tech.
+description=[*][b]Automatic pricing for future mods:[/b] subscribe to any new Workshop vehicle or attachment later and the addon automatically estimates a balanced price from its real specs.
+description=[*][b]Fully customizable:[/b] edit [code]mod_shop_prices.toml[/code] (or [code]mod_shop_prices.local.toml[/code]) to scale all prices ([code]price_multiplier[/code]), switch EN/RU taglines, or set [code]price = 0[/code] / [code]free = true[/code] on any item.
+description=[*][b]Hot reload & patch safe:[/b] rebuilds the shop automatically when reloading mods in the menu, and safely disables itself if a future game update changes the executable.
+description=[/list]
+description=
+description=[h2]How to Install (Manual — 3 Steps)[/h2]
+description=[i]Dirt Town's Workshop loader only handles vehicle TOML packs and maps, and cannot load native [code].dll[/code] plugins. Download the release package from GitHub:[/i]
+description=[olist]
+description=[*]Download [b]DirtTownModEconomy-v1.0.0-win64.zip[/b] from GitHub Releases (copy & remove the leading dot): [code].github.com/druidqwerty/DirtTownModEconomy/releases/latest[/code]
+description=[*]In Steam: right-click [b]Dirt Town[/b] -> [b]Manage[/b] -> [b]Browse local files[/b].
+description=[*]Extract [b]both[/b] [code]VERSION.dll[/code] and [code]mod_shop_prices.toml[/code] next to [code]dirttown.exe[/code], then launch the game normally.
+description=[/olist]
+description=
+description=[h2]Save-Guard & Uninstall Safety[/h2]
+description=[list]
+description=[*][b]Safe to add to existing saves:[/b] machines already placed on your site stay untouched; unbought modded classes simply move from YOURS to the Shop.
+description=[*][b]Safe to remove at any time:[/b] delete [code]VERSION.dll[/code] and [code]mod_shop_prices.toml[/code]. Purchased mod IDs saved in [code]player/owned.toml[/code] are cleanly ignored by vanilla Dirt Town with zero errors, and modded items return to free behavior.
+description=[/list]
+description=
+description=[h2]Info & Security[/h2]
+description=[list]
+description=[*][b]Tested on:[/b] Dirt Town [code]0.2.0[/code] (build [code]20263572033[/code]).
+description=[*][b]Minimal & Open Source:[/b] Imports strictly [code]KERNEL32.dll[/code] only — no DirectX hooks, no overlays, no network code.
+description=[*][b]SHA-256 (v1.0.0 VERSION.dll):[/b] [code]E6E84B3FBBD25B1F3EFD0C3FE15CCA4105902B2A1041E2AD963E672183BE64E5[/code]
+description=[*][b]Source code, full 125-item price list & changelog (remove the leading dot):[/b] [code].github.com/druidqwerty/DirtTownModEconomy[/code]
+description=[/list]
+description=
+description=© 2026 druidqwerty. MIT License.

@@ -1,8 +1,11 @@
 # Dirt Town: Mod Economy (`v1.0.0`)
 
-[![Support on Boosty](docs/banner.png)](https://boosty.to/lrgpp)
+[![Support on Boosty](https://raw.githubusercontent.com/druidqwerty/DirtTownModEconomy/1272b7e5d932eeaf730ded8424778f5606591219/docs/banner.png)](https://boosty.to/lrgpp)
 
 > Free and open source. The code is written by an AI; the direction, the testing and the time are mine. If the mod made your game better: [support on Boosty](https://boosty.to/lrgpp).
+
+- **Steam Workshop (Manual Install Guide):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
+- **GitHub Releases (`v1.0.0`):** https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.0.0
 
 ![Dirt Town: Mod Economy Cover](docs/cover.jpg)
 
