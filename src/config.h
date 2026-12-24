@@ -22,6 +22,7 @@ struct Settings {
     double default_vehicle_price = 180000.0;
     double default_trailer_price = 35000.0;
     double default_attachment_price = 12000.0;
+    bool require_mod_in_coop = true;
     bool debug_log = false;
 };
 

@@ -1,4 +1,4 @@
-Dirt Town: Mod Economy v1.0.1 — Installation Guide / Инструкция по установке
+Dirt Town: Mod Economy v1.0.2 — Installation Guide / Инструкция по установке
 ============================================================================
 
 [ENGLISH]
@@ -12,7 +12,7 @@ Option 1 (Recommended — from this Steam Workshop folder):
 3. Launch Dirt Town normally.
 
 Option 2 (Alternative — GitHub Releases):
-Download DirtTownModEconomy-v1.0.1-win64.zip (same CI-built files + SLSA Build Provenance) from:
+Download DirtTownModEconomy-v1.0.2-win64.zip (same CI-built files + SLSA Build Provenance) from:
   https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
 Extract VERSION.dll and mod_shop_prices.toml next to dirttown.exe.
 
@@ -21,7 +21,7 @@ To uninstall: delete VERSION.dll and mod_shop_prices.toml from the Dirt Town fol
 ----------------------------------------------------------------------------
 
 [РУССКИЙ]
-Dirt Town: Mod Economy v1.0.1 — Экономика для модовой техники
+Dirt Town: Mod Economy v1.0.2 — Экономика для модовой техники
 
 Способ 1 (основной — из этой папки Steam Workshop):
 1. В Steam: ПКМ по «Dirt Town» -> Управление -> Просмотреть локальные файлы
@@ -33,7 +33,7 @@ Dirt Town: Mod Economy v1.0.1 — Экономика для модовой те�
 3. Запустите Dirt Town как обычно.
 
 Способ 2 (альтернативный — GitHub Releases):
-Скачайте DirtTownModEconomy-v1.0.1-win64.zip (та же CI-сборка + SLSA Build Provenance) с:
+Скачайте DirtTownModEconomy-v1.0.2-win64.zip (та же CI-сборка + SLSA Build Provenance) с:
   https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
 Распакуйте VERSION.dll и mod_shop_prices.toml рядом с dirttown.exe.
 

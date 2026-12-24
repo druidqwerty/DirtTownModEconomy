@@ -1,5 +1,22 @@
 # MODLOG — Dirt Town: Mod Economy
 
+## v1.0.2 (2026-12-24)
+
+### Host Co-op Enforcement (`require_mod_in_coop`)
+- **Protocol Reverse Engineering (`dirttown.exe` build `20263572033`):**
+  - Identified 3 single-caller, 100%-unique handshake functions: `serialize_hello` (`RVA 0x08c3c80`), `deserialize_hello` (`RVA 0x08b2930`), `check_data_stamp` (`RVA 0x08b48b0`), plus `game_operator_new` (`RVA 0x1c974d0`, decoded directly from `check_data_stamp + 0x3A`).
+  - Verified `Hello.tickrate_hz` (`+0x40`, `uint16_t`, normally `60`) is never rejected or stored by vanilla hosts (only logs a benign message if `!= host_hz`), enabling a 100% vanilla-host-compatible 6-bit presence tag (`0xA400` / mask `0xFC00`, low 10 bits preserving real tickrate `0..1023`).
+  - Verified `turn_away` (`0x1408c4660`) transmits UTF-8 rejection strings up to `256` bytes directly to the joiner's UI before map download.
+- **Implementation:**
+  - Added `require_mod_in_coop = true` (default `true`, toggleable in `mod_shop_prices.toml` / `.local.toml`) in `src/config.{h,cpp}`, `config/mod_shop_prices.toml`, `workshop/content/mod_shop_prices.toml`, and `tools/verify_prices.py`.
+  - Extended `src/aob.{h,cpp}` to resolve all 17/17 targets (`13` core shop + `4` co-op handshake) with graceful degradation if a future patch changes networking signatures only.
+  - Added `Hook_serialize_hello` (RAII-restores stack `Hello+0x40`, tags only when `enabled = true`), `Hook_deserialize_hello` (strips tag back to clean tickrate on modded hosts, sets TLS flag), and `Hook_check_data_stamp` (preserves vanilla data-stamp mismatches, rejects unmodded joiners with a 129-byte bilingual `EN / RU` notice allocated on the game's MinGW heap with safe 15-byte SSO fallback).
+- **Verification:**
+  - Independent audit (`critic-3`, Neon XHigh): **VERDICT: PASS** (0 defects).
+  - Offline unit tests (`test_mod_economy.exe`): **9/9 PASS** (including `17/17` live AOB targets, co-op fallback test, `KERNEL32.dll`-only + 17/17 forwarders, and `Test 9` config/tag roundtrip); `verify_prices.py` (normal + `--ci`) **100% PASS**.
+
+---
+
 ## v1.0.1 (2026-12-24)
 
 ### Comprehensive Audit (Code/CI, Economy/Taglines, Multiplayer/Shop UI)

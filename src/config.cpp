@@ -1155,6 +1155,13 @@ bool ParseConfigToml(const std::string& content, Config& cfg, std::string* errOu
                             return false;
                         }
                         tmp.settings.default_attachment_price = std::clamp(d, 0.0, kMaxShopPrice);
+                    } else if (key == "require_mod_in_coop") {
+                        bool b = false;
+                        if (!ParseTomlBool(val, b)) {
+                            SetError(errOut, lineNum, "expected boolean for settings.require_mod_in_coop");
+                            return false;
+                        }
+                        tmp.settings.require_mod_in_coop = b;
                     } else if (key == "debug_log") {
                         bool b = false;
                         if (!ParseTomlBool(val, b)) {

@@ -36,6 +36,7 @@ REQUIRED_SETTINGS: Dict[str, type | Tuple[type, ...]] = {
     "default_vehicle_price": (int, float),
     "default_trailer_price": (int, float),
     "default_attachment_price": (int, float),
+    "require_mod_in_coop": bool,
     "debug_log": bool,
 }
 

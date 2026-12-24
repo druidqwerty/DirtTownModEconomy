@@ -14,6 +14,7 @@ auto_price_unlisted = true       # Automatically price any future Workshop mods 
 default_vehicle_price = 180000.0
 default_trailer_price = 35000.0
 default_attachment_price = 12000.0
+require_mod_in_coop = true       # Require joining co-op players to have Dirt Town: Mod Economy installed; set false to allow friends without the mod
 debug_log = false
 
 # ------------------------------------------------------------------------------

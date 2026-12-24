@@ -88,9 +88,13 @@ using FnLoadShop       = Shop*(__fastcall*)();
 using FnParseShop      = Shop*(__fastcall*)(Shop* sretOut, const LibstdcxxString* text);
 using FnShopDtor       = void(__fastcall*)();
 using FnStationItems   = StationItemSpan*(__fastcall*)(StationItemSpan* out);
-using FnGetModRegistry = void*(__fastcall*)();
-using FnFindModItem    = const void*(__fastcall*)(void* reg, const LibstdcxxStringView* id);
-using FnGetModGen      = uint64_t(__fastcall*)();
+using FnGetModRegistry   = void*(__fastcall*)();
+using FnFindModItem      = const void*(__fastcall*)(void* reg, const LibstdcxxStringView* id);
+using FnGetModGen        = uint64_t(__fastcall*)();
+using FnSerializeHello   = void(__fastcall*)(void* msg, void* outBuf);
+using FnDeserializeHello = bool(__fastcall*)(const uint8_t* data, size_t len, void* out);
+using FnCheckDataStamp   = LibstdcxxString*(__fastcall*)(LibstdcxxString* sretOut, uint64_t joinerStamp, uint64_t hostStamp);
+using FnGameOperatorNew  = void*(__fastcall*)(size_t size);
 
 INIT_ONCE g_shopLockOnce = INIT_ONCE_STATIC_INIT;
 CRITICAL_SECTION g_shopLock{};
@@ -115,6 +119,28 @@ struct ShopLockGuard {
 
 std::atomic<bool> g_shopInitialized{false};
 std::atomic<uint64_t> g_lastModGen{0};
+std::atomic<bool> g_economyEnabled{false};
+std::atomic<bool> g_requireModInCoop{true};
+
+constexpr size_t   kHelloTickrateOffset = 0x40;
+constexpr uint16_t kCoopTagMask         = 0xFC00u;
+constexpr uint16_t kCoopTagValue        = 0xA400u;
+constexpr uint16_t kCoopTickrateMask    = 0x03FFu;
+static_assert((kCoopTagValue & kCoopTagMask) == kCoopTagValue, "kCoopTagValue must fit inside kCoopTagMask");
+static_assert(static_cast<unsigned>(kCoopTagMask ^ kCoopTickrateMask) == 0xFFFFu,
+              "kCoopTagMask and kCoopTickrateMask must partition uint16_t");
+
+constexpr char kCoopRejectMsg[] =
+    "Host requires Dirt Town: Mod Economy (Workshop #3862247526) / "
+    "Хост требует Dirt Town: Mod Economy (Workshop #3862247526)";
+constexpr size_t kCoopRejectMsgLen = sizeof(kCoopRejectMsg) - 1;
+static_assert(kCoopRejectMsgLen > 15 && kCoopRejectMsgLen <= 256,
+              "kCoopRejectMsg must exceed SSO and fit turn_away 256-byte limit");
+
+constexpr char kCoopRejectFallback[] = "Mod Economy req";
+constexpr size_t kCoopRejectFallbackLen = sizeof(kCoopRejectFallback) - 1;
+static_assert(kCoopRejectFallbackLen == 15,
+              "kCoopRejectFallback must be 15 bytes to fit libstdc++ SSO buffer");
 
 bool g_capturedVanilla = false;
 std::string g_vanillaShopToml;
@@ -125,15 +151,19 @@ std::wstring g_dllDir;
 ResolvedTargets g_targets{};
 Shop* g_shopSingleton = nullptr;
 
-FnIsOwned        g_origIsOwned    = nullptr;
-FnLoadShop       g_origLoadShop   = nullptr;
-FnParseShop      g_origParseShop  = nullptr;
-FnFindShopEntry  g_findShopEntry  = nullptr;
-FnShopDtor       g_shopDtor       = nullptr;
-FnStationItems   g_stationItems   = nullptr;
-FnGetModRegistry g_getModRegistry = nullptr;
-FnFindModItem    g_findModItem    = nullptr;
-FnGetModGen      g_getModGen      = nullptr;
+FnIsOwned          g_origIsOwned          = nullptr;
+FnLoadShop         g_origLoadShop         = nullptr;
+FnParseShop        g_origParseShop        = nullptr;
+FnFindShopEntry    g_findShopEntry        = nullptr;
+FnShopDtor         g_shopDtor             = nullptr;
+FnStationItems     g_stationItems         = nullptr;
+FnGetModRegistry   g_getModRegistry       = nullptr;
+FnFindModItem      g_findModItem          = nullptr;
+FnGetModGen        g_getModGen            = nullptr;
+FnSerializeHello   g_origSerializeHello   = nullptr;
+FnDeserializeHello g_origDeserializeHello = nullptr;
+FnCheckDataStamp   g_origCheckDataStamp   = nullptr;
+FnGameOperatorNew  g_gameOpNew            = nullptr;
 
 uint8_t g_origTailBytes[4]{};
 bool g_tailPatched = false;
@@ -142,6 +172,7 @@ bool g_installed = false;
 
 thread_local bool t_captureVanilla = false;
 thread_local bool t_inRebuildShop = false;
+thread_local bool t_lastJoinerHasMod = false;
 
 std::string_view TrimAsciiView(std::string_view sv) {
     size_t start = 0;
@@ -685,6 +716,8 @@ void RebuildShopLocked(uint64_t gen, bool reloadConfig) {
         Config freshCfg{};
         LoadConfigFromDir(g_dllDir, freshCfg);
         dtme::log::SetDebugEnabled(freshCfg.settings.debug_log);
+        g_economyEnabled.store(freshCfg.settings.enabled, std::memory_order_release);
+        g_requireModInCoop.store(freshCfg.settings.require_mod_in_coop, std::memory_order_release);
         g_config = std::move(freshCfg);
     }
 
@@ -883,6 +916,95 @@ bool __fastcall Hook_is_owned(void* self, const LibstdcxxStringView* id) {
     return !inShop;
 }
 
+void AssignLibstdcxxRejection(LibstdcxxString* str, const char* msg, size_t len) {
+    if (!str) {
+        return;
+    }
+    if (len > 15 && g_gameOpNew) {
+        void* heap = g_gameOpNew(len + 1);
+        if (heap) {
+            auto* dst = static_cast<char*>(heap);
+            std::memcpy(dst, msg, len);
+            dst[len] = '\0';
+            str->_M_p = dst;
+            str->_M_len = len;
+            str->_M_cap = len;
+            return;
+        }
+    }
+
+    const size_t fbLen = (len <= 15) ? len : kCoopRejectFallbackLen;
+    const char* fbSrc = (len <= 15) ? msg : kCoopRejectFallback;
+    std::memcpy(str->_M_buf, fbSrc, fbLen);
+    str->_M_buf[fbLen] = '\0';
+    str->_M_p = str->_M_buf;
+    str->_M_len = fbLen;
+}
+
+void __fastcall Hook_serialize_hello(void* msg, void* outBuf) {
+    if (msg && g_economyEnabled.load(std::memory_order_acquire)) {
+        auto* hzPtr = reinterpret_cast<uint16_t*>(static_cast<uint8_t*>(msg) + kHelloTickrateOffset);
+        struct TickrateTagGuard {
+            uint16_t* ptr;
+            uint16_t orig;
+            explicit TickrateTagGuard(uint16_t* p) : ptr(p), orig(*p) {
+                *ptr = static_cast<uint16_t>((orig & kCoopTickrateMask) | kCoopTagValue);
+            }
+            ~TickrateTagGuard() {
+                *ptr = orig;
+            }
+            TickrateTagGuard(const TickrateTagGuard&) = delete;
+            TickrateTagGuard& operator=(const TickrateTagGuard&) = delete;
+        } guard(hzPtr);
+        g_origSerializeHello(msg, outBuf);
+        return;
+    }
+    g_origSerializeHello(msg, outBuf);
+}
+
+bool __fastcall Hook_deserialize_hello(const uint8_t* data, size_t len, void* out) {
+    t_lastJoinerHasMod = false;
+    const bool ok = g_origDeserializeHello(data, len, out);
+    if (ok && out) {
+        auto* hzPtr = reinterpret_cast<uint16_t*>(static_cast<uint8_t*>(out) + kHelloTickrateOffset);
+        const uint16_t rawHz = *hzPtr;
+        if ((rawHz & kCoopTagMask) == kCoopTagValue) {
+            t_lastJoinerHasMod = true;
+            *hzPtr = static_cast<uint16_t>(rawHz & kCoopTickrateMask);
+        }
+    }
+    return ok;
+}
+
+LibstdcxxString* __fastcall Hook_check_data_stamp(
+    LibstdcxxString* sretOut,
+    uint64_t joinerStamp,
+    uint64_t hostStamp
+) {
+    const bool joinerHasMod = t_lastJoinerHasMod;
+    t_lastJoinerHasMod = false;
+
+    LibstdcxxString* res = g_origCheckDataStamp(sretOut, joinerStamp, hostStamp);
+    if (res && res->_M_len != 0) {
+        return res;
+    }
+
+    if (res &&
+        g_economyEnabled.load(std::memory_order_acquire) &&
+        g_requireModInCoop.load(std::memory_order_acquire)) {
+        if (!joinerHasMod) {
+            dtme::log::Info(
+                "Co-op joiner rejected: Dirt Town Mod Economy required by host (require_mod_in_coop = true)"
+            );
+            AssignLibstdcxxRejection(res, kCoopRejectMsg, kCoopRejectMsgLen);
+        } else {
+            dtme::log::Info("Co-op joiner verified: Dirt Town Mod Economy active");
+        }
+    }
+
+    return res;
+}
+
 struct SuspendedThread {
     HANDLE handle;
 };
@@ -1050,6 +1172,11 @@ void RollbackInstall() {
     g_origIsOwned = nullptr;
     g_origLoadShop = nullptr;
     g_origParseShop = nullptr;
+    g_origSerializeHello = nullptr;
+    g_origDeserializeHello = nullptr;
+    g_origCheckDataStamp = nullptr;
+    g_gameOpNew = nullptr;
+    g_economyEnabled.store(false, std::memory_order_release);
     g_installed = false;
 }
 
@@ -1065,11 +1192,14 @@ bool Install(uintptr_t moduleBase, const std::wstring& dllDir) {
     Config cfg{};
     LoadConfigFromDir(dllDir, cfg);
     dtme::log::SetDebugEnabled(cfg.settings.debug_log);
+    g_economyEnabled.store(cfg.settings.enabled, std::memory_order_release);
+    g_requireModInCoop.store(cfg.settings.require_mod_in_coop, std::memory_order_release);
 
     dtme::log::Info(
-        "Config loaded: from_file=%d, enabled=%d, lang=%s, mult=%.3f, auto_price=%d, explicit_rules=%zu, debug=%d",
+        "Config loaded: from_file=%d, enabled=%d, require_coop=%d, lang=%s, mult=%.3f, auto_price=%d, explicit_rules=%zu, debug=%d",
         cfg.loaded_from_file ? 1 : 0,
         cfg.settings.enabled ? 1 : 0,
+        cfg.settings.require_mod_in_coop ? 1 : 0,
         cfg.settings.language.c_str(),
         cfg.settings.price_multiplier,
         cfg.settings.auto_price_unlisted ? 1 : 0,
@@ -1085,6 +1215,7 @@ bool Install(uintptr_t moduleBase, const std::wstring& dllDir) {
     ResolvedTargets targets{};
     std::string diag;
     if (!ResolveTargetsFromModule(moduleBase, targets, &diag)) {
+        g_economyEnabled.store(false, std::memory_order_release);
         dtme::log::Error("AOB resolution failed (0 patches applied): %s", diag.c_str());
         return false;
     }
@@ -1107,6 +1238,16 @@ bool Install(uintptr_t moduleBase, const std::wstring& dllDir) {
         static_cast<unsigned long long>(targets.get_mod_gen)
     );
 
+    if (targets.coop_targets_resolved) {
+        dtme::log::Info(
+            "Co-op AOB targets resolved: serialize_hello=0x%llx deserialize_hello=0x%llx check_data_stamp=0x%llx op_new=0x%llx",
+            static_cast<unsigned long long>(targets.serialize_hello),
+            static_cast<unsigned long long>(targets.deserialize_hello),
+            static_cast<unsigned long long>(targets.check_data_stamp),
+            static_cast<unsigned long long>(targets.game_operator_new)
+        );
+    }
+
     g_config = std::move(cfg);
     g_targets = targets;
     g_shopSingleton  = reinterpret_cast<Shop*>(targets.shop_singleton);
@@ -1116,10 +1257,14 @@ bool Install(uintptr_t moduleBase, const std::wstring& dllDir) {
     g_getModRegistry = reinterpret_cast<FnGetModRegistry>(targets.get_mod_registry);
     g_findModItem    = reinterpret_cast<FnFindModItem>(targets.find_mod_item);
     g_getModGen      = reinterpret_cast<FnGetModGen>(targets.get_mod_gen);
+    g_gameOpNew      = targets.coop_targets_resolved
+        ? reinterpret_cast<FnGameOperatorNew>(targets.game_operator_new)
+        : nullptr;
 
     MH_STATUS st = MH_Initialize();
     if (st != MH_OK) {
         dtme::log::Error("MH_Initialize failed: %s (%d)", MH_StatusToString(st), static_cast<int>(st));
+        RollbackInstall();
         return false;
     }
     g_mhInitialized = true;
@@ -1157,6 +1302,47 @@ bool Install(uintptr_t moduleBase, const std::wstring& dllDir) {
         return false;
     }
 
+    bool coopHooksCreated = false;
+    if (targets.coop_targets_resolved) {
+        st = MH_CreateHook(
+            reinterpret_cast<LPVOID>(targets.serialize_hello),
+            reinterpret_cast<LPVOID>(&Hook_serialize_hello),
+            reinterpret_cast<LPVOID*>(&g_origSerializeHello)
+        );
+        if (st != MH_OK) {
+            dtme::log::Error("MH_CreateHook(serialize_hello) failed: %s", MH_StatusToString(st));
+            RollbackInstall();
+            return false;
+        }
+
+        st = MH_CreateHook(
+            reinterpret_cast<LPVOID>(targets.deserialize_hello),
+            reinterpret_cast<LPVOID>(&Hook_deserialize_hello),
+            reinterpret_cast<LPVOID*>(&g_origDeserializeHello)
+        );
+        if (st != MH_OK) {
+            dtme::log::Error("MH_CreateHook(deserialize_hello) failed: %s", MH_StatusToString(st));
+            RollbackInstall();
+            return false;
+        }
+
+        st = MH_CreateHook(
+            reinterpret_cast<LPVOID>(targets.check_data_stamp),
+            reinterpret_cast<LPVOID>(&Hook_check_data_stamp),
+            reinterpret_cast<LPVOID*>(&g_origCheckDataStamp)
+        );
+        if (st != MH_OK) {
+            dtme::log::Error("MH_CreateHook(check_data_stamp) failed: %s", MH_StatusToString(st));
+            RollbackInstall();
+            return false;
+        }
+        coopHooksCreated = true;
+    } else {
+        dtme::log::Warn(
+            "Co-op mod verification disabled: network handshake AOB signatures did not match this build"
+        );
+    }
+
     if (!ApplyTailPatch(targets.is_owned_mod_tail, targets.jmp_rel8)) {
         RollbackInstall();
         return false;
@@ -1176,7 +1362,11 @@ bool Install(uintptr_t moduleBase, const std::wstring& dllDir) {
             "vanilla shop will be recovered from Shop singleton on first load_shop call"
         );
     }
-    dtme::log::Info("All 3 hooks + 4-byte is_owned_mod_tail patch installed successfully");
+    if (coopHooksCreated) {
+        dtme::log::Info("All 6 hooks (3 core + 3 co-op) + 4-byte is_owned_mod_tail patch installed successfully");
+    } else {
+        dtme::log::Info("Core 3 hooks + 4-byte is_owned_mod_tail patch installed successfully (co-op verification disabled)");
+    }
     return true;
 }
 

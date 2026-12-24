@@ -1,4 +1,4 @@
-# Dirt Town: Mod Economy (`v1.0.1`)
+# Dirt Town: Mod Economy (`v1.0.2`)
 
 [![Build, Test & Attest Release](https://github.com/druidqwerty/DirtTownModEconomy/actions/workflows/release.yml/badge.svg)](https://github.com/druidqwerty/DirtTownModEconomy/actions/workflows/release.yml)
 [![Support on Boosty](https://raw.githubusercontent.com/druidqwerty/DirtTownModEconomy/1272b7e5d932eeaf730ded8424778f5606591219/docs/banner.png)](https://boosty.to/lrgpp)
@@ -6,7 +6,7 @@
 > Free and open source. The code is written by an AI; the direction, the testing and the time are mine. If the mod made your game better: [support on Boosty](https://boosty.to/lrgpp).
 
 - **Steam Workshop (Primary Install):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
-- **GitHub Releases (`v1.0.1`, Alternative Install):** https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.0.1
+- **GitHub Releases (`v1.0.2`, Alternative Install):** https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.0.2
 
 ![Dirt Town: Mod Economy Cover](docs/cover.jpg)
 
@@ -34,7 +34,7 @@ In Dirt Town (`0.2.0`, build `20263572033`), `Game::is_owned()` unconditionally 
 
 ### Option 2 (Alternative — GitHub Releases)
 
-1. Download **`DirtTownModEconomy-v1.0.1-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) (identical CI-built binary with SLSA Build Provenance & `SHA256SUMS.txt`).
+1. Download **`DirtTownModEconomy-v1.0.2-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) (identical CI-built binary with SLSA Build Provenance & `SHA256SUMS.txt`).
 2. Extract **`VERSION.dll`** and **`mod_shop_prices.toml`** into the game root folder next to `dirttown.exe`.
 
 To uninstall, simply delete `VERSION.dll` and `mod_shop_prices.toml`.
@@ -52,6 +52,7 @@ auto_price_unlisted = true       # Auto-price future Workshop mods not listed be
 default_vehicle_price = 180000.0
 default_trailer_price = 35000.0
 default_attachment_price = 12000.0
+require_mod_in_coop = true       # Host: require joining friends to have this mod (set false to allow vanilla clients)
 debug_log = false
 ```
 
@@ -77,7 +78,7 @@ debug_log = false
   - **Zero handshake/join conflicts:** `VERSION.dll` patches the shop strictly in memory and never modifies `data.pack` or game files on disk (data stamps match vanilla clients).
   - **Host + Client both with addon:** Fully compatible; each player buys modded machines into their own local `player/owned.toml`.
   - **Host without addon + Client with addon:** Fully compatible; the client buys mods locally and spawns them on the host normally.
-  - **Host with addon + Client without addon:** Safe (no crashes or desync), though Dirt Town's ownership check is client-authoritative — a guest without `VERSION.dll` can still spawn modded vehicles for free. For uniform co-op progression, install the addon on all participating players.
+  - **Host with addon + Client without addon (`require_mod_in_coop = true`, default):** The host automatically rejects unmodded joiners (or players with `enabled = false`) before map download with a clear EN/RU on-screen message so nobody can spawn modded vehicles for free. Set `require_mod_in_coop = false` in `mod_shop_prices.toml` (or `.local.toml`) on the host if you want to allow vanilla friends to join.
   - **Driving a teammate's modded vehicle:** Allowed normally without granting a free shop unlock.
 - **Minimal & Auditable:** Built with MSVC `/MT` (zero external runtime DLLs), imports strictly `KERNEL32.dll` only — no DirectX hooks, no overlays, no network calls.
 - **Tested on:** Dirt Town `0.2.0` (build `20263572033`, `staging4`).

@@ -420,6 +420,74 @@ bool ResolveTargetsFromText(
     }
     res.get_mod_gen = textVA + getModGenOff;
 
+    // 9. Optional co-op handshake targets (best-effort; core shop stays active if these miss).
+    // 9a. serialize_hello (0x1408c3c80)
+    static constexpr int16_t kPatSerializeHello[] = {
+        0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54,
+        0x55, 0x57, 0x56, 0x53,
+        0x48, 0x81, 0xEC, 0x88, 0x00, 0x00, 0x00,
+        0x48, 0x8B, 0x72, 0x08,
+        0x48, 0x89, 0xD3,
+        0x49, 0x89, 0xCD,
+        0x48, 0x89, 0x54, 0x24, 0x58
+    };
+    // 9b. deserialize_hello (0x1408b2930)
+    static constexpr int16_t kPatDeserializeHello[] = {
+        0x41, 0x57, 0x41, 0x56, 0x41, 0x54,
+        0x55, 0x57, 0x56, 0x53,
+        0x48, 0x83, 0xEC, 0x50,
+        0x48, 0x85, 0xD2,
+        0x7E, 0x05,
+        0x80, 0x39, 0x01,
+        0x74, 0x18
+    };
+    // 9c. check_data_stamp (0x1408b48b0) + game_operator_new (0x141c974d0) via +0x35/+0x3A
+    static constexpr int16_t kPatCheckDataStamp[] = {
+        0x48, 0x83, 0xEC, 0x28,
+        0x49, 0x89, 0xC9,
+        0x4C, 0x39, 0xC2,
+        0x75, 0x24,
+        0x48, 0x8D, 0x41, 0x10,
+        0xC6, 0x41, 0x10, 0x00,
+        0x48, 0x89, 0x01,
+        0x4C
+    };
+    static constexpr uint8_t kExpectedOpNewCall[6] = {
+        0xB9, 0x27, 0x00, 0x00, 0x00, 0xE8
+    };
+
+    size_t serializeHelloOff = 0;
+    size_t deserializeHelloOff = 0;
+    size_t checkDataStampOff = 0;
+    uintptr_t gameOpNewVA = 0;
+    size_t gameOpNewOff = 0;
+
+    const bool coopOk =
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatSerializeHello, "serialize_hello", serializeHelloOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatDeserializeHello, "deserialize_hello", deserializeHelloOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatCheckDataStamp, "check_data_stamp", checkDataStampOff, nullptr) &&
+        MatchBytes(textBytes, textSize, checkDataStampOff + 0x35,
+                   kExpectedOpNewCall, sizeof(kExpectedOpNewCall)) &&
+        DecodeRipRelative(textBytes, textSize, textVA, checkDataStampOff + 0x3A, 1, 5, gameOpNewVA) &&
+        VAInText(gameOpNewVA, textVA, textSize, gameOpNewOff);
+
+    if (coopOk) {
+        res.serialize_hello = textVA + serializeHelloOff;
+        res.deserialize_hello = textVA + deserializeHelloOff;
+        res.check_data_stamp = textVA + checkDataStampOff;
+        res.game_operator_new = gameOpNewVA;
+        res.coop_targets_resolved = true;
+    } else {
+        res.serialize_hello = 0;
+        res.deserialize_hello = 0;
+        res.check_data_stamp = 0;
+        res.game_operator_new = 0;
+        res.coop_targets_resolved = false;
+    }
+
     out = res;
     return true;
 }

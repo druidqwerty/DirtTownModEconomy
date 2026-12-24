@@ -27,7 +27,7 @@ description=[/olist]
 description=
 description=[h2]Способ 2 (альтернативный: с GitHub Releases)[/h2]
 description=[olist]
-description=[*]Скачайте [b]DirtTownModEconomy-v1.0.1-win64.zip[/b] с GitHub Releases (уберите точку в начале): [code].github.com/druidqwerty/DirtTownModEconomy/releases/latest[/code]
+description=[*]Скачайте [b]DirtTownModEconomy-v1.0.2-win64.zip[/b] с GitHub Releases (уберите точку в начале): [code].github.com/druidqwerty/DirtTownModEconomy/releases/latest[/code]
 description=[*]Распакуйте [code]VERSION.dll[/code] и [code]mod_shop_prices.toml[/code] рядом с [code]dirttown.exe[/code] (та же публичная CI-сборка с SLSA Build Provenance и [code]SHA256SUMS.txt[/code]).
 description=[/olist]
 description=
@@ -35,7 +35,7 @@ description=[h2]Save-Guard, кооп и совместимость с сохра
 description=[list]
 description=[*][b]Безопасно добавлять в текущее сохранение:[/b] уже стоящая на площадке техника не пропадёт, а некупленные модовые классы перенесутся из «Вашей техники» в магазин.
 description=[*][b]Безопасно удалять в любой момент:[/b] просто удалите [code]VERSION.dll[/code] и [code]mod_shop_prices.toml[/code]. Купленные ID из [code]player/owned.toml[/code] ванильная игра молча игнорирует без ошибок, а модовая техника снова станет бесплатной.
-description=[*][b]Мультиплеер / кооп:[/b] патчит магазин строго в памяти (не меняет [code]data.pack[/code] и data stamps, конфликтов подключения нет). Владение в Dirt Town клиентское — для единой платной прогрессии аддон нужен всем участникам коопа; езда на модовой технике товарища работает без бесплатной разблокировки.
+description=[*][b]Кооп и защита хоста:[/b] патчит в памяти без правки [code]data.pack[/code] (можно заходить к ванильному хосту). У хоста с модом по умолчанию включён [code]require_mod_in_coop = true[/code] (переключается в конфиге): друзья без мода отклоняются с подсказкой, чтобы никто не спавнил технику бесплатно. Езда на машине друга не даёт бесплатного анлока.
 description=[/list]
 description=
 description=[h2]Информация и безопасность[/h2]

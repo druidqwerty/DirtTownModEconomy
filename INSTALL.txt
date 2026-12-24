@@ -1,5 +1,5 @@
 ========================================================================
-Dirt Town: Mod Economy v1.0.1 — Installation & Configuration Guide
+Dirt Town: Mod Economy v1.0.2 — Installation & Configuration Guide
 ========================================================================
 
 [ENGLISH]
@@ -25,7 +25,7 @@ Install — Option 1 (Recommended: from Steam Workshop folder):
    once bought.
 
 Install — Option 2 (Alternative: from GitHub Releases archive):
-1. Download DirtTownModEconomy-v1.0.1-win64.zip from:
+1. Download DirtTownModEconomy-v1.0.2-win64.zip from:
    https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
 2. Extract BOTH VERSION.dll and mod_shop_prices.toml next to dirttown.exe.
 
@@ -35,6 +35,7 @@ Customization (optional):
   - price_multiplier = 1.0  (e.g. 0.5 for cheaper, 1.5 for harder)
   - Set price = 0 or free = true on any item to make it free again.
   - Set auto_price_unlisted = false to leave unlisted future mods free.
+  - Set require_mod_in_coop = false on the host to allow unmodded friends to join (default: true).
   - Set language = "auto" | "en" | "ru".
 - Check dirttown_mod_economy.log next to dirttown.exe for diagnostics.
 
@@ -68,7 +69,7 @@ Uninstall / Save-Guard:
    (вкладки МАШИНЫ / НАВЕСНОЕ) и после покупки навсегда сохранится в профиле.
 
 Установка — Способ 2 (альтернативный: архив с GitHub Releases):
-1. Скачайте DirtTownModEconomy-v1.0.1-win64.zip с:
+1. Скачайте DirtTownModEconomy-v1.0.2-win64.zip с:
    https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
 2. Распакуйте ОБА файла (VERSION.dll и mod_shop_prices.toml) рядом с dirttown.exe.
 
@@ -78,6 +79,7 @@ Uninstall / Save-Guard:
   - price_multiplier = 1.0  (например, 0.5 — дешевле, 1.5 — сложнее)
   - Укажите price = 0 или free = true для любой позиции, чтобы сделать её бесплатной.
   - Укажите auto_price_unlisted = false, чтобы новые моды вне списка оставались бесплатными.
+  - Укажите require_mod_in_coop = false у хоста, чтобы пускать в кооп друзей без мода (по умолчанию true).
   - Язык описаний: language = "auto" | "en" | "ru".
 - Лог работы пишется в dirttown_mod_economy.log рядом с dirttown.exe.
 

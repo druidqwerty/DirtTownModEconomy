@@ -477,7 +477,7 @@ bool Test3_BuildModShopToml() {
     return true;
 }
 
-// Test 4: AOB module/PE validation + real dirttown.exe PE .text extraction asserting all 13 targets
+// Test 4: AOB module/PE validation + real dirttown.exe PE .text extraction asserting all 17 targets (13 core + 4 co-op)
 bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
     // Negative sanity checks on ResolveTargetsFromText & ResolveTargetsFromModule
     {
@@ -598,9 +598,16 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
     EXPECT_EQ_U64(t.find_mod_item,     0x140493e50ULL, "find_mod_item");
     EXPECT_EQ_U64(t.get_mod_gen,       0x140494130ULL, "get_mod_gen");
 
+    const uintptr_t imgBase = static_cast<uintptr_t>(nt->OptionalHeader.ImageBase);
+    EXPECT_TRUE(t.coop_targets_resolved, "coop_targets_resolved must be true on real dirttown.exe");
+    EXPECT_EQ_U64(t.serialize_hello   - imgBase, 0x08c3c80ULL, "serialize_hello RVA");
+    EXPECT_EQ_U64(t.deserialize_hello - imgBase, 0x08b2930ULL, "deserialize_hello RVA");
+    EXPECT_EQ_U64(t.check_data_stamp  - imgBase, 0x08b48b0ULL, "check_data_stamp RVA");
+    EXPECT_EQ_U64(t.game_operator_new - imgBase, 0x1c974d0ULL, "game_operator_new RVA");
+
     // Verify ResolveTargetsFromModule with mapped headers + .text:
     // (a) SizeOfImage too small for .bss singleton/guard MUST fail and zero `out`
-    // (b) Real SizeOfImage MUST succeed and match all 13 RVAs
+    // (b) Real SizeOfImage MUST succeed and match all 17 RVAs (13 core + 4 co-op)
     {
         const size_t textRva = static_cast<size_t>(textSec->VirtualAddress);
         const size_t mappedTextSize = (std::max)(textSize, static_cast<size_t>(textSec->Misc.VirtualSize));
@@ -625,15 +632,17 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
         EXPECT_EQ_U64(outSmall.is_owned, 0, "cleared out.is_owned on bounds failure");
         EXPECT_EQ_U64(outSmall.shop_singleton, 0, "cleared out.shop_singleton on bounds failure");
         EXPECT_EQ_U64(outSmall.shop_once_guard, 0, "cleared out.shop_once_guard on bounds failure");
+        EXPECT_TRUE(!outSmall.coop_targets_resolved, "cleared out.coop_targets_resolved on bounds failure");
+        EXPECT_EQ_U64(outSmall.serialize_hello, 0, "cleared out.serialize_hello on bounds failure");
+        EXPECT_EQ_U64(outSmall.game_operator_new, 0, "cleared out.game_operator_new on bounds failure");
         EXPECT_TRUE(!smallDiag.empty(), "bounds failure diagnostic must be populated");
 
-        // (b) Restore real SizeOfImage -> must resolve all 13 targets cleanly
+        // (b) Restore real SizeOfImage -> must resolve all 17 targets cleanly
         mNt->OptionalHeader.SizeOfImage = realSizeOfImage;
         dtme::ResolvedTargets outOk{};
         std::string okDiag;
         EXPECT_TRUE(dtme::ResolveTargetsFromModule(mappedBase, outOk, &okDiag),
                     "ResolveTargetsFromModule should succeed on mapped dirttown.exe .text");
-        const uintptr_t imgBase = static_cast<uintptr_t>(nt->OptionalHeader.ImageBase);
         EXPECT_EQ_U64(outOk.is_owned - mappedBase,          t.is_owned - imgBase,          "mod is_owned RVA");
         EXPECT_EQ_U64(outOk.is_owned_mod_tail - mappedBase, t.is_owned_mod_tail - imgBase, "mod is_owned_mod_tail RVA");
         EXPECT_EQ_U64(outOk.jmp_rel8,                       t.jmp_rel8,                    "mod jmp_rel8");
@@ -647,6 +656,30 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
         EXPECT_EQ_U64(outOk.get_mod_registry - mappedBase,  t.get_mod_registry - imgBase,  "mod get_mod_registry RVA");
         EXPECT_EQ_U64(outOk.find_mod_item - mappedBase,     t.find_mod_item - imgBase,     "mod find_mod_item RVA");
         EXPECT_EQ_U64(outOk.get_mod_gen - mappedBase,       t.get_mod_gen - imgBase,       "mod get_mod_gen RVA");
+        EXPECT_TRUE(outOk.coop_targets_resolved, "mod coop_targets_resolved");
+        EXPECT_EQ_U64(outOk.serialize_hello - mappedBase,   t.serialize_hello - imgBase,   "mod serialize_hello RVA");
+        EXPECT_EQ_U64(outOk.deserialize_hello - mappedBase, t.deserialize_hello - imgBase, "mod deserialize_hello RVA");
+        EXPECT_EQ_U64(outOk.check_data_stamp - mappedBase,  t.check_data_stamp - imgBase,  "mod check_data_stamp RVA");
+        EXPECT_EQ_U64(outOk.game_operator_new - mappedBase, t.game_operator_new - imgBase, "mod game_operator_new RVA");
+    }
+
+    // Co-op graceful degradation test: breaking a network signature must keep core 13 targets working
+    {
+        std::vector<uint8_t> patchedText(exeBytes.data() + rawOff, exeBytes.data() + rawOff + textSize);
+        const size_t opNewCheckOff = static_cast<size_t>(t.check_data_stamp - textVA) + 0x35;
+        EXPECT_TRUE(opNewCheckOff < patchedText.size(), "check_data_stamp+0x35 within .text");
+        patchedText[opNewCheckOff] = static_cast<uint8_t>(patchedText[opNewCheckOff] ^ 0xFFu);
+
+        dtme::ResolvedTargets coreOnly{};
+        std::string coreDiag;
+        EXPECT_TRUE(dtme::ResolveTargetsFromText(patchedText.data(), patchedText.size(), textVA, coreOnly, &coreDiag),
+                    "core targets must still resolve when a co-op signature fails");
+        EXPECT_EQ_U64(coreOnly.is_owned, t.is_owned, "coreOnly is_owned preserved");
+        EXPECT_TRUE(!coreOnly.coop_targets_resolved, "coop_targets_resolved must be false on co-op miss");
+        EXPECT_EQ_U64(coreOnly.serialize_hello, 0, "coop miss zeroes serialize_hello");
+        EXPECT_EQ_U64(coreOnly.deserialize_hello, 0, "coop miss zeroes deserialize_hello");
+        EXPECT_EQ_U64(coreOnly.check_data_stamp, 0, "coop miss zeroes check_data_stamp");
+        EXPECT_EQ_U64(coreOnly.game_operator_new, 0, "coop miss zeroes game_operator_new");
     }
 
     // Ambiguity guard test: duplicate buffer must fail with ambiguous diagnostic!
@@ -662,7 +695,7 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
                     "duplicated .text diagnostic must mention ambiguous");
     }
 
-    std::printf("PASS: Test 4 (AOB PE validation + all 13 targets verified against real dirttown.exe + uniqueness guard)\n");
+    std::printf("PASS: Test 4 (AOB PE validation + all 17/17 targets verified against real dirttown.exe + uniqueness & coop fallback guards)\n");
     return true;
 }
 
@@ -1118,6 +1151,143 @@ bool Test8_MultilineArraysAndInlineEngine() {
     return true;
 }
 
+// Test 9: require_mod_in_coop config defaults/parsing/override/rollback + 6-bit Hello tickrate tag roundtrip
+bool Test9_CoopRequireConfigAndTagRoundtrip() {
+    // 1. Default must be true
+    {
+        dtme::Config defCfg{};
+        EXPECT_TRUE(defCfg.settings.require_mod_in_coop, "default require_mod_in_coop must be true");
+    }
+
+    // 2. Direct parsing of false and true
+    {
+        dtme::Config cfg{};
+        std::string err;
+        EXPECT_TRUE(
+            dtme::ParseConfigToml("[settings]\nrequire_mod_in_coop = false # allow vanilla friends\n", cfg, &err),
+            "parse require_mod_in_coop = false"
+        );
+        EXPECT_TRUE(!cfg.settings.require_mod_in_coop, "require_mod_in_coop should parse as false");
+
+        EXPECT_TRUE(
+            dtme::ParseConfigToml("[settings]\nrequire_mod_in_coop = true\n", cfg, &err),
+            "parse require_mod_in_coop = true"
+        );
+        EXPECT_TRUE(cfg.settings.require_mod_in_coop, "require_mod_in_coop should parse as true");
+    }
+
+    // 3. Override via mod_shop_prices.local.toml (both true->false and false->true)
+    {
+        wchar_t tempRoot[MAX_PATH]{};
+        const DWORD n = GetTempPathW(MAX_PATH, tempRoot);
+        EXPECT_TRUE(n > 0 && n < MAX_PATH, "GetTempPathW failed for coop config test");
+
+        const std::wstring testDir = std::wstring(tempRoot) + L"dtme_test_coop_" + std::to_wstring(GetCurrentProcessId());
+        CreateDirectoryW(testDir.c_str(), nullptr);
+        const std::wstring primaryPath = testDir + L"\\mod_shop_prices.toml";
+        const std::wstring localPath   = testDir + L"\\mod_shop_prices.local.toml";
+        TempDirCleanup cleanup{ testDir, { primaryPath, localPath } };
+
+        EXPECT_TRUE(WriteWholeFile(primaryPath, "[settings]\nenabled = true\nrequire_mod_in_coop = true\n"),
+                    "write primary coop config");
+        EXPECT_TRUE(WriteWholeFile(localPath, "[settings]\nrequire_mod_in_coop = false\n"),
+                    "write local coop override (false)");
+
+        dtme::Config cfg{};
+        EXPECT_TRUE(dtme::LoadConfigFromDir(testDir, cfg) && cfg.loaded_from_file,
+                    "LoadConfigFromDir should succeed for coop override");
+        EXPECT_TRUE(cfg.settings.enabled, "enabled preserved during coop override");
+        EXPECT_TRUE(!cfg.settings.require_mod_in_coop, ".local.toml must override require_mod_in_coop to false");
+
+        EXPECT_TRUE(WriteWholeFile(primaryPath, "[settings]\nenabled = true\nrequire_mod_in_coop = false\n"),
+                    "write primary coop config (false)");
+        EXPECT_TRUE(WriteWholeFile(localPath, "[settings]\nrequire_mod_in_coop = true\n"),
+                    "write local coop override (true)");
+
+        dtme::Config cfgRev{};
+        EXPECT_TRUE(dtme::LoadConfigFromDir(testDir, cfgRev) && cfgRev.loaded_from_file,
+                    "LoadConfigFromDir should succeed for reverse coop override");
+        EXPECT_TRUE(cfgRev.settings.require_mod_in_coop, ".local.toml must override require_mod_in_coop to true");
+    }
+
+    // 4. Transactional rollback on invalid non-bool require_mod_in_coop
+    {
+        dtme::Config cfg{};
+        cfg.settings.language = "ru";
+        cfg.settings.require_mod_in_coop = false;
+
+        std::string err;
+        EXPECT_TRUE(
+            !dtme::ParseConfigToml(
+                "[settings]\n"
+                "language = \"en\"\n"
+                "require_mod_in_coop = \"yes\"\n",
+                cfg,
+                &err
+            ),
+            "string value for require_mod_in_coop must fail"
+        );
+        EXPECT_TRUE(!err.empty(), "invalid require_mod_in_coop error message must be populated");
+        EXPECT_TRUE(!cfg.settings.require_mod_in_coop, "transactional rollback preserves require_mod_in_coop (string)");
+        EXPECT_TRUE(cfg.settings.language == "ru", "transactional rollback preserves language (string)");
+
+        err.clear();
+        EXPECT_TRUE(
+            !dtme::ParseConfigToml(
+                "[settings]\n"
+                "language = \"en\"\n"
+                "require_mod_in_coop = 1\n",
+                cfg,
+                &err
+            ),
+            "integer value for require_mod_in_coop must fail"
+        );
+        EXPECT_TRUE(!err.empty(), "integer require_mod_in_coop error message must be populated");
+        EXPECT_TRUE(!cfg.settings.require_mod_in_coop, "transactional rollback preserves require_mod_in_coop (int)");
+        EXPECT_TRUE(cfg.settings.language == "ru", "transactional rollback preserves language (int)");
+    }
+
+    // 5. 6-bit Hello tickrate tag (0xA400 / mask 0xFC00) roundtrip & false-positive guard
+    {
+        constexpr uint16_t kCoopTagMask  = 0xFC00u;
+        constexpr uint16_t kCoopTagValue = 0xA400u;
+        constexpr uint16_t kTickrateMask = 0x03FFu;
+        static constexpr uint16_t kRates[] = { 30u, 60u, 120u, 144u, 240u, 1023u };
+
+        for (uint16_t hz : kRates) {
+            EXPECT_TRUE((hz & kCoopTagMask) != kCoopTagValue, "untagged tickrate must not trigger tag");
+
+            const uint16_t tagged = static_cast<uint16_t>((hz & kTickrateMask) | kCoopTagValue);
+            EXPECT_TRUE((tagged & kCoopTagMask) == kCoopTagValue, "tagged tickrate must match tag");
+
+            const uint16_t stripped = static_cast<uint16_t>(tagged & kTickrateMask);
+            EXPECT_EQ_U64(stripped, hz, "stripped tickrate must match original");
+            EXPECT_TRUE((stripped & kCoopTagMask) != kCoopTagValue, "stripped tickrate must no longer carry tag");
+        }
+
+        // No false positive on any valid untagged tickrate 0..1023
+        for (uint16_t hz = 0; hz <= 1023; ++hz) {
+            EXPECT_TRUE((hz & kCoopTagMask) != kCoopTagValue, "untagged 0..1023 must not match coop tag");
+        }
+
+        // Non-matching upper 6-bit patterns must not trigger false positives
+        static constexpr uint16_t kOtherUpperTags[] = {
+            static_cast<uint16_t>(0x0400u | 60u),
+            static_cast<uint16_t>(0x8000u | 60u),
+            static_cast<uint16_t>(0xA000u | 60u),
+            static_cast<uint16_t>(0xA800u | 60u),
+            static_cast<uint16_t>(0xFC00u | 60u),
+            static_cast<uint16_t>(0xFFFFu)
+        };
+        for (uint16_t raw : kOtherUpperTags) {
+            EXPECT_TRUE((raw & kCoopTagMask) != kCoopTagValue, "non-matching upper 6-bit tag must not match");
+        }
+    }
+
+    std::printf("PASS: Test 9 (require_mod_in_coop config/override/rollback + Hello 6-bit tag roundtrip)\n");
+    return true;
+}
+
 } // namespace
 
 int wmain(int argc, wchar_t** argv) {
@@ -1147,6 +1317,7 @@ int wmain(int argc, wchar_t** argv) {
     Test6_EscapeTomlStringUtf8();
     Test7_TransactionalConfigAndClamping();
     Test8_MultilineArraysAndInlineEngine();
+    Test9_CoopRequireConfigAndTagRoundtrip();
 
     if (g_failures > 0) {
         std::fprintf(stderr, "\nTOTAL FAILURES: %d\n", g_failures);

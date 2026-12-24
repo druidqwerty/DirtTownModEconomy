@@ -27,7 +27,7 @@ description=[/olist]
 description=
 description=[h2]Alternative Install (Option 2 — GitHub Releases)[/h2]
 description=[olist]
-description=[*]Download [b]DirtTownModEconomy-v1.0.1-win64.zip[/b] from GitHub Releases (copy & remove the leading dot): [code].github.com/druidqwerty/DirtTownModEconomy/releases/latest[/code]
+description=[*]Download [b]DirtTownModEconomy-v1.0.2-win64.zip[/b] from GitHub Releases (copy & remove the leading dot): [code].github.com/druidqwerty/DirtTownModEconomy/releases/latest[/code]
 description=[*]Extract [b]both[/b] [code]VERSION.dll[/code] and [code]mod_shop_prices.toml[/code] next to [code]dirttown.exe[/code] (identical CI-built files with SLSA Build Provenance & [code]SHA256SUMS.txt[/code]).
 description=[/olist]
 description=
@@ -35,7 +35,7 @@ description=[h2]Save-Guard, Co-op & Uninstall Safety[/h2]
 description=[list]
 description=[*][b]Safe to add to existing saves:[/b] machines already placed on your site stay untouched; unbought modded classes simply move from YOURS to the Shop.
 description=[*][b]Safe to remove at any time:[/b] delete [code]VERSION.dll[/code] and [code]mod_shop_prices.toml[/code]. Purchased mod IDs saved in [code]player/owned.toml[/code] are cleanly ignored by vanilla Dirt Town with zero errors, and modded items return to free behavior.
-description=[*][b]Multiplayer / Co-op compatible:[/b] patches in memory only (does not alter [code]data.pack[/code] / data stamps, zero join conflicts). Ownership is client-side in Dirt Town, so all players who want paid mod progression should install the addon; driving a teammate's modded vehicle works without granting a free unlock.
+description=[*][b]Multiplayer / Co-op & Anti-Cheat Guard:[/b] patches in memory only (no [code]data.pack[/code] conflicts; modded clients can still join vanilla hosts). On modded hosts, [code]require_mod_in_coop = true[/code] (enabled by default, toggleable in config) requires all joining friends to have the mod active so nobody can spawn modded vehicles for free; driving a teammate's modded vehicle works without granting a free unlock.
 description=[/list]
 description=
 description=[h2]Info & Security[/h2]

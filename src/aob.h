@@ -19,10 +19,19 @@ struct ResolvedTargets {
     uintptr_t get_mod_registry = 0;
     uintptr_t find_mod_item = 0;
     uintptr_t get_mod_gen = 0;
+
+    // Optional co-op handshake targets (best-effort after the 13 core targets).
+    uintptr_t serialize_hello = 0;
+    uintptr_t deserialize_hello = 0;
+    uintptr_t check_data_stamp = 0;
+    uintptr_t game_operator_new = 0;
+    bool coop_targets_resolved = false;
 };
 
-// Resolve all 13 targets from raw .text section bytes starting at virtual address textVA.
-// Every AOB scan requires exactly 1 match; returns false with diagnostics on 0 or >1 matches.
+// Resolve the 13 core targets (required) and 4 optional co-op handshake targets
+// from raw .text section bytes starting at virtual address textVA.
+// Every AOB scan requires exactly 1 match; core failures return false with diagnostics,
+// while co-op target misses leave coop_targets_resolved = false without failing core resolution.
 bool ResolveTargetsFromText(
     const uint8_t* textBytes,
     size_t textSize,
