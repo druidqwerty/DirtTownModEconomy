@@ -25,6 +25,7 @@ Download **`DirtTownModEconomy-v1.0.0-win64.zip`** from [GitHub Releases](https:
 
 - **GitHub (source, full price table & config):** https://github.com/druidqwerty/DirtTownModEconomy
 - **Steam Workshop (install guide):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
+- **VirusTotal (`v1.0.0` ZIP, 1/65 — 64/65 clean):** https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e *(the single `Tamiza: Heur.Win32.DllSideload.ProxyHijack` flag is a generic false positive on unsigned `VERSION.dll` proxies; full 17-line source is in `src/version_proxy.cpp`)*.
 
 Copyright (c) 2026 druidqwerty. MIT License.
 
@@ -53,5 +54,6 @@ Copyright (c) 2026 druidqwerty. MIT License.
 
 - **GitHub (исходный код, таблица цен и настройки):** https://github.com/druidqwerty/DirtTownModEconomy
 - **Steam Workshop (страница с инструкцией):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
+- **VirusTotal (архив `v1.0.0`, 1/65 — 64/65 чисто):** https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e *(единственная эвристика `Tamiza: Heur.Win32.DllSideload.ProxyHijack` — ложное срабатывание на неподписанную прокси-`VERSION.dll`; весь 17-строчный исходник открыт в `src/version_proxy.cpp`)*.
 
 Copyright (c) 2026 druidqwerty. Лицензия MIT.

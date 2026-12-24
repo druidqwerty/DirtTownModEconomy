@@ -408,6 +408,12 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
 
     std::vector<uint8_t> exeBytes;
     if (!ReadWholeFile(exePath, exeBytes)) {
+        wchar_t ciEnv[16]{};
+        const DWORD ciLen = GetEnvironmentVariableW(L"CI", ciEnv, 16);
+        if (exePath == L"--skip-game-exe" || (ciLen > 0 && ciLen < 16)) {
+            std::printf("SKIP: Test 4 (dirttown.exe not present in CI environment)\n");
+            return true;
+        }
         std::fprintf(stderr, "FAIL: Could not read dirttown.exe at %ls\n", exePath.c_str());
         ++g_failures;
         return false;

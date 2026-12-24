@@ -34,8 +34,9 @@ description=
 description=[h2]Информация и безопасность[/h2]
 description=[list]
 description=[*][b]Проверено на:[/b] Dirt Town [code]0.2.0[/code] (билд [code]20263572033[/code]).
-description=[*][b]Минимализм и открытый код:[/b] импортирует строго только [code]KERNEL32.dll[/code] — без хуков DirectX, оверлеев и сети.
+description=[*][b]Минимализм и открытый код (GitHub Actions CI):[/b] импортирует строго только [code]KERNEL32.dll[/code] — без хуков DirectX, оверлеев и сети. Сборки публично компилируются на серверах GitHub с криптографической аттестацией происхождения (Build Provenance).
 description=[*][b]SHA-256 (v1.0.0 VERSION.dll):[/b] [code]E6E84B3FBBD25B1F3EFD0C3FE15CCA4105902B2A1041E2AD963E672183BE64E5[/code]
+description=[*][b]VirusTotal (архив v1.0.0):[/b] [url=https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e]1/65 (64/65 чисто)[/url] — единственная эвристика ([code]Tamiza: Heur.Win32.DllSideload.ProxyHijack[/code]) — ложное срабатывание на сам факт неподписанной прокси-[code]VERSION.dll[/code] (тот же механизм, что у BepInEx/UE4SS/ReShade; весь 17-строчный прокси открыт в [code]src/version_proxy.cpp[/code]).
 description=[*][b]Исходный код, полная таблица 125 цен и лог изменений (уберите точку в начале):[/b] [code].github.com/druidqwerty/DirtTownModEconomy[/code]
 description=[/list]
 description=

@@ -267,8 +267,9 @@ def has_control_chars(s: str) -> bool:
 
 def main() -> int:
     errors: List[str] = []
-    cfg_path = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_CONFIG
-    ws_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else DEFAULT_WORKSHOP
+    pos_args = [a for a in sys.argv[1:] if a != "--ci"]
+    cfg_path = Path(pos_args[0]) if len(pos_args) > 0 else DEFAULT_CONFIG
+    ws_dir = Path(pos_args[1]) if len(pos_args) > 1 else DEFAULT_WORKSHOP
 
     if not cfg_path.is_file():
         print(f"FAIL: Config file not found: {cfg_path}")
@@ -322,23 +323,29 @@ def main() -> int:
         if isinstance(mult, (int, float)) and not isinstance(mult, bool) and mult <= 0:
             errors.append(f"settings.price_multiplier must be > 0, got {mult}")
 
-    # 3) Validate 1-to-1 with Workshop mods
+    # 3) Validate 1-to-1 with Workshop mods (or config-only count in CI when Steam Workshop is absent)
     cfg_items = {k: v for k, v in data.items() if k != "settings"}
-    mod_files, ws_items, ws_dups = scan_workshop(ws_dir)
+    ci_mode = ("--ci" in sys.argv[1:]) or (os.environ.get("CI", "").lower() in ("1", "true", "yes") and not ws_dir.is_dir())
+    if ci_mode:
+        mod_files, ws_items, ws_dups = [], [], []
+        if len(cfg_items) != EXPECTED_ITEM_COUNT:
+            errors.append(f"Expected {EXPECTED_ITEM_COUNT} config items in CI mode, found {len(cfg_items)}")
+    else:
+        mod_files, ws_items, ws_dups = scan_workshop(ws_dir)
 
-    if len(mod_files) != EXPECTED_MOD_COUNT:
-        errors.append(f"Expected {EXPECTED_MOD_COUNT} Workshop mods, found {len(mod_files)}")
-    if ws_dups:
-        errors.append(f"Duplicate item IDs in Workshop mods: {ws_dups}")
-    if len(ws_items) != EXPECTED_ITEM_COUNT:
-        errors.append(f"Expected {EXPECTED_ITEM_COUNT} Workshop [[item]] IDs, found {len(ws_items)}")
+        if len(mod_files) != EXPECTED_MOD_COUNT:
+            errors.append(f"Expected {EXPECTED_MOD_COUNT} Workshop mods, found {len(mod_files)}")
+        if ws_dups:
+            errors.append(f"Duplicate item IDs in Workshop mods: {ws_dups}")
+        if len(ws_items) != EXPECTED_ITEM_COUNT:
+            errors.append(f"Expected {EXPECTED_ITEM_COUNT} Workshop [[item]] IDs, found {len(ws_items)}")
 
-    missing = sorted(set(ws_items) - set(cfg_items))
-    extra = sorted(set(cfg_items) - set(ws_items))
-    if missing:
-        errors.append(f"Missing {len(missing)} item(s) in config: {missing}")
-    if extra:
-        errors.append(f"Extra {len(extra)} item(s) in config not in Workshop: {extra}")
+        missing = sorted(set(ws_items) - set(cfg_items))
+        extra = sorted(set(cfg_items) - set(ws_items))
+        if missing:
+            errors.append(f"Missing {len(missing)} item(s) in config: {missing}")
+        if extra:
+            errors.append(f"Extra {len(extra)} item(s) in config not in Workshop: {extra}")
 
     # 4) Validate each item's fields
     prices: Dict[str, float] = {}

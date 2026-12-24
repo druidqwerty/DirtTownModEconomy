@@ -1,0 +1,103 @@
+name: Build, Test & Attest Release
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  build-win64:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSVC x64 developer environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Setup Ninja
+        uses: seanmiddleditch/gha-setup-ninja@v5
+
+      - name: Configure & Build Release (MSVC /MT, /W4 /WX)
+        shell: pwsh
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+
+      - name: Run Offline Unit Tests & PE Verification (KERNEL32-only + 17 exports)
+        shell: pwsh
+        run: |
+          .\build\test_mod_economy.exe .\build\VERSION.dll --skip-game-exe
+          python tools/verify_prices.py --ci
+
+      - name: Package Release ZIP & SHA256SUMS
+        id: pkg
+        shell: pwsh
+        run: |
+          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { "ci-$($env:GITHUB_SHA.Substring(0, 8))" }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $zipPath = "dist/DirtTownModEconomy-$tag-win64.zip"
+          python -c @"
+          import hashlib, zipfile
+          with zipfile.ZipFile(r'$zipPath', 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+              zf.write('build/VERSION.dll', 'VERSION.dll')
+              zf.write('config/mod_shop_prices.toml', 'mod_shop_prices.toml')
+              zf.write('INSTALL.txt', 'INSTALL.txt')
+              zf.write('LICENSE', 'LICENSE')
+          lines = []
+          for p, label in [
+              ('build/VERSION.dll', 'VERSION.dll'),
+              ('config/mod_shop_prices.toml', 'mod_shop_prices.toml'),
+              (r'$zipPath', r'DirtTownModEconomy-$tag-win64.zip'),
+          ]:
+              h = hashlib.sha256(open(p, 'rb').read()).hexdigest().upper()
+              lines.append(f'{h}  {label}')
+          open('dist/SHA256SUMS.txt', 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
+          print('\n'.join(lines))
+          "@
+          "zip_path=$zipPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Generate Cryptographic Build Provenance Attestation
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            ${{ steps.pkg.outputs.zip_path }}
+            build/VERSION.dll
+
+      - name: Upload CI Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: DirtTownModEconomy-${{ steps.pkg.outputs.tag }}-win64
+          path: |
+            ${{ steps.pkg.outputs.zip_path }}
+            dist/SHA256SUMS.txt
+            build/VERSION.dll
+
+      - name: Publish GitHub Release on version tags
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.pkg.outputs.tag }}"
+          $zip = "${{ steps.pkg.outputs.zip_path }}"
+          $notesFile = "docs/RELEASE_$tag.md"
+          if (gh release view $tag 2>$null) {
+            gh release upload $tag $zip dist/SHA256SUMS.txt --clobber
+          } elseif (Test-Path $notesFile) {
+            gh release create $tag $zip dist/SHA256SUMS.txt --title "Dirt Town: Mod Economy $tag" --notes-file $notesFile
+          } else {
+            gh release create $tag $zip dist/SHA256SUMS.txt --title "Dirt Town: Mod Economy $tag" --generate-notes
+          }
