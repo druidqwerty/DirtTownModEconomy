@@ -37,12 +37,59 @@ constexpr double kMaxShopPrice = 100000000.0;
 constexpr double kDefaultVehiclePrice = 125000.0;
 constexpr double kDefaultTrailerPrice = 24500.0;
 constexpr double kDefaultAttachmentPrice = 9000.0;
+constexpr double kDefaultSellRefundPercent = 80.0;
+constexpr double kMinSellRefundPercent = 0.0;
+constexpr double kMaxSellRefundPercent = 95.0;
+constexpr int kDefaultTestDriveDurationSec = 180;
+constexpr int kMinTestDriveDurationSec = 30;
+constexpr int kMaxTestDriveDurationSec = 600;
+constexpr double kDefaultTestDriveFeePercent = 5.0;
+constexpr double kMinTestDriveFeePercent = 0.0;
+constexpr double kMaxTestDriveFeePercent = 50.0;
 
 double SanitizeCategoryPercent(double v) {
     if (!std::isfinite(v) || v < 0.0) {
         return 100.0;
     }
     return std::clamp(v, kMinCategoryPercent, kMaxCategoryPercent);
+}
+
+double SanitizeSellRefundPercent(double v) {
+    if (!std::isfinite(v) || v < 0.0) {
+        return kDefaultSellRefundPercent;
+    }
+    return std::clamp(v, kMinSellRefundPercent, kMaxSellRefundPercent);
+}
+
+int SanitizeTestDriveDurationDouble(double v) {
+    if (!std::isfinite(v) || v <= 0.0) {
+        return kDefaultTestDriveDurationSec;
+    }
+    const double rounded = std::round(v);
+    if (!std::isfinite(rounded) || rounded <= 0.0) {
+        return kDefaultTestDriveDurationSec;
+    }
+    if (rounded < static_cast<double>(kMinTestDriveDurationSec)) {
+        return kMinTestDriveDurationSec;
+    }
+    if (rounded > static_cast<double>(kMaxTestDriveDurationSec)) {
+        return kMaxTestDriveDurationSec;
+    }
+    return static_cast<int>(rounded);
+}
+
+int SanitizeTestDriveDurationInt(int v) {
+    if (v <= 0) {
+        return kDefaultTestDriveDurationSec;
+    }
+    return std::clamp(v, kMinTestDriveDurationSec, kMaxTestDriveDurationSec);
+}
+
+double SanitizeTestDriveFeePercent(double v) {
+    if (!std::isfinite(v) || v < 0.0) {
+        return kDefaultTestDriveFeePercent;
+    }
+    return std::clamp(v, kMinTestDriveFeePercent, kMaxTestDriveFeePercent);
 }
 
 double ScaleRoundedShopPrice(double raw) {
@@ -1214,6 +1261,41 @@ bool ParseConfigToml(const std::string& content, Config& cfg, std::string* errOu
                             return false;
                         }
                         tmp.settings.require_mod_in_coop = b;
+                    } else if (key == "allow_sell_mod_items") {
+                        bool b = false;
+                        if (!ParseTomlBool(val, b)) {
+                            SetError(errOut, lineNum, "expected boolean for settings.allow_sell_mod_items");
+                            return false;
+                        }
+                        tmp.settings.allow_sell_mod_items = b;
+                    } else if (key == "sell_refund_percent") {
+                        double d = 0.0;
+                        if (!ParseTomlDouble(val, d)) {
+                            SetError(errOut, lineNum, "expected number for settings.sell_refund_percent");
+                            return false;
+                        }
+                        tmp.settings.sell_refund_percent = SanitizeSellRefundPercent(d);
+                    } else if (key == "allow_test_drive") {
+                        bool b = false;
+                        if (!ParseTomlBool(val, b)) {
+                            SetError(errOut, lineNum, "expected boolean for settings.allow_test_drive");
+                            return false;
+                        }
+                        tmp.settings.allow_test_drive = b;
+                    } else if (key == "test_drive_duration_sec") {
+                        double d = 0.0;
+                        if (!ParseTomlDouble(val, d)) {
+                            SetError(errOut, lineNum, "expected number for settings.test_drive_duration_sec");
+                            return false;
+                        }
+                        tmp.settings.test_drive_duration_sec = SanitizeTestDriveDurationDouble(d);
+                    } else if (key == "test_drive_fee_percent") {
+                        double d = 0.0;
+                        if (!ParseTomlDouble(val, d)) {
+                            SetError(errOut, lineNum, "expected number for settings.test_drive_fee_percent");
+                            return false;
+                        }
+                        tmp.settings.test_drive_fee_percent = SanitizeTestDriveFeePercent(d);
                     } else if (key == "debug_log") {
                         bool b = false;
                         if (!ParseTomlBool(val, b)) {
@@ -1293,6 +1375,9 @@ bool ParseConfigToml(const std::string& content, Config& cfg, std::string* errOu
     tmp.settings.default_attachment_price = std::isfinite(tmp.settings.default_attachment_price)
         ? std::clamp(tmp.settings.default_attachment_price, 0.0, kMaxShopPrice)
         : kDefaultAttachmentPrice;
+    tmp.settings.sell_refund_percent = SanitizeSellRefundPercent(tmp.settings.sell_refund_percent);
+    tmp.settings.test_drive_duration_sec = SanitizeTestDriveDurationInt(tmp.settings.test_drive_duration_sec);
+    tmp.settings.test_drive_fee_percent = SanitizeTestDriveFeePercent(tmp.settings.test_drive_fee_percent);
 
     cfg = std::move(tmp);
     return true;
@@ -1530,6 +1615,46 @@ double EstimatePriceFromItemToml(const std::string& itemTomlText, uint8_t cat, c
     }
 
     return RoundBalancedPrice(raw);
+}
+
+double ComputeUnscaledBasePrice(
+    const Config& cfg,
+    const std::string& itemId,
+    uint8_t cat,
+    const std::string* itemTomlText
+) {
+    if (!IsValidItemId(itemId)) {
+        return 0.0;
+    }
+
+    auto it = cfg.items.find(itemId);
+    const ItemPriceRule* rulePtr = (it != cfg.items.end()) ? &it->second : nullptr;
+
+    if (rulePtr && rulePtr->free) {
+        return 0.0;
+    }
+
+    if (rulePtr && rulePtr->has_price) {
+        if (!std::isfinite(rulePtr->price) || rulePtr->price <= 0.0) {
+            return 0.0;
+        }
+        return (std::min)(rulePtr->price, kMaxShopPrice);
+    }
+
+    if (!cfg.settings.auto_price_unlisted) {
+        return 0.0;
+    }
+
+    const std::string emptyToml;
+    const double basePrice = EstimatePriceFromItemToml(
+        itemTomlText ? *itemTomlText : emptyToml,
+        cat,
+        cfg.settings
+    );
+    if (!std::isfinite(basePrice) || basePrice <= 0.0) {
+        return 0.0;
+    }
+    return (std::min)(basePrice, kMaxShopPrice);
 }
 
 std::unordered_map<std::string, std::string> ScanUnlistedModItemTomls(const std::vector<std::string>& unlistedIds) {

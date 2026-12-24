@@ -1,6 +1,7 @@
 #include "hooks.h"
 #include "aob.h"
 #include "config.h"
+#include "economy_features.h"
 #include "logger.h"
 #include "sync_codec.h"
 
@@ -157,6 +158,8 @@ std::atomic<bool> g_requireModInCoop{true};
 std::atomic<uint64_t> g_syncConfigGen{0};
 std::atomic<uint64_t> g_lastSyncConfigGen{0};
 std::atomic<bool> g_hasHostSyncActive{false};
+std::atomic<bool> g_hostSupportsTestDriveProto{false};
+void* g_clientNetSession = nullptr;
 
 constexpr size_t   kHelloTickrateOffset = 0x40;
 constexpr uint16_t kCoopTagMask         = 0xFC00u;
@@ -754,13 +757,12 @@ Config GetEffectiveConfigLocked() {
 }
 
 void ClearHostSyncConfig(const char* reason) {
-    if (!g_hasHostSyncActive.load(std::memory_order_acquire)) {
-        return;
-    }
     bool cleared = false;
     uint64_t newGen = 0;
     {
         ShopLockGuard lock;
+        g_clientNetSession = nullptr;
+        g_hostSupportsTestDriveProto.store(false, std::memory_order_release);
         if (g_hasHostSyncConfig) {
             g_hasHostSyncConfig = false;
             g_hasHostSyncActive.store(false, std::memory_order_release);
@@ -776,6 +778,80 @@ void ClearHostSyncConfig(const char* reason) {
             static_cast<unsigned long long>(newGen)
         );
     }
+}
+
+Config GetEffectiveConfigSnapshot() {
+    ShopLockGuard lock;
+    return GetEffectiveConfigLocked();
+}
+
+bool IsVanillaShopSectionSnapshot(const std::string& id) {
+    ShopLockGuard lock;
+    return g_vanillaShopSections.find(id) != g_vanillaShopSections.end();
+}
+
+bool IsHostSyncActiveSnapshot() {
+    return g_hasHostSyncActive.load(std::memory_order_acquire);
+}
+
+bool HostSupportsTestDriveProtoSnapshot() {
+    return g_hostSupportsTestDriveProto.load(std::memory_order_acquire);
+}
+
+bool SendTestDriveNoticeToHost(uint8_t action, const std::string& classId) {
+    const std::vector<uint8_t> pkt = dtme::sync::EncodeTestDriveNotice(action, classId);
+    if (pkt.empty() || pkt.size() > static_cast<size_t>((std::numeric_limits<uint32_t>::max)())) {
+        return false;
+    }
+
+    void* session = nullptr;
+    {
+        ShopLockGuard lock;
+        session = g_clientNetSession;
+    }
+    if (!session || (*(reinterpret_cast<const uint8_t*>(session) + kNetSessionIsHostOff) != 0)) {
+        return false;
+    }
+
+    const auto* sessionBytes = static_cast<const uint8_t*>(session);
+    void* const* peersData = nullptr;
+    size_t peersCount = 0;
+    std::memcpy(&peersData, sessionBytes + kNetSessionPeersDataOff, sizeof(peersData));
+    std::memcpy(&peersCount, sessionBytes + kNetSessionPeersCountOff, sizeof(peersCount));
+    if (!peersData || peersCount == 0 || peersCount > kMaxSessionPeersScan) {
+        return false;
+    }
+
+    void* hostPeer = nullptr;
+    for (size_t i = 0; i < peersCount; ++i) {
+        void* p = peersData[i];
+        if (p && (*(reinterpret_cast<const uint8_t*>(p) + kPeerIsHostPeerOff) != 0)) {
+            hostPeer = p;
+            break;
+        }
+    }
+    if (!hostPeer) {
+        return false;
+    }
+
+    void* link = nullptr;
+    std::memcpy(&link, static_cast<const uint8_t*>(hostPeer) + kPeerLinkOff, sizeof(link));
+    if (!link) {
+        return false;
+    }
+    void* const* vtbl = nullptr;
+    std::memcpy(&vtbl, link, sizeof(vtbl));
+    if (!vtbl) {
+        return false;
+    }
+    const auto fnIsOpen = reinterpret_cast<FnLinkIsOpen>(vtbl[kLinkVtblIsOpenOff / sizeof(void*)]);
+    const auto fnSend   = reinterpret_cast<FnLinkSend>(vtbl[kLinkVtblSendOff / sizeof(void*)]);
+    if (!fnIsOpen || !fnSend || !fnIsOpen(link)) {
+        return false;
+    }
+
+    fnSend(link, 0, pkt.data(), static_cast<uint32_t>(pkt.size()));
+    return true;
 }
 
 void RebuildShopLocked(uint64_t gen, bool reloadConfig, const char* reason) {
@@ -1122,16 +1198,23 @@ void __fastcall Hook_serialize_welcome(const void* msg, void* outBuf) {
 
 void __fastcall Hook_net_session_dtor(void* session) {
     ClearHostSyncConfig("session destroyed");
+    dtme::features::OnClientDisconnectedFromHost();
     g_origNetSessionDtor(session);
 }
 
 void __fastcall Hook_net_session_leave(void* session, double flushSec) {
     ClearHostSyncConfig("session leave");
+    dtme::features::OnClientDisconnectedFromHost();
     g_origNetSessionLeave(session, flushSec);
 }
 
 void __fastcall Hook_net_peer_drop(void* session, void* world, size_t peerIdx) {
-    if (session && (*(reinterpret_cast<const uint8_t*>(session) + kNetSessionIsHostOff) == 0)) {
+    const bool isHost = session &&
+        (*(reinterpret_cast<const uint8_t*>(session) + kNetSessionIsHostOff) != 0);
+    bool droppedHostPeer = false;
+    int32_t droppedPeerPlayerId = -1;
+
+    if (session) {
         const auto* sessionBytes = static_cast<const uint8_t*>(session);
         void* const* peersData = nullptr;
         size_t peersCount = 0;
@@ -1139,12 +1222,26 @@ void __fastcall Hook_net_peer_drop(void* session, void* world, size_t peerIdx) {
         std::memcpy(&peersCount, sessionBytes + kNetSessionPeersCountOff, sizeof(peersCount));
         if (peersData != nullptr && peersCount <= kMaxSessionPeersScan && peerIdx < peersCount) {
             void* peer = peersData[peerIdx];
-            if (peer && (*(reinterpret_cast<const uint8_t*>(peer) + kPeerIsHostPeerOff) != 0)) {
-                ClearHostSyncConfig("host peer disconnected");
+            if (peer) {
+                if (!isHost && (*(reinterpret_cast<const uint8_t*>(peer) + kPeerIsHostPeerOff) != 0)) {
+                    droppedHostPeer = true;
+                } else if (isHost) {
+                    std::memcpy(&droppedPeerPlayerId, static_cast<const uint8_t*>(peer) + kPeerPlayerIdOff, sizeof(droppedPeerPlayerId));
+                }
             }
         }
     }
+
+    if (droppedHostPeer) {
+        ClearHostSyncConfig("host peer disconnected");
+        dtme::features::OnClientDisconnectedFromHost();
+    }
+
     g_origNetPeerDrop(session, world, peerIdx);
+
+    if (isHost && droppedPeerPlayerId >= 0) {
+        dtme::features::OnHostPeerDropped(world, droppedPeerPlayerId);
+    }
 }
 
 void __fastcall Hook_HandleNetMessage(
@@ -1159,6 +1256,31 @@ void __fastcall Hook_HandleNetMessage(
     // Defense-in-depth: a host must never keep stale host-synced config from a prior client session.
     if (isHost) {
         ClearHostSyncConfig("hosting session");
+    } else if (session && peer && (*(reinterpret_cast<const uint8_t*>(peer) + kPeerIsHostPeerOff) != 0)) {
+        ShopLockGuard lock;
+        g_clientNetSession = session;
+    }
+
+    // Host receive path: intercept Client -> Host Test Drive notice (opcode 0x7F)
+    if (frame && frame->data && frame->size > 0 && frame->data[0] == dtme::sync::kTestDriveOpcode) {
+        if (isHost && peer) {
+            uint8_t action = 0;
+            std::string classId;
+            std::string err;
+            if (dtme::sync::DecodeTestDriveNotice(frame->data, frame->size, action, classId, &err)) {
+                int32_t peerPlayerId = -1;
+                std::memcpy(&peerPlayerId, static_cast<const uint8_t*>(peer) + kPeerPlayerIdOff, sizeof(peerPlayerId));
+                dtme::features::OnHostReceiveTestDriveNotice(peerPlayerId, action, classId);
+            } else {
+                dtme::log::Warn(
+                    "Co-op Test Drive notice (0x%02X, %zu B) rejected: %s",
+                    static_cast<unsigned>(dtme::sync::kTestDriveOpcode),
+                    frame->size,
+                    err.empty() ? "invalid packet" : err.c_str()
+                );
+            }
+        }
+        return;
     }
 
     // Client receive path: intercept Host -> Client economy sync frame (opcode 0x7E)
@@ -1175,6 +1297,7 @@ void __fastcall Hook_HandleNetMessage(
             return;
         }
 
+        const uint8_t wireProtoVer = (frame->size >= 6) ? frame->data[5] : 0;
         dtme::sync::HostSyncPayload payload{};
         std::string err;
         if (!dtme::sync::DecodeHostSyncPacket(frame->data, frame->size, payload, &err)) {
@@ -1192,6 +1315,11 @@ void __fastcall Hook_HandleNetMessage(
         const double hostVehPct = payload.vehicle_price_percent;
         const double hostTrlPct = payload.trailer_price_percent;
         const double hostAttPct = payload.attachment_price_percent;
+        const bool hostAllowSell = payload.allow_sell_mod_items;
+        const double hostSellPct = payload.sell_refund_percent;
+        const bool hostAllowTd = payload.allow_test_drive;
+        const int hostTdDur = payload.test_drive_duration_sec;
+        const double hostTdFee = payload.test_drive_fee_percent;
         const size_t hostItemCount = payload.items.size();
 
         uint64_t newSyncGen = 0;
@@ -1200,11 +1328,13 @@ void __fastcall Hook_HandleNetMessage(
             g_hostSyncPayload = std::move(payload);
             g_hasHostSyncConfig = true;
             g_hasHostSyncActive.store(true, std::memory_order_release);
+            g_hostSupportsTestDriveProto.store(wireProtoVer >= 2, std::memory_order_release);
             newSyncGen = g_syncConfigGen.fetch_add(1, std::memory_order_release) + 1;
         }
 
         dtme::log::Info(
-            "Co-op sync applied from host (gen=%llu): enabled=%d, auto_price=%d, mult=%.3f, veh=%.1f%%, trl=%.1f%%, att=%.1f%%, items=%zu",
+            "Co-op sync applied from host (v%u, gen=%llu): enabled=%d, auto_price=%d, mult=%.3f, veh=%.1f%%, trl=%.1f%%, att=%.1f%%, sell=%d(%.0f%%), td=%d(%ds,%.1f%%), items=%zu",
+            static_cast<unsigned>(wireProtoVer),
             static_cast<unsigned long long>(newSyncGen),
             hostEnabled ? 1 : 0,
             hostAutoPrice ? 1 : 0,
@@ -1212,6 +1342,11 @@ void __fastcall Hook_HandleNetMessage(
             hostVehPct,
             hostTrlPct,
             hostAttPct,
+            hostAllowSell ? 1 : 0,
+            hostSellPct,
+            hostAllowTd ? 1 : 0,
+            hostTdDur,
+            hostTdFee,
             hostItemCount
         );
         return;
@@ -1221,6 +1356,7 @@ void __fastcall Hook_HandleNetMessage(
     if (!isHost && frame && frame->data && frame->size > 0 && frame->data[0] == 0x0Fu &&
         peer && (*(reinterpret_cast<const uint8_t*>(peer) + kPeerIsHostPeerOff) != 0)) {
         ClearHostSyncConfig("host sent bye");
+        dtme::features::OnClientDisconnectedFromHost();
     }
 
     // Host send path: after accepting a modded joiner (Hello opcode 0x01 -> Welcome serialized), push config sync
@@ -1486,6 +1622,7 @@ void RollbackInstall() {
         g_mhInitialized = false;
     }
     RevertTailPatch();
+    dtme::features::ResetStateAndClearPointers();
     g_origIsOwned = nullptr;
     g_origLoadShop = nullptr;
     g_origParseShop = nullptr;
@@ -1500,8 +1637,10 @@ void RollbackInstall() {
     g_origNetPeerDrop = nullptr;
     {
         ShopLockGuard lock;
+        g_clientNetSession = nullptr;
         g_hasHostSyncConfig = false;
         g_hasHostSyncActive.store(false, std::memory_order_release);
+        g_hostSupportsTestDriveProto.store(false, std::memory_order_release);
         g_hostSyncPayload = dtme::sync::HostSyncPayload{};
         g_syncConfigGen.store(0, std::memory_order_release);
         g_lastSyncConfigGen.store(0, std::memory_order_release);
@@ -1526,7 +1665,7 @@ bool Install(uintptr_t moduleBase, const std::wstring& dllDir) {
     g_requireModInCoop.store(cfg.settings.require_mod_in_coop, std::memory_order_release);
 
     dtme::log::Info(
-        "Config loaded: from_file=%d, enabled=%d, require_coop=%d, lang=%s, mult=%.3f, veh=%.1f%%, trl=%.1f%%, att=%.1f%%, auto_price=%d, explicit_rules=%zu, debug=%d",
+        "Config loaded: from_file=%d, enabled=%d, require_coop=%d, lang=%s, mult=%.3f, veh=%.1f%%, trl=%.1f%%, att=%.1f%%, sell=%d(%.0f%%), td=%d(%ds,%.1f%%), auto_price=%d, explicit_rules=%zu, debug=%d",
         cfg.loaded_from_file ? 1 : 0,
         cfg.settings.enabled ? 1 : 0,
         cfg.settings.require_mod_in_coop ? 1 : 0,
@@ -1535,6 +1674,11 @@ bool Install(uintptr_t moduleBase, const std::wstring& dllDir) {
         cfg.settings.vehicle_price_percent,
         cfg.settings.trailer_price_percent,
         cfg.settings.attachment_price_percent,
+        cfg.settings.allow_sell_mod_items ? 1 : 0,
+        cfg.settings.sell_refund_percent,
+        cfg.settings.allow_test_drive ? 1 : 0,
+        cfg.settings.test_drive_duration_sec,
+        cfg.settings.test_drive_fee_percent,
         cfg.settings.auto_price_unlisted ? 1 : 0,
         cfg.items.size(),
         cfg.settings.debug_log ? 1 : 0
@@ -1592,6 +1736,17 @@ bool Install(uintptr_t moduleBase, const std::wstring& dllDir) {
         );
     }
 
+    if (targets.features_targets_resolved) {
+        dtme::log::Info(
+            "v1.1.0 Sell & Test Drive AOB targets resolved (47/47): board_draw=0x%llx buy_exec=0x%llx save_owned=0x%llx world_step=0x%llx hud=0x%llx",
+            static_cast<unsigned long long>(targets.station_board_draw),
+            static_cast<unsigned long long>(targets.buy_exec),
+            static_cast<unsigned long long>(targets.save_owned),
+            static_cast<unsigned long long>(targets.world_step),
+            static_cast<unsigned long long>(targets.hud_overlay)
+        );
+    }
+
     g_config = std::move(cfg);
     g_targets = targets;
     g_shopSingleton  = reinterpret_cast<Shop*>(targets.shop_singleton);
@@ -1601,9 +1756,7 @@ bool Install(uintptr_t moduleBase, const std::wstring& dllDir) {
     g_getModRegistry = reinterpret_cast<FnGetModRegistry>(targets.get_mod_registry);
     g_findModItem    = reinterpret_cast<FnFindModItem>(targets.find_mod_item);
     g_getModGen      = reinterpret_cast<FnGetModGen>(targets.get_mod_gen);
-    g_gameOpNew      = targets.coop_targets_resolved
-        ? reinterpret_cast<FnGameOperatorNew>(targets.game_operator_new)
-        : nullptr;
+    g_gameOpNew      = reinterpret_cast<FnGameOperatorNew>(targets.game_operator_new);
 
     MH_STATUS st = MH_Initialize();
     if (st != MH_OK) {
@@ -1750,6 +1903,26 @@ bool Install(uintptr_t moduleBase, const std::wstring& dllDir) {
         );
     }
 
+    bool featureHooksCreated = false;
+    if (targets.features_targets_resolved) {
+        dtme::features::CoreCallbacks cb{};
+        cb.get_effective_config          = &GetEffectiveConfigSnapshot;
+        cb.is_vanilla_shop_section       = &IsVanillaShopSectionSnapshot;
+        cb.is_host_sync_active           = &IsHostSyncActiveSnapshot;
+        cb.host_supports_test_drive_proto = &HostSupportsTestDriveProtoSnapshot;
+        cb.send_test_drive_notice_to_host = &SendTestDriveNoticeToHost;
+        if (!dtme::features::CreateHooks(targets, cb)) {
+            dtme::log::Error("v1.1.0 feature hooks creation failed; rolling back install");
+            RollbackInstall();
+            return false;
+        }
+        featureHooksCreated = true;
+    } else {
+        dtme::log::Warn(
+            "v1.1.0 Sell & Test Drive features disabled: feature AOB signatures did not match this build"
+        );
+    }
+
     if (!ApplyTailPatch(targets.is_owned_mod_tail, targets.jmp_rel8)) {
         RollbackInstall();
         return false;
@@ -1769,19 +1942,17 @@ bool Install(uintptr_t moduleBase, const std::wstring& dllDir) {
             "vanilla shop will be recovered from Shop singleton on first load_shop call"
         );
     }
-    if (coopHooksCreated && coopSyncHooksCreated) {
-        dtme::log::Info(
-            "All 11 hooks (3 core + 3 co-op handshake + 5 co-op sync) + 4-byte is_owned_mod_tail patch installed successfully"
-        );
-    } else if (coopHooksCreated) {
-        dtme::log::Info(
-            "6 hooks (3 core + 3 co-op handshake) + 4-byte is_owned_mod_tail patch installed successfully (co-op config sync disabled)"
-        );
-    } else {
-        dtme::log::Info(
-            "Core 3 hooks + 4-byte is_owned_mod_tail patch installed successfully (co-op verification & sync disabled)"
-        );
-    }
+    const int totalHooks = 3 +
+                           (coopHooksCreated ? 3 : 0) +
+                           (coopSyncHooksCreated ? 5 : 0) +
+                           (featureHooksCreated ? 13 : 0);
+    dtme::log::Info(
+        "Installed %d hooks (core=3, handshake=%d, sync=%d, features=%d) + 4-byte is_owned_mod_tail patch successfully",
+        totalHooks,
+        coopHooksCreated ? 3 : 0,
+        coopSyncHooksCreated ? 5 : 0,
+        featureHooksCreated ? 13 : 0
+    );
     return true;
 }
 

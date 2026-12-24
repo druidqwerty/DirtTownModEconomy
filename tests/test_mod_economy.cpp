@@ -1,5 +1,6 @@
 #include "aob.h"
 #include "config.h"
+#include "ledger.h"
 #include "logger.h"
 #include "sync_codec.h"
 
@@ -480,7 +481,7 @@ bool Test3_BuildModShopToml() {
     return true;
 }
 
-// Test 4: AOB module/PE validation + real dirttown.exe PE .text extraction asserting all 22 targets (13 core + 4 handshake + 5 sync)
+// Test 4: AOB module/PE validation + real dirttown.exe PE .text extraction asserting all 69 targets (13 core + 4 handshake + 5 sync + 47 features)
 bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
     // Negative sanity checks on ResolveTargetsFromText & ResolveTargetsFromModule
     {
@@ -615,6 +616,58 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
     EXPECT_EQ_U64(t.net_session_leave  - imgBase, 0x0b96140ULL, "net_session_leave RVA");
     EXPECT_EQ_U64(t.net_peer_drop      - imgBase, 0x0bc3de0ULL, "net_peer_drop RVA");
 
+    EXPECT_TRUE(t.features_targets_resolved, "features_targets_resolved must be true on real dirttown.exe");
+    // Shop UI, OwnedState & Native Helpers (10)
+    EXPECT_EQ_U64(t.station_board_draw          - imgBase, 0x130f6a0ULL, "station_board_draw RVA");
+    EXPECT_EQ_U64(t.buy_exec                    - imgBase, 0x0d646d0ULL, "buy_exec RVA");
+    EXPECT_EQ_U64(t.game_credits                - imgBase, 0x0d60380ULL, "game_credits RVA");
+    EXPECT_EQ_U64(t.game_owned_classes          - imgBase, 0x0d60360ULL, "game_owned_classes RVA");
+    EXPECT_EQ_U64(t.save_owned                  - imgBase, 0x0b21850ULL, "save_owned RVA");
+    EXPECT_EQ_U64(t.get_player_dir              - imgBase, 0x07e9c80ULL, "get_player_dir RVA");
+    EXPECT_EQ_U64(t.rb_tree_rebalance_for_erase - imgBase, 0x1c86f10ULL, "rb_tree_rebalance_for_erase RVA");
+    EXPECT_EQ_U64(t.std_string_dtor             - imgBase, 0x1c4e810ULL, "std_string_dtor RVA");
+    EXPECT_EQ_U64(t.game_operator_delete        - imgBase, 0x1c97450ULL, "game_operator_delete RVA");
+    EXPECT_EQ_U64(t.show_toast                  - imgBase, 0x0cc3270ULL, "show_toast RVA");
+    // ImGui 1.92.9 Internal Functions (19)
+    EXPECT_EQ_U64(t.imgui_begin                 - imgBase, 0x181a1d0ULL, "imgui_begin RVA");
+    EXPECT_EQ_U64(t.imgui_end                   - imgBase, 0x1826af0ULL, "imgui_end RVA");
+    EXPECT_EQ_U64(t.imgui_button                - imgBase, 0x1884f30ULL, "imgui_button RVA");
+    EXPECT_EQ_U64(t.imgui_same_line             - imgBase, 0x17f8780ULL, "imgui_same_line RVA");
+    EXPECT_EQ_U64(t.imgui_begin_disabled        - imgBase, 0x17f1f00ULL, "imgui_begin_disabled RVA");
+    EXPECT_EQ_U64(t.imgui_end_disabled          - imgBase, 0x18234b0ULL, "imgui_end_disabled RVA");
+    EXPECT_EQ_U64(t.imgui_text_colored          - imgBase, 0x1882790ULL, "imgui_text_colored RVA");
+    EXPECT_EQ_U64(t.imgui_push_style_color_u32  - imgBase, 0x17e66a0ULL, "imgui_push_style_color_u32 RVA");
+    EXPECT_EQ_U64(t.imgui_pop_style_color       - imgBase, 0x18205a0ULL, "imgui_pop_style_color RVA");
+    EXPECT_EQ_U64(t.imgui_is_item_hovered       - imgBase, 0x1822de0ULL, "imgui_is_item_hovered RVA");
+    EXPECT_EQ_U64(t.imgui_set_tooltip           - imgBase, 0x182a010ULL, "imgui_set_tooltip RVA");
+    EXPECT_EQ_U64(t.imgui_push_id_str           - imgBase, 0x18145b0ULL, "imgui_push_id_str RVA");
+    EXPECT_EQ_U64(t.imgui_pop_id                - imgBase, 0x1823a70ULL, "imgui_pop_id RVA");
+    EXPECT_EQ_U64(t.imgui_set_next_window_pos   - imgBase, 0x17f3210ULL, "imgui_set_next_window_pos RVA");
+    EXPECT_EQ_U64(t.imgui_set_cursor_screen_pos - imgBase, 0x17f8870ULL, "imgui_set_cursor_screen_pos RVA");
+    EXPECT_EQ_U64(t.imgui_get_item_rect_min     - imgBase, 0x17f11d0ULL, "imgui_get_item_rect_min RVA");
+    EXPECT_EQ_U64(t.imgui_get_item_rect_max     - imgBase, 0x17f11e0ULL, "imgui_get_item_rect_max RVA");
+    EXPECT_EQ_U64(t.imgui_calc_text_size        - imgBase, 0x17efd40ULL, "imgui_calc_text_size RVA");
+    EXPECT_EQ_U64(t.imgui_get_io                - imgBase, 0x17ef7a0ULL, "imgui_get_io RVA");
+    // Roster / Bring / Send-Back / Save / World Tick (18)
+    EXPECT_EQ_U64(t.get_machine_class_id        - imgBase, 0x0cce5f0ULL, "get_machine_class_id RVA");
+    EXPECT_EQ_U64(t.is_walker                   - imgBase, 0x0ca1b60ULL, "is_walker RVA");
+    EXPECT_EQ_U64(t.get_coupled_tool            - imgBase, 0x0cce3e0ULL, "get_coupled_tool RVA");
+    EXPECT_EQ_U64(t.local_bring_entry           - imgBase, 0x0dded70ULL, "local_bring_entry RVA");
+    EXPECT_EQ_U64(t.host_bring                  - imgBase, 0x0ddb5d0ULL, "host_bring RVA");
+    EXPECT_EQ_U64(t.local_send_back             - imgBase, 0x0dda640ULL, "local_send_back RVA");
+    EXPECT_EQ_U64(t.apply_brought_wrapper       - imgBase, 0x102b610ULL, "apply_brought_wrapper RVA");
+    EXPECT_EQ_U64(t.before_remove_unseat        - imgBase, 0x102a6f0ULL, "before_remove_unseat RVA");
+    EXPECT_EQ_U64(t.remove_machine              - imgBase, 0x1043080ULL, "remove_machine RVA");
+    EXPECT_EQ_U64(t.queue_brought_broadcast     - imgBase, 0x102e910ULL, "queue_brought_broadcast RVA");
+    EXPECT_EQ_U64(t.leave_seat                  - imgBase, 0x0d12d60ULL, "leave_seat RVA");
+    EXPECT_EQ_U64(t.recovery_fee                - imgBase, 0x0d67400ULL, "recovery_fee RVA");
+    EXPECT_EQ_U64(t.record_found                - imgBase, 0x0d61b00ULL, "record_found RVA");
+    EXPECT_EQ_U64(t.save_core                   - imgBase, 0x1066c60ULL, "save_core RVA");
+    EXPECT_EQ_U64(t.save_sync                   - imgBase, 0x106b7b0ULL, "save_sync RVA");
+    EXPECT_EQ_U64(t.run_world                   - imgBase, 0x09503f0ULL, "run_world RVA");
+    EXPECT_EQ_U64(t.world_step                  - imgBase, 0x1162860ULL, "world_step RVA");
+    EXPECT_EQ_U64(t.hud_overlay                 - imgBase, 0x1323dc0ULL, "hud_overlay RVA");
+
     // Verify ResolveTargetsFromModule with mapped headers + .text:
     // (a) SizeOfImage too small for .bss singleton/guard MUST fail and zero `out`
     // (b) Real SizeOfImage MUST succeed and match all 22 RVAs (13 core + 4 handshake + 5 sync)
@@ -651,9 +704,13 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
         EXPECT_EQ_U64(outSmall.net_session_dtor, 0, "cleared out.net_session_dtor on bounds failure");
         EXPECT_EQ_U64(outSmall.net_session_leave, 0, "cleared out.net_session_leave on bounds failure");
         EXPECT_EQ_U64(outSmall.net_peer_drop, 0, "cleared out.net_peer_drop on bounds failure");
+        EXPECT_TRUE(!outSmall.features_targets_resolved, "cleared out.features_targets_resolved on bounds failure");
+        EXPECT_EQ_U64(outSmall.station_board_draw, 0, "cleared out.station_board_draw on bounds failure");
+        EXPECT_EQ_U64(outSmall.imgui_calc_text_size, 0, "cleared out.imgui_calc_text_size on bounds failure");
+        EXPECT_EQ_U64(outSmall.hud_overlay, 0, "cleared out.hud_overlay on bounds failure");
         EXPECT_TRUE(!smallDiag.empty(), "bounds failure diagnostic must be populated");
 
-        // (b) Restore real SizeOfImage -> must resolve all 22 targets cleanly
+        // (b) Restore real SizeOfImage -> must resolve all 69 targets cleanly
         mNt->OptionalHeader.SizeOfImage = realSizeOfImage;
         dtme::ResolvedTargets outOk{};
         std::string okDiag;
@@ -683,6 +740,20 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
         EXPECT_EQ_U64(outOk.net_session_dtor - mappedBase,   t.net_session_dtor - imgBase,   "mod net_session_dtor RVA");
         EXPECT_EQ_U64(outOk.net_session_leave - mappedBase,  t.net_session_leave - imgBase,  "mod net_session_leave RVA");
         EXPECT_EQ_U64(outOk.net_peer_drop - mappedBase,      t.net_peer_drop - imgBase,      "mod net_peer_drop RVA");
+        EXPECT_TRUE(outOk.features_targets_resolved, "mod features_targets_resolved");
+        EXPECT_EQ_U64(outOk.station_board_draw - mappedBase,          t.station_board_draw - imgBase,          "mod station_board_draw RVA");
+        EXPECT_EQ_U64(outOk.buy_exec - mappedBase,                    t.buy_exec - imgBase,                    "mod buy_exec RVA");
+        EXPECT_EQ_U64(outOk.save_owned - mappedBase,                  t.save_owned - imgBase,                  "mod save_owned RVA");
+        EXPECT_EQ_U64(outOk.get_player_dir - mappedBase,              t.get_player_dir - imgBase,              "mod get_player_dir RVA");
+        EXPECT_EQ_U64(outOk.rb_tree_rebalance_for_erase - mappedBase, t.rb_tree_rebalance_for_erase - imgBase, "mod rb_tree_rebalance_for_erase RVA");
+        EXPECT_EQ_U64(outOk.game_operator_delete - mappedBase,        t.game_operator_delete - imgBase,        "mod game_operator_delete RVA");
+        EXPECT_EQ_U64(outOk.imgui_calc_text_size - mappedBase,        t.imgui_calc_text_size - imgBase,        "mod imgui_calc_text_size RVA");
+        EXPECT_EQ_U64(outOk.local_bring_entry - mappedBase,           t.local_bring_entry - imgBase,           "mod local_bring_entry RVA");
+        EXPECT_EQ_U64(outOk.save_core - mappedBase,                   t.save_core - imgBase,                   "mod save_core RVA");
+        EXPECT_EQ_U64(outOk.save_sync - mappedBase,                   t.save_sync - imgBase,                   "mod save_sync RVA");
+        EXPECT_EQ_U64(outOk.run_world - mappedBase,                   t.run_world - imgBase,                   "mod run_world RVA");
+        EXPECT_EQ_U64(outOk.world_step - mappedBase,                  t.world_step - imgBase,                  "mod world_step RVA");
+        EXPECT_EQ_U64(outOk.hud_overlay - mappedBase,                 t.hud_overlay - imgBase,                 "mod hud_overlay RVA");
     }
 
     // Co-op handshake graceful degradation test: breaking a handshake signature must keep core 13 and sync 5 intact
@@ -701,10 +772,24 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
         EXPECT_EQ_U64(coreOnly.serialize_hello, 0, "handshake miss zeroes serialize_hello");
         EXPECT_EQ_U64(coreOnly.deserialize_hello, 0, "handshake miss zeroes deserialize_hello");
         EXPECT_EQ_U64(coreOnly.check_data_stamp, 0, "handshake miss zeroes check_data_stamp");
-        EXPECT_EQ_U64(coreOnly.game_operator_new, 0, "handshake miss zeroes game_operator_new");
         EXPECT_TRUE(coreOnly.coop_sync_targets_resolved, "sync targets stay resolved independently of handshake miss");
         EXPECT_EQ_U64(coreOnly.handle_net_message, t.handle_net_message, "sync handle_net_message intact on handshake miss");
         EXPECT_EQ_U64(coreOnly.net_peer_drop, t.net_peer_drop, "sync net_peer_drop intact on handshake miss");
+        EXPECT_TRUE(coreOnly.features_targets_resolved, "feature targets stay resolved independently of handshake miss");
+        EXPECT_EQ_U64(coreOnly.game_operator_new, t.game_operator_new, "game_operator_new stays resolved for features independently of handshake miss");
+        EXPECT_EQ_U64(coreOnly.station_board_draw, t.station_board_draw, "feature station_board_draw intact on handshake miss");
+
+        // When BOTH co-op handshake AND features fail, game_operator_new must be cleared to 0
+        const size_t calcTextOffBoth = static_cast<size_t>(t.imgui_calc_text_size - textVA);
+        EXPECT_TRUE(calcTextOffBoth < patchedText.size(), "imgui_calc_text_size within .text");
+        patchedText[calcTextOffBoth] = static_cast<uint8_t>(patchedText[calcTextOffBoth] ^ 0xFFu);
+        dtme::ResolvedTargets noHandshakeNoFeat{};
+        std::string bothDiag;
+        EXPECT_TRUE(dtme::ResolveTargetsFromText(patchedText.data(), patchedText.size(), textVA, noHandshakeNoFeat, &bothDiag),
+                    "core targets still resolve when both handshake and features fail");
+        EXPECT_TRUE(!noHandshakeNoFeat.coop_targets_resolved, "handshake false when both broken");
+        EXPECT_TRUE(!noHandshakeNoFeat.features_targets_resolved, "features false when both broken");
+        EXPECT_EQ_U64(noHandshakeNoFeat.game_operator_new, 0, "game_operator_new zeroed when both handshake and features fail");
     }
 
     // Co-op sync graceful degradation test: breaking a sync signature (prologue or net_peer_drop) must keep core 13 + handshake 4 intact
@@ -743,6 +828,29 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
         EXPECT_TRUE(!noDrop.coop_sync_targets_resolved, "coop_sync_targets_resolved false on net_peer_drop miss");
         EXPECT_EQ_U64(noDrop.handle_net_message, 0, "net_peer_drop miss zeroes handle_net_message");
         EXPECT_EQ_U64(noDrop.net_peer_drop, 0, "net_peer_drop miss zeroes net_peer_drop");
+        EXPECT_TRUE(noDrop.features_targets_resolved, "features intact on sync miss");
+    }
+
+    // Features graceful degradation test: breaking a v1.1.0 feature signature must keep core 13 + handshake 4 + sync 5 intact
+    {
+        std::vector<uint8_t> patchedFeat(exeBytes.data() + rawOff, exeBytes.data() + rawOff + textSize);
+        const size_t calcTextOff = static_cast<size_t>(t.imgui_calc_text_size - textVA);
+        EXPECT_TRUE(calcTextOff < patchedFeat.size(), "imgui_calc_text_size within .text");
+        patchedFeat[calcTextOff] = static_cast<uint8_t>(patchedFeat[calcTextOff] ^ 0xFFu);
+
+        dtme::ResolvedTargets noFeat{};
+        std::string noFeatDiag;
+        EXPECT_TRUE(dtme::ResolveTargetsFromText(patchedFeat.data(), patchedFeat.size(), textVA, noFeat, &noFeatDiag),
+                    "core + handshake + sync must still resolve when a v1.1.0 feature signature fails");
+        EXPECT_EQ_U64(noFeat.is_owned, t.is_owned, "noFeat is_owned preserved");
+        EXPECT_TRUE(noFeat.coop_targets_resolved, "noFeat handshake stays resolved on feature miss");
+        EXPECT_TRUE(noFeat.coop_sync_targets_resolved, "noFeat sync stays resolved on feature miss");
+        EXPECT_TRUE(!noFeat.features_targets_resolved, "features_targets_resolved must be false on feature miss");
+        EXPECT_EQ_U64(noFeat.station_board_draw, 0, "feature miss zeroes station_board_draw");
+        EXPECT_EQ_U64(noFeat.buy_exec, 0, "feature miss zeroes buy_exec");
+        EXPECT_EQ_U64(noFeat.imgui_calc_text_size, 0, "feature miss zeroes imgui_calc_text_size");
+        EXPECT_EQ_U64(noFeat.local_bring_entry, 0, "feature miss zeroes local_bring_entry");
+        EXPECT_EQ_U64(noFeat.hud_overlay, 0, "feature miss zeroes hud_overlay");
     }
 
     // Ambiguity guard test: duplicate buffer must fail with ambiguous diagnostic!
@@ -758,7 +866,7 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
                     "duplicated .text diagnostic must mention ambiguous");
     }
 
-    std::printf("PASS: Test 4 (AOB PE validation + all 22/22 targets verified against real dirttown.exe + uniqueness & coop/sync fallback guards)\n");
+    std::printf("PASS: Test 4 (AOB PE validation + all 69/69 targets verified against real dirttown.exe + uniqueness & coop/sync/features fallback guards)\n");
     return true;
 }
 
@@ -1383,7 +1491,7 @@ void AppendLeDouble(std::vector<uint8_t>& out, double v) {
     }
 }
 
-std::vector<uint8_t> BuildRawSyncPacketWithValidCrc(
+std::vector<uint8_t> BuildRawSyncPacketV1WithValidCrc(
     uint8_t flags,
     const double (&settingsDoubles)[7],
     const std::vector<dtme::sync::HostSyncItemRule>& rawItems
@@ -1392,6 +1500,48 @@ std::vector<uint8_t> BuildRawSyncPacketWithValidCrc(
     for (double d : settingsDoubles) {
         AppendLeDouble(payload, d);
     }
+    AppendLe32(payload, static_cast<uint32_t>(rawItems.size()));
+    for (const auto& item : rawItems) {
+        AppendLe16(payload, static_cast<uint16_t>(item.id.size()));
+        const uint8_t itemFlags = static_cast<uint8_t>((item.free ? 0x01u : 0x00u) | (item.has_price ? 0x02u : 0x00u));
+        payload.push_back(itemFlags);
+        payload.push_back(0u);
+        AppendLeDouble(payload, item.price);
+        payload.insert(payload.end(), item.id.begin(), item.id.end());
+    }
+
+    const uint32_t crc = ComputeTestCrc32(payload.data(), payload.size());
+    std::vector<uint8_t> pkt;
+    pkt.reserve(dtme::sync::kSyncHeaderSize + payload.size());
+    pkt.push_back(dtme::sync::kSyncOpcode);
+    pkt.push_back('D');
+    pkt.push_back('T');
+    pkt.push_back('M');
+    pkt.push_back('E');
+    pkt.push_back(dtme::sync::kSyncProtoVersionV1);
+    pkt.push_back(flags);
+    pkt.push_back(0u);
+    AppendLe32(pkt, static_cast<uint32_t>(payload.size()));
+    AppendLe32(pkt, crc);
+    pkt.insert(pkt.end(), payload.begin(), payload.end());
+    return pkt;
+}
+
+std::vector<uint8_t> BuildRawSyncPacketWithValidCrc(
+    uint8_t flags,
+    const double (&settingsDoubles)[7],
+    const std::vector<dtme::sync::HostSyncItemRule>& rawItems,
+    double sellRefundPct = 80.0,
+    uint32_t tdDurationSec = 180u,
+    double tdFeePct = 5.0
+) {
+    std::vector<uint8_t> payload;
+    for (double d : settingsDoubles) {
+        AppendLeDouble(payload, d);
+    }
+    AppendLeDouble(payload, sellRefundPct);
+    AppendLe32(payload, tdDurationSec);
+    AppendLeDouble(payload, tdFeePct);
     AppendLe32(payload, static_cast<uint32_t>(rawItems.size()));
     for (const auto& item : rawItems) {
         AppendLe16(payload, static_cast<uint16_t>(item.id.size()));
@@ -1615,9 +1765,9 @@ bool Test10_CategoryPricePercentages() {
     return true;
 }
 
-// Test 11: Host->Client sync binary codec roundtrip, corruption/protocol rejection, and anti-cheat MergeHostSyncConfig
+// Test 11: Host->Client sync binary codec v2 (+ v1 backward compat), 0x7F Test Drive notice, corruption rejection, and MergeHostSyncConfig
 bool Test11_HostSyncCodecAndMerge() {
-    // 1. Full roundtrip with custom settings + item overrides + free flag
+    // 1. Full v2 roundtrip with custom settings (including 5 new Sell/Test Drive fields) + item overrides + free flag
     {
         dtme::Config hostCfg{};
         hostCfg.settings.enabled = true;
@@ -1629,6 +1779,11 @@ bool Test11_HostSyncCodecAndMerge() {
         hostCfg.settings.default_vehicle_price = 110000.0;
         hostCfg.settings.default_trailer_price = 20000.0;
         hostCfg.settings.default_attachment_price = 7500.0;
+        hostCfg.settings.allow_sell_mod_items = false;
+        hostCfg.settings.sell_refund_percent = 70.0;
+        hostCfg.settings.allow_test_drive = true;
+        hostCfg.settings.test_drive_duration_sec = 240;
+        hostCfg.settings.test_drive_fee_percent = 7.5;
 
         dtme::ItemPriceRule rDozer{};
         rDozer.price = 245000.0;
@@ -1654,12 +1809,12 @@ bool Test11_HostSyncCodecAndMerge() {
         EXPECT_TRUE(pkt.size() > dtme::sync::kSyncHeaderSize, "encoded packet must exceed header");
         EXPECT_EQ_U64(pkt[0], dtme::sync::kSyncOpcode, "packet opcode == 0x7E");
         EXPECT_TRUE(std::memcmp(pkt.data() + 1, "DTME", 4) == 0, "packet magic == DTME");
-        EXPECT_EQ_U64(pkt[5], dtme::sync::kSyncProtoVersion, "packet protocol version == 1");
+        EXPECT_EQ_U64(pkt[5], dtme::sync::kSyncProtoVersion, "packet protocol version == 2");
 
         dtme::sync::HostSyncPayload dec{};
         std::string err;
         EXPECT_TRUE(dtme::sync::DecodeHostSyncPacket(pkt.data(), pkt.size(), dec, &err),
-                    "DecodeHostSyncPacket must succeed on valid packet");
+                    "DecodeHostSyncPacket must succeed on valid v2 packet");
         EXPECT_TRUE(dec.enabled, "decoded enabled");
         EXPECT_TRUE(!dec.auto_price_unlisted, "decoded auto_price_unlisted");
         EXPECT_NEAR(dec.price_multiplier, 1.5, 1e-9, "decoded price_multiplier");
@@ -1669,6 +1824,11 @@ bool Test11_HostSyncCodecAndMerge() {
         EXPECT_NEAR(dec.default_vehicle_price, 110000.0, 1e-9, "decoded default_vehicle_price");
         EXPECT_NEAR(dec.default_trailer_price, 20000.0, 1e-9, "decoded default_trailer_price");
         EXPECT_NEAR(dec.default_attachment_price, 7500.0, 1e-9, "decoded default_attachment_price");
+        EXPECT_TRUE(!dec.allow_sell_mod_items, "decoded v2 allow_sell_mod_items == false");
+        EXPECT_NEAR(dec.sell_refund_percent, 70.0, 1e-9, "decoded v2 sell_refund_percent");
+        EXPECT_TRUE(dec.allow_test_drive, "decoded v2 allow_test_drive == true");
+        EXPECT_EQ_U64(dec.test_drive_duration_sec, 240, "decoded v2 test_drive_duration_sec");
+        EXPECT_NEAR(dec.test_drive_fee_percent, 7.5, 1e-9, "decoded v2 test_drive_fee_percent");
         EXPECT_EQ_U64(dec.items.size(), 3, "decoded item count");
 
         // Verify deterministic sorted order and exact fields
@@ -1768,14 +1928,105 @@ bool Test11_HostSyncCodecAndMerge() {
         EXPECT_TRUE(!dtme::sync::DecodeHostSyncPacket(emptyIdPkt.data(), emptyIdPkt.size(), bad, &badErr),
                     "empty item ID must be rejected");
 
-        // Non-finite double (NaN)
+        // Non-finite double (NaN) in v2 sell_refund_percent or core doubles
         const double nanDoubles[7] = {
             std::numeric_limits<double>::quiet_NaN(), 100.0, 100.0, 100.0, 125000.0, 24500.0, 9000.0
         };
-        const std::vector<uint8_t> nanPkt = BuildRawSyncPacketWithValidCrc(0x03u, nanDoubles, {});
+        const std::vector<uint8_t> nanPkt = BuildRawSyncPacketWithValidCrc(0x1Bu, nanDoubles, {});
         badErr.clear();
         EXPECT_TRUE(!dtme::sync::DecodeHostSyncPacket(nanPkt.data(), nanPkt.size(), bad, &badErr),
-                    "non-finite double must be rejected");
+                    "non-finite core double must be rejected");
+
+        const std::vector<uint8_t> nanV2Pkt = BuildRawSyncPacketWithValidCrc(
+            0x1Bu, validDoubles, {}, std::numeric_limits<double>::quiet_NaN(), 180u, 5.0
+        );
+        badErr.clear();
+        EXPECT_TRUE(!dtme::sync::DecodeHostSyncPacket(nanV2Pkt.data(), nanV2Pkt.size(), bad, &badErr),
+                    "non-finite v2 sell_refund_percent must be rejected");
+
+        // v1 backward-compat decode: must decode cleanly and default the 5 new v1.1.0 fields!
+        {
+            const std::vector<dtme::sync::HostSyncItemRule> v1Items = {
+                { "gh_large_dozer", 245000.0, true, false },
+            };
+            const std::vector<uint8_t> v1Pkt = BuildRawSyncPacketV1WithValidCrc(0x07u, validDoubles, v1Items);
+            dtme::sync::HostSyncPayload decV1{};
+            std::string v1Err;
+            EXPECT_TRUE(dtme::sync::DecodeHostSyncPacket(v1Pkt.data(), v1Pkt.size(), decV1, &v1Err),
+                        "v1 packet must decode cleanly for backward compatibility");
+            EXPECT_TRUE(decV1.enabled && decV1.auto_price_unlisted, "v1 core flags");
+            EXPECT_TRUE(decV1.allow_sell_mod_items, "v1 default allow_sell_mod_items == true");
+            EXPECT_NEAR(decV1.sell_refund_percent, 80.0, 1e-9, "v1 default sell_refund_percent == 80");
+            EXPECT_TRUE(!decV1.allow_test_drive, "v1 default allow_test_drive == false (v1.0.3 host cannot enforce Test Drive)");
+            EXPECT_EQ_U64(decV1.test_drive_duration_sec, 180, "v1 default test_drive_duration_sec == 180");
+            EXPECT_NEAR(decV1.test_drive_fee_percent, 5.0, 1e-9, "v1 default test_drive_fee_percent == 5");
+            EXPECT_EQ_U64(decV1.items.size(), 1, "v1 item count");
+        }
+
+        // v2 clamping of out-of-range sell/test-drive numbers
+        {
+            const std::vector<uint8_t> clampV2Pkt = BuildRawSyncPacketWithValidCrc(
+                0x1Bu, validDoubles, {}, 200.0, 9999u, 99.0
+            );
+            dtme::sync::HostSyncPayload decClamp{};
+            std::string clampErr;
+            EXPECT_TRUE(dtme::sync::DecodeHostSyncPacket(clampV2Pkt.data(), clampV2Pkt.size(), decClamp, &clampErr),
+                        "v2 out-of-range finite values should decode and clamp safely");
+            EXPECT_NEAR(decClamp.sell_refund_percent, 95.0, 1e-9, "v2 sell_refund_percent clamped to 95");
+            EXPECT_EQ_U64(decClamp.test_drive_duration_sec, 600, "v2 test_drive_duration_sec clamped to 600");
+            EXPECT_NEAR(decClamp.test_drive_fee_percent, 50.0, 1e-9, "v2 test_drive_fee_percent clamped to 50");
+        }
+    }
+
+    // 4b. 0x7F Test Drive notice codec roundtrip & corruption/rejection tests
+    {
+        const std::vector<uint8_t> startPkt = dtme::sync::EncodeTestDriveNotice(
+            dtme::sync::kTestDriveActionStart, "gh_large_dozer"
+        );
+        EXPECT_TRUE(startPkt.size() > dtme::sync::kSyncHeaderSize, "0x7F start packet size");
+        EXPECT_EQ_U64(startPkt[0], dtme::sync::kTestDriveOpcode, "0x7F opcode");
+
+        uint8_t decAction = 0;
+        std::string decClass;
+        std::string tdErr;
+        EXPECT_TRUE(dtme::sync::DecodeTestDriveNotice(startPkt.data(), startPkt.size(), decAction, decClass, &tdErr),
+                    "0x7F START decode");
+        EXPECT_EQ_U64(decAction, dtme::sync::kTestDriveActionStart, "0x7F START action");
+        EXPECT_TRUE(decClass == "gh_large_dozer", "0x7F START classId");
+
+        const std::vector<uint8_t> cancelPkt = dtme::sync::EncodeTestDriveNotice(
+            dtme::sync::kTestDriveActionCancel, "dq_station_wagon45"
+        );
+        EXPECT_TRUE(dtme::sync::DecodeTestDriveNotice(cancelPkt.data(), cancelPkt.size(), decAction, decClass, &tdErr),
+                    "0x7F CANCEL decode");
+        EXPECT_EQ_U64(decAction, dtme::sync::kTestDriveActionCancel, "0x7F CANCEL action");
+        EXPECT_TRUE(decClass == "dq_station_wagon45", "0x7F CANCEL classId");
+
+        // Invalid encode requests return empty
+        EXPECT_TRUE(dtme::sync::EncodeTestDriveNotice(0u, "gh_large_dozer").empty(), "invalid action 0 returns empty");
+        EXPECT_TRUE(dtme::sync::EncodeTestDriveNotice(3u, "gh_large_dozer").empty(), "invalid action 3 returns empty");
+        EXPECT_TRUE(dtme::sync::EncodeTestDriveNotice(dtme::sync::kTestDriveActionStart, "bad id/!").empty(),
+                    "invalid classId returns empty");
+
+        // Reject CRC bit-flip, truncation, trailing byte, bad opcode, bad magic, bad version, bad action
+        std::vector<uint8_t> badTd = startPkt;
+        badTd.back() ^= 0x01u;
+        EXPECT_TRUE(!dtme::sync::DecodeTestDriveNotice(badTd.data(), badTd.size(), decAction, decClass, &tdErr),
+                    "0x7F CRC flip rejected");
+        EXPECT_TRUE(!dtme::sync::DecodeTestDriveNotice(startPkt.data(), startPkt.size() - 1, decAction, decClass, &tdErr),
+                    "0x7F truncated rejected");
+        std::vector<uint8_t> extraTd = startPkt;
+        extraTd.push_back(0u);
+        EXPECT_TRUE(!dtme::sync::DecodeTestDriveNotice(extraTd.data(), extraTd.size(), decAction, decClass, &tdErr),
+                    "0x7F trailing byte rejected");
+        std::vector<uint8_t> badOpTd = startPkt;
+        badOpTd[0] = 0x7Eu;
+        EXPECT_TRUE(!dtme::sync::DecodeTestDriveNotice(badOpTd.data(), badOpTd.size(), decAction, decClass, &tdErr),
+                    "0x7F wrong opcode rejected");
+        std::vector<uint8_t> badActTd = startPkt;
+        badActTd[6] = 9u;
+        EXPECT_TRUE(!dtme::sync::DecodeTestDriveNotice(badActTd.data(), badActTd.size(), decAction, decClass, &tdErr),
+                    "0x7F invalid action rejected");
     }
 
     // 5. MergeHostSyncConfig: host settings + prices override local cheat free=true while client language + EN/RU taglines stay preserved
@@ -1814,6 +2065,11 @@ bool Test11_HostSyncCodecAndMerge() {
         hostSync.default_vehicle_price = 125000.0;
         hostSync.default_trailer_price = 24500.0;
         hostSync.default_attachment_price = 9000.0;
+        hostSync.allow_sell_mod_items = false;
+        hostSync.sell_refund_percent = 65.0;
+        hostSync.allow_test_drive = false;
+        hostSync.test_drive_duration_sec = 90;
+        hostSync.test_drive_fee_percent = 10.0;
         hostSync.items.push_back({ "gh_large_dozer", 245000.0, true, false });
 
         const dtme::Config merged = dtme::sync::MergeHostSyncConfig(localCfg, hostSync);
@@ -1823,11 +2079,16 @@ bool Test11_HostSyncCodecAndMerge() {
         EXPECT_TRUE(!merged.settings.require_mod_in_coop, "merged preserves client require_mod_in_coop");
         EXPECT_TRUE(merged.settings.debug_log, "merged preserves client debug_log");
 
-        // Host economy settings override client local cheat settings
+        // Host economy + v1.1.0 Sell/Test Drive settings override client local settings
         EXPECT_TRUE(merged.settings.enabled, "merged uses host enabled");
         EXPECT_TRUE(merged.settings.auto_price_unlisted, "merged uses host auto_price_unlisted");
         EXPECT_NEAR(merged.settings.price_multiplier, 1.0, 1e-6, "merged uses host price_multiplier");
         EXPECT_NEAR(merged.settings.vehicle_price_percent, 100.0, 1e-6, "merged overrides client 0% vehicle cheat");
+        EXPECT_TRUE(!merged.settings.allow_sell_mod_items, "merged uses host allow_sell_mod_items");
+        EXPECT_NEAR(merged.settings.sell_refund_percent, 65.0, 1e-6, "merged uses host sell_refund_percent");
+        EXPECT_TRUE(!merged.settings.allow_test_drive, "merged uses host allow_test_drive");
+        EXPECT_EQ_U64(merged.settings.test_drive_duration_sec, 90, "merged uses host test_drive_duration_sec");
+        EXPECT_NEAR(merged.settings.test_drive_fee_percent, 10.0, 1e-6, "merged uses host test_drive_fee_percent");
 
         // Host item rule overrides client free=true / price=1.0 while keeping EN/RU taglines
         auto itDozer = merged.items.find("gh_large_dozer");
@@ -1872,7 +2133,294 @@ bool Test11_HostSyncCodecAndMerge() {
         EXPECT_TRUE(localCfg.settings.enabled, "localCfg.settings.enabled remains untouched");
     }
 
-    std::printf("PASS: Test 11 (Host->Client sync codec roundtrip, CRC32/protocol rejection, anti-cheat MergeHostSyncConfig)\n");
+    std::printf("PASS: Test 11 (Host->Client sync codec v2 + v1 compat + 0x7F Test Drive notice + anti-cheat MergeHostSyncConfig)\n");
+    return true;
+}
+
+// Test 12: PurchaseLedger (HMAC-SHA256 roundtrip, tamper rejection, cross-profile rejection, missing file, removal) + v1.1.0 config & ComputeUnscaledBasePrice
+bool Test12_PurchaseLedgerHmacAndConfig() {
+    wchar_t tempRoot[MAX_PATH]{};
+    const DWORD n = GetTempPathW(MAX_PATH, tempRoot);
+    EXPECT_TRUE(n > 0 && n < MAX_PATH, "GetTempPathW failed for ledger test");
+
+    const std::wstring base = std::wstring(tempRoot) + L"dtme_ledger_test_" + std::to_wstring(GetCurrentProcessId());
+    const std::wstring dirA = base + L"_A";
+    const std::wstring dirB = base + L"_B";
+    CreateDirectoryW(dirA.c_str(), nullptr);
+    CreateDirectoryW(dirB.c_str(), nullptr);
+
+    const std::wstring ledgerPathA = dirA + L"\\mod_economy_ledger.toml";
+    const std::wstring tmpPathA    = dirA + L"\\mod_economy_ledger.toml.tmp";
+    const std::wstring ledgerPathB = dirB + L"\\mod_economy_ledger.toml";
+    const std::wstring tmpPathB    = dirB + L"\\mod_economy_ledger.toml.tmp";
+
+    TempDirCleanup cleanupA{ dirA, { ledgerPathA, tmpPathA } };
+    TempDirCleanup cleanupB{ dirB, { ledgerPathB, tmpPathB } };
+
+    // 1. Missing file loads cleanly with 0 entries and WasTampered() == false
+    {
+        dtme::ledger::PurchaseLedger l;
+        EXPECT_TRUE(l.Load(dirA), "Load on missing ledger file must succeed cleanly");
+        EXPECT_TRUE(l.IsLoaded(), "IsLoaded() must be true after missing-file Load");
+        EXPECT_TRUE(!l.WasTampered(), "WasTampered() must be false on missing file");
+        EXPECT_EQ_U64(l.EntryCount(), 0, "empty ledger EntryCount == 0");
+        EXPECT_TRUE(l.PlayerDir() == dirA, "PlayerDir() matches loaded dir");
+
+        double outPrice = 0.0;
+        EXPECT_TRUE(!l.TryGetPaidPrice("gh_large_dozer", outPrice), "missing entry returns false");
+
+        // Record valid + invalid entries
+        l.RecordPurchase("gh_large_dozer", 245000.0);
+        l.RecordPurchase("dq_station_wagon45", 52000.5);
+        l.RecordPurchase("bad id/invalid", 99999.0);
+        l.RecordPurchase("zero_item", 0.0);
+        l.RecordPurchase("neg_item", -500.0);
+        l.RecordPurchase("nan_item", std::numeric_limits<double>::quiet_NaN());
+        EXPECT_EQ_U64(l.EntryCount(), 2, "only 2 valid purchases recorded");
+
+        EXPECT_TRUE(l.Save(), "Save() must succeed atomically");
+    }
+
+    // 2. Roundtrip reload into fresh PurchaseLedger
+    {
+        dtme::ledger::PurchaseLedger reloaded;
+        EXPECT_TRUE(reloaded.Load(dirA), "reloaded Load() must pass HMAC verification");
+        EXPECT_TRUE(!reloaded.WasTampered(), "reloaded WasTampered() == false");
+        EXPECT_EQ_U64(reloaded.EntryCount(), 2, "reloaded EntryCount == 2");
+
+        double p1 = 0.0;
+        double p2 = 0.0;
+        EXPECT_TRUE(reloaded.TryGetPaidPrice("gh_large_dozer", p1), "gh_large_dozer present");
+        EXPECT_NEAR(p1, 245000.0, 1e-6, "gh_large_dozer paid price roundtrip");
+        EXPECT_TRUE(reloaded.TryGetPaidPrice("dq_station_wagon45", p2), "dq_station_wagon45 present");
+        EXPECT_NEAR(p2, 52000.5, 1e-6, "dq_station_wagon45 paid price roundtrip");
+
+        // Entry removal persists cleanly
+        EXPECT_TRUE(reloaded.RemoveEntry("dq_station_wagon45"), "RemoveEntry returns true for existing");
+        EXPECT_TRUE(!reloaded.RemoveEntry("dq_station_wagon45"), "RemoveEntry returns false when already removed");
+        EXPECT_EQ_U64(reloaded.EntryCount(), 1, "EntryCount == 1 after removal");
+        EXPECT_TRUE(reloaded.Save(), "Save() after removal succeeds");
+    }
+
+    // Verify removal survived disk roundtrip
+    {
+        dtme::ledger::PurchaseLedger afterRemove;
+        EXPECT_TRUE(afterRemove.Load(dirA), "Load after removal succeeds");
+        EXPECT_EQ_U64(afterRemove.EntryCount(), 1, "EntryCount == 1 persisted");
+        double p = 0.0;
+        EXPECT_TRUE(!afterRemove.TryGetPaidPrice("dq_station_wagon45", p), "removed entry gone");
+        EXPECT_TRUE(afterRemove.TryGetPaidPrice("gh_large_dozer", p), "remaining entry intact");
+    }
+
+    // 3. Cross-profile copy rejection: copy valid ledger from dirA into dirB
+    {
+        std::vector<uint8_t> rawLedger;
+        EXPECT_TRUE(ReadWholeFile(ledgerPathA, rawLedger), "read valid ledger from dirA");
+        std::string rawStr(reinterpret_cast<const char*>(rawLedger.data()), rawLedger.size());
+        EXPECT_TRUE(WriteWholeFile(ledgerPathB, rawStr), "copy valid ledger to dirB");
+
+        dtme::ledger::PurchaseLedger copied;
+        EXPECT_TRUE(!copied.Load(dirB), "cross-profile ledger copy must fail verification");
+        EXPECT_TRUE(copied.WasTampered(), "cross-profile ledger copy must set WasTampered()");
+        EXPECT_EQ_U64(copied.EntryCount(), 0, "cross-profile rejection clears all entries");
+    }
+
+    // 4. Tamper price rejection: edit price in dirA's ledger on disk
+    {
+        std::vector<uint8_t> rawLedger;
+        EXPECT_TRUE(ReadWholeFile(ledgerPathA, rawLedger), "read dirA ledger for tamper test");
+        std::string rawStr(reinterpret_cast<const char*>(rawLedger.data()), rawLedger.size());
+        const size_t pos = rawStr.find("245000.00");
+        EXPECT_TRUE(pos != std::string::npos, "expected formatted price 245000.00 in ledger file");
+        rawStr.replace(pos, 9, "999999.00");
+        EXPECT_TRUE(WriteWholeFile(ledgerPathA, rawStr), "write tampered ledger");
+
+        dtme::ledger::PurchaseLedger tampered;
+        EXPECT_TRUE(!tampered.Load(dirA), "tampered price ledger must fail HMAC verification");
+        EXPECT_TRUE(tampered.WasTampered(), "tampered price ledger sets WasTampered()");
+        EXPECT_EQ_U64(tampered.EntryCount(), 0, "tampered ledger clears all entries");
+    }
+
+    // 4b. I/O error on Load (exclusively locked ledger file -> ReadLedgerResult::Error):
+    // must leave IsLoaded() == false, WasTampered() == false, Save() == false, and NEVER overwrite existing file!
+    {
+        // Restore a clean valid ledger in dirA first
+        {
+            dtme::ledger::PurchaseLedger cleanL;
+            EXPECT_TRUE(cleanL.Load(dirA) || cleanL.WasTampered(), "reset ledger in dirA");
+            cleanL.RecordPurchase("gh_large_dozer", 185000.0);
+            EXPECT_TRUE(cleanL.Save(), "save clean ledger before I/O lock test");
+        }
+
+        // Hold an exclusive handle (dwShareMode == 0) so ReadLedgerFile hits ERROR_SHARING_VIOLATION
+        HANDLE hLock = CreateFileW(
+            ledgerPathA.c_str(),
+            GENERIC_READ | GENERIC_WRITE,
+            0,
+            nullptr,
+            OPEN_EXISTING,
+            FILE_ATTRIBUTE_NORMAL,
+            nullptr
+        );
+        EXPECT_TRUE(hLock != INVALID_HANDLE_VALUE, "open exclusive lock on ledger file");
+
+        dtme::ledger::PurchaseLedger ioErrLedger;
+        EXPECT_TRUE(!ioErrLedger.Load(dirA), "Load on exclusively locked ledger must fail");
+        EXPECT_TRUE(!ioErrLedger.IsLoaded(), "IsLoaded() must remain false after I/O error");
+        EXPECT_TRUE(!ioErrLedger.WasTampered(), "WasTampered() must remain false after I/O error");
+        ioErrLedger.RecordPurchase("overwrite_attempt", 999999.0);
+        EXPECT_TRUE(!ioErrLedger.Save(), "Save() must return false when IsLoaded() == false");
+
+        CloseHandle(hLock);
+
+        // Verify original valid ledger on disk was NOT overwritten
+        dtme::ledger::PurchaseLedger verifyIntact;
+        EXPECT_TRUE(verifyIntact.Load(dirA), "original ledger reloads cleanly after unlock");
+        EXPECT_EQ_U64(verifyIntact.EntryCount(), 1, "original ledger entry count preserved");
+        double intactPrice = 0.0;
+        EXPECT_TRUE(verifyIntact.TryGetPaidPrice("gh_large_dozer", intactPrice), "original entry intact");
+        EXPECT_NEAR(intactPrice, 185000.0, 1e-6, "original price intact");
+    }
+
+    // 5. v1.1.0 Settings parsing, clamping, transactional rollback & ComputeUnscaledBasePrice
+    {
+        dtme::Config cfg{};
+        std::string err;
+        EXPECT_TRUE(
+            dtme::ParseConfigToml(
+                "[settings]\n"
+                "price_multiplier = 2.5\n"
+                "vehicle_price_percent = 150.0\n"
+                "allow_sell_mod_items = false\n"
+                "sell_refund_percent = 120.0\n"
+                "allow_test_drive = true\n"
+                "test_drive_duration_sec = 10\n"
+                "test_drive_fee_percent = 80.0\n"
+                "[gh_large_dozer]\n"
+                "price = 245000.0\n"
+                "[free_dozer]\n"
+                "price = 100000.0\n"
+                "free = true\n",
+                cfg,
+                &err
+            ),
+            "parse v1.1.0 settings with clamping"
+        );
+        EXPECT_TRUE(!cfg.settings.allow_sell_mod_items, "allow_sell_mod_items parsed false");
+        EXPECT_NEAR(cfg.settings.sell_refund_percent, 95.0, 1e-6, "sell_refund_percent clamped to 95");
+        EXPECT_TRUE(cfg.settings.allow_test_drive, "allow_test_drive parsed true");
+        EXPECT_EQ_U64(cfg.settings.test_drive_duration_sec, 30, "test_drive_duration_sec clamped up to 30");
+        EXPECT_NEAR(cfg.settings.test_drive_fee_percent, 50.0, 1e-6, "test_drive_fee_percent clamped to 50");
+
+        // ComputeUnscaledBasePrice must IGNORE price_multiplier and vehicle_price_percent!
+        EXPECT_NEAR(dtme::ComputeUnscaledBasePrice(cfg, "gh_large_dozer", 0, nullptr), 245000.0, 1e-6,
+                    "ComputeUnscaledBasePrice returns unscaled explicit rule price");
+        EXPECT_NEAR(dtme::ComputeUnscaledBasePrice(cfg, "free_dozer", 0, nullptr), 0.0, 1e-6,
+                    "ComputeUnscaledBasePrice returns 0 for free item");
+        EXPECT_NEAR(dtme::ComputeUnscaledBasePrice(cfg, "unlisted_veh", 0, nullptr), 125000.0, 1e-6,
+                    "ComputeUnscaledBasePrice returns unscaled default estimate for unlisted");
+
+        // Transactional rollback on invalid non-bool allow_test_drive
+        err.clear();
+        EXPECT_TRUE(
+            !dtme::ParseConfigToml("[settings]\nsell_refund_percent = 50.0\nallow_test_drive = \"maybe\"\n", cfg, &err),
+            "invalid allow_test_drive must fail transactionally"
+        );
+        EXPECT_NEAR(cfg.settings.sell_refund_percent, 95.0, 1e-6, "transactional rollback preserves sell_refund_percent");
+    }
+
+    std::printf("PASS: Test 12 (PurchaseLedger HMAC-SHA256 roundtrip, tamper/cross-profile rejection, removal + v1.1.0 settings)\n");
+    return true;
+}
+
+// Test 13: ComputeSellRefund & ComputeTestDriveFee anti-abuse matrix
+bool Test13_SellRefundAndTestDriveFeeAntiAbuse() {
+    // 1. Standard SP sale: 80% of exact recorded purchase price
+    {
+        const auto r = dtme::ledger::ComputeSellRefund(
+            /*hasLedger=*/true, 200000.0, 200000.0, 200000.0, 80.0, /*isMultiplayer=*/false
+        );
+        EXPECT_TRUE(r.allowed && r.used_ledger, "standard SP sell allowed with ledger");
+        EXPECT_NEAR(r.basis_price, 200000.0, 1e-6, "standard SP basis");
+        EXPECT_NEAR(r.refund_amount, 160000.0, 1e-6, "standard SP 80% refund");
+    }
+
+    // 2. Cheap-host -> SP zero arbitrage: bought on 50% host for 100k, returns to 200k SP -> MUST refund 80% of 100k = 80k!
+    {
+        const auto r = dtme::ledger::ComputeSellRefund(
+            /*hasLedger=*/true, 100000.0, 200000.0, 200000.0, 80.0, /*isMultiplayer=*/false
+        );
+        EXPECT_TRUE(r.allowed && r.used_ledger, "cheap-host->SP sell uses ledger");
+        EXPECT_NEAR(r.basis_price, 100000.0, 1e-6, "cheap-host->SP basis locked to actual paid 100k");
+        EXPECT_NEAR(r.refund_amount, 80000.0, 1e-6, "cheap-host->SP refund 80k (zero arbitrage)");
+    }
+
+    // 3. Inflated-SP -> Co-op cap: bought in 2x SP for 400k, joins 200k co-op host -> basis capped to current host shop 200k!
+    {
+        const auto r = dtme::ledger::ComputeSellRefund(
+            /*hasLedger=*/true, 400000.0, 200000.0, 200000.0, 80.0, /*isMultiplayer=*/true
+        );
+        EXPECT_TRUE(r.allowed && r.used_ledger, "inflated-SP->co-op sell allowed");
+        EXPECT_NEAR(r.basis_price, 200000.0, 1e-6, "co-op basis capped to current host shop 200k");
+        EXPECT_NEAR(r.refund_amount, 160000.0, 1e-6, "co-op refund 160k");
+    }
+
+    // 4. sell_refund_percent > 95% clamps strictly to 95%, and refund < basis for basis >= 2.0
+    {
+        const auto r = dtme::ledger::ComputeSellRefund(
+            /*hasLedger=*/true, 100000.0, 100000.0, 100000.0, 150.0, /*isMultiplayer=*/false
+        );
+        EXPECT_TRUE(r.allowed, "oversized refund percent still allowed after clamp");
+        EXPECT_NEAR(r.refund_amount, 95000.0, 1e-6, "refund clamped to 95% (95k)");
+        EXPECT_TRUE(r.refund_amount < r.basis_price, "refund strictly less than basis");
+    }
+
+    // 5. 0% refund or <= 0 shop price disables selling
+    {
+        const auto rZeroPct = dtme::ledger::ComputeSellRefund(true, 100000.0, 100000.0, 100000.0, 0.0, false);
+        EXPECT_TRUE(!rZeroPct.allowed, "0% refund disables selling");
+
+        const auto rZeroShop = dtme::ledger::ComputeSellRefund(true, 100000.0, 0.0, 100000.0, 80.0, false);
+        EXPECT_TRUE(!rZeroShop.allowed, "0 shop price disables selling");
+
+        const auto rNan = dtme::ledger::ComputeSellRefund(
+            true, 100000.0, 100000.0, 100000.0, std::numeric_limits<double>::quiet_NaN(), false
+        );
+        EXPECT_TRUE(!rNan.allowed, "NaN refund percent disables selling");
+    }
+
+    // 6. Legacy / deleted / tampered ledger safe cap: min(currentShop, unscaledBase) blocks local 2x inflation cheat!
+    {
+        const auto rInflated = dtme::ledger::ComputeSellRefund(
+            /*hasLedger=*/false, 0.0, 400000.0, 200000.0, 80.0, /*isMultiplayer=*/false
+        );
+        EXPECT_TRUE(rInflated.allowed && !rInflated.used_ledger, "fallback sell allowed without ledger");
+        EXPECT_NEAR(rInflated.basis_price, 200000.0, 1e-6, "fallback caps inflated 400k shop to unscaledBase 200k");
+        EXPECT_NEAR(rInflated.refund_amount, 160000.0, 1e-6, "fallback refund 160k");
+
+        // When currentShop < unscaledBase (discounted shop), uses lower currentShop!
+        const auto rDiscount = dtme::ledger::ComputeSellRefund(
+            /*hasLedger=*/false, 0.0, 100000.0, 200000.0, 80.0, /*isMultiplayer=*/false
+        );
+        EXPECT_TRUE(rDiscount.allowed && !rDiscount.used_ledger, "fallback discount sell allowed");
+        EXPECT_NEAR(rDiscount.basis_price, 100000.0, 1e-6, "fallback picks min(100k, 200k) = 100k");
+        EXPECT_NEAR(rDiscount.refund_amount, 80000.0, 1e-6, "fallback discount refund 80k");
+    }
+
+    // 7. ComputeTestDriveFee rounding, floor, 0% free, and 50% cap
+    {
+        EXPECT_NEAR(dtme::ledger::ComputeTestDriveFee(245000.0, 5.0), 12250.0, 1e-6, "5% of 245,000 == 12,250");
+        EXPECT_NEAR(dtme::ledger::ComputeTestDriveFee(6000.0, 5.0), 300.0, 1e-6, "5% of 6,000 == 300");
+        EXPECT_NEAR(dtme::ledger::ComputeTestDriveFee(10.0, 5.0), 1.0, 1e-6, "tiny non-zero fee floors to 1.0");
+        EXPECT_NEAR(dtme::ledger::ComputeTestDriveFee(245000.0, 0.0), 0.0, 1e-6, "0% fee == 0.0 (free)");
+        EXPECT_NEAR(dtme::ledger::ComputeTestDriveFee(200000.0, 99.0), 100000.0, 1e-6, "fee >50% clamped to 50%");
+        EXPECT_NEAR(dtme::ledger::ComputeTestDriveFee(0.0, 5.0), 0.0, 1e-6, "0 price fee == 0.0");
+        EXPECT_NEAR(dtme::ledger::ComputeTestDriveFee(100000.0, -5.0), 0.0, 1e-6, "negative fee == 0.0");
+        EXPECT_NEAR(dtme::ledger::ComputeTestDriveFee(std::numeric_limits<double>::quiet_NaN(), 5.0), 0.0, 1e-6,
+                    "NaN price fee == 0.0");
+    }
+
+    std::printf("PASS: Test 13 (ComputeSellRefund & ComputeTestDriveFee anti-abuse matrix)\n");
     return true;
 }
 
@@ -1908,6 +2456,8 @@ int wmain(int argc, wchar_t** argv) {
     Test9_CoopRequireConfigAndTagRoundtrip();
     Test10_CategoryPricePercentages();
     Test11_HostSyncCodecAndMerge();
+    Test12_PurchaseLedgerHmacAndConfig();
+    Test13_SellRefundAndTestDriveFeeAntiAbuse();
 
     if (g_failures > 0) {
         std::fprintf(stderr, "\nTOTAL FAILURES: %d\n", g_failures);

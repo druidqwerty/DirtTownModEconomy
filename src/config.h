@@ -26,6 +26,11 @@ struct Settings {
     double default_trailer_price = 24500.0;
     double default_attachment_price = 9000.0;
     bool require_mod_in_coop = true;
+    bool allow_sell_mod_items = true;
+    double sell_refund_percent = 80.0;     // clamped [0.0, 95.0], invalid/neg -> 80.0
+    bool allow_test_drive = true;
+    int test_drive_duration_sec = 180;     // clamped [30, 600], invalid/<=0 -> 180
+    double test_drive_fee_percent = 5.0;   // clamped [0.0, 50.0], invalid/neg -> 5.0
     bool debug_log = false;
 };
 
@@ -54,6 +59,12 @@ bool LoadConfigFromDir(const std::wstring& dir, Config& cfg);
 bool ShouldUseRussian(const Settings& settings);
 double RoundBalancedPrice(double raw);
 double EstimatePriceFromItemToml(const std::string& itemTomlText, uint8_t cat, const Settings& settings);
+double ComputeUnscaledBasePrice(
+    const Config& cfg,
+    const std::string& itemId,
+    uint8_t cat,
+    const std::string* itemTomlText = nullptr
+);
 std::unordered_map<std::string, std::string> ScanUnlistedModItemTomls(const std::vector<std::string>& unlistedIds);
 std::string EscapeTomlString(const std::string& s);
 bool IsValidItemId(const std::string& id);

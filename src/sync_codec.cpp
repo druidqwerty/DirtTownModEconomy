@@ -21,11 +21,16 @@ static_assert(std::numeric_limits<double>::is_iec559, "IEEE754 double required")
 constexpr uint8_t kFlagEnabled = 0x01u;
 constexpr uint8_t kFlagAutoPriceUnlisted = 0x02u;
 constexpr uint8_t kFlagHasItems = 0x04u;
+constexpr uint8_t kFlagAllowSellModItems = 0x08u;
+constexpr uint8_t kFlagAllowTestDrive = 0x10u;
 
 constexpr uint8_t kItemFlagFree = 0x01u;
 constexpr uint8_t kItemFlagHasPrice = 0x02u;
 
-constexpr size_t kFixedPayloadBytes = 7u * 8u + 4u;
+constexpr uint8_t kTestDriveNoticeVersion = 1u;
+
+constexpr size_t kFixedPayloadBytesV1 = 7u * 8u + 4u;
+constexpr size_t kFixedPayloadBytesV2 = 7u * 8u + 8u + 4u + 8u + 4u;
 constexpr size_t kItemHeaderBytes = 2u + 1u + 1u + 8u;
 constexpr size_t kMaxWireItemIdLen = 256u;
 
@@ -37,6 +42,15 @@ constexpr double kMaxShopPrice = 100000000.0;
 constexpr double kDefaultVehiclePrice = 125000.0;
 constexpr double kDefaultTrailerPrice = 24500.0;
 constexpr double kDefaultAttachmentPrice = 9000.0;
+constexpr double kDefaultSellRefundPercent = 80.0;
+constexpr double kMinSellRefundPercent = 0.0;
+constexpr double kMaxSellRefundPercent = 95.0;
+constexpr int kDefaultTestDriveDurationSec = 180;
+constexpr int kMinTestDriveDurationSec = 30;
+constexpr int kMaxTestDriveDurationSec = 600;
+constexpr double kDefaultTestDriveFeePercent = 5.0;
+constexpr double kMinTestDriveFeePercent = 0.0;
+constexpr double kMaxTestDriveFeePercent = 50.0;
 
 constexpr std::array<uint32_t, 256> MakeCrc32Table() {
     std::array<uint32_t, 256> table{};
@@ -86,6 +100,40 @@ double SanitizeItemPrice(double v) {
         return 0.0;
     }
     return std::clamp(v, 0.0, kMaxShopPrice);
+}
+
+double SanitizeSellRefundPercent(double v) {
+    if (!std::isfinite(v) || v < 0.0) {
+        return kDefaultSellRefundPercent;
+    }
+    return std::clamp(v, kMinSellRefundPercent, kMaxSellRefundPercent);
+}
+
+int SanitizeTestDriveDurationInt(int v) {
+    if (v <= 0) {
+        return kDefaultTestDriveDurationSec;
+    }
+    return std::clamp(v, kMinTestDriveDurationSec, kMaxTestDriveDurationSec);
+}
+
+int SanitizeTestDriveDurationU32(uint32_t v) {
+    if (v == 0u) {
+        return kDefaultTestDriveDurationSec;
+    }
+    if (v < static_cast<uint32_t>(kMinTestDriveDurationSec)) {
+        return kMinTestDriveDurationSec;
+    }
+    if (v > static_cast<uint32_t>(kMaxTestDriveDurationSec)) {
+        return kMaxTestDriveDurationSec;
+    }
+    return static_cast<int>(v);
+}
+
+double SanitizeTestDriveFeePercent(double v) {
+    if (!std::isfinite(v) || v < 0.0) {
+        return kDefaultTestDriveFeePercent;
+    }
+    return std::clamp(v, kMinTestDriveFeePercent, kMaxTestDriveFeePercent);
 }
 
 void AppendU16LE(std::vector<uint8_t>& buf, uint16_t v) {
@@ -172,7 +220,7 @@ std::vector<uint8_t> EncodeHostSyncPacket(const Config& hostCfg) {
     std::vector<SortedEntry> selected;
     selected.reserve((std::min)(candidates.size(), kMaxSyncItems));
 
-    size_t totalBytes = kSyncHeaderSize + kFixedPayloadBytes;
+    size_t totalBytes = kSyncHeaderSize + kFixedPayloadBytesV2;
     for (const SortedEntry& entry : candidates) {
         if (selected.size() >= kMaxSyncItems) {
             break;
@@ -197,6 +245,12 @@ std::vector<uint8_t> EncodeHostSyncPacket(const Config& hostCfg) {
     if (!selected.empty()) {
         flags |= kFlagHasItems;
     }
+    if (hostCfg.settings.allow_sell_mod_items) {
+        flags |= kFlagAllowSellModItems;
+    }
+    if (hostCfg.settings.allow_test_drive) {
+        flags |= kFlagAllowTestDrive;
+    }
 
     std::vector<uint8_t> packet;
     packet.reserve(totalBytes);
@@ -213,7 +267,7 @@ std::vector<uint8_t> EncodeHostSyncPacket(const Config& hostCfg) {
     AppendU32LE(packet, payloadLen);
     AppendU32LE(packet, 0u); // CRC32 placeholder patched below
 
-    // Payload: 7 IEEE754 doubles
+    // Payload: 7 IEEE754 doubles (v1 core)
     AppendDoubleLE(packet, SanitizeMultiplier(hostCfg.settings.price_multiplier));
     AppendDoubleLE(packet, SanitizeCategoryPercent(hostCfg.settings.vehicle_price_percent));
     AppendDoubleLE(packet, SanitizeCategoryPercent(hostCfg.settings.trailer_price_percent));
@@ -221,6 +275,14 @@ std::vector<uint8_t> EncodeHostSyncPacket(const Config& hostCfg) {
     AppendDoubleLE(packet, SanitizeDefaultPrice(hostCfg.settings.default_vehicle_price, kDefaultVehiclePrice));
     AppendDoubleLE(packet, SanitizeDefaultPrice(hostCfg.settings.default_trailer_price, kDefaultTrailerPrice));
     AppendDoubleLE(packet, SanitizeDefaultPrice(hostCfg.settings.default_attachment_price, kDefaultAttachmentPrice));
+
+    // Payload v2 extension: sell refund %, test drive duration (sec), test drive fee %
+    AppendDoubleLE(packet, SanitizeSellRefundPercent(hostCfg.settings.sell_refund_percent));
+    AppendU32LE(
+        packet,
+        static_cast<uint32_t>(SanitizeTestDriveDurationInt(hostCfg.settings.test_drive_duration_sec))
+    );
+    AppendDoubleLE(packet, SanitizeTestDriveFeePercent(hostCfg.settings.test_drive_fee_percent));
 
     // Item count + sorted items
     AppendU32LE(packet, static_cast<uint32_t>(selected.size()));
@@ -280,7 +342,8 @@ bool DecodeHostSyncPacket(
         SetErr(errOut, "invalid sync magic");
         return false;
     }
-    if (data[5] != kSyncProtoVersion) {
+    const uint8_t protoVersion = data[5];
+    if (protoVersion != kSyncProtoVersionV1 && protoVersion != kSyncProtoVersion) {
         SetErr(errOut, "unsupported sync protocol version");
         return false;
     }
@@ -300,7 +363,10 @@ bool DecodeHostSyncPacket(
         return false;
     }
 
-    if (static_cast<size_t>(payloadLen) < kFixedPayloadBytes) {
+    const size_t minFixedBytes = (protoVersion >= kSyncProtoVersion)
+        ? kFixedPayloadBytesV2
+        : kFixedPayloadBytesV1;
+    if (static_cast<size_t>(payloadLen) < minFixedBytes) {
         SetErr(errOut, "sync payload truncated before fixed settings");
         return false;
     }
@@ -327,6 +393,29 @@ bool DecodeHostSyncPacket(
         return false;
     }
 
+    bool allowSell = true;
+    double sellRefundPct = kDefaultSellRefundPercent;
+    bool allowTestDrive = false; // v1.0.3 hosts cannot enforce Test Drive timers/save-hiding
+    int testDriveDurSec = kDefaultTestDriveDurationSec;
+    double testDriveFeePct = kDefaultTestDriveFeePercent;
+
+    if (protoVersion >= kSyncProtoVersion) {
+        const double rawSellRefund = ReadDoubleLE(cursor); cursor += 8;
+        const uint32_t rawTestDriveDur = ReadU32LE(cursor); cursor += 4;
+        const double rawTestDriveFee = ReadDoubleLE(cursor); cursor += 8;
+
+        if (!std::isfinite(rawSellRefund) || !std::isfinite(rawTestDriveFee)) {
+            SetErr(errOut, "non-finite double in sync v2 settings");
+            return false;
+        }
+
+        allowSell = (flags & kFlagAllowSellModItems) != 0;
+        sellRefundPct = SanitizeSellRefundPercent(rawSellRefund);
+        allowTestDrive = (flags & kFlagAllowTestDrive) != 0;
+        testDriveDurSec = SanitizeTestDriveDurationU32(rawTestDriveDur);
+        testDriveFeePct = SanitizeTestDriveFeePercent(rawTestDriveFee);
+    }
+
     const uint32_t itemCount = ReadU32LE(cursor);
     cursor += 4;
 
@@ -351,6 +440,11 @@ bool DecodeHostSyncPacket(
     tmp.default_vehicle_price = SanitizeDefaultPrice(rawDefVeh, kDefaultVehiclePrice);
     tmp.default_trailer_price = SanitizeDefaultPrice(rawDefTrl, kDefaultTrailerPrice);
     tmp.default_attachment_price = SanitizeDefaultPrice(rawDefAtt, kDefaultAttachmentPrice);
+    tmp.allow_sell_mod_items = allowSell;
+    tmp.sell_refund_percent = sellRefundPct;
+    tmp.allow_test_drive = allowTestDrive;
+    tmp.test_drive_duration_sec = testDriveDurSec;
+    tmp.test_drive_fee_percent = testDriveFeePct;
     tmp.items.reserve(itemCount);
 
     std::unordered_set<std::string> seenIds;
@@ -433,6 +527,11 @@ Config MergeHostSyncConfig(const Config& localCfg, const HostSyncPayload& hostSy
         SanitizeDefaultPrice(hostSync.default_trailer_price, kDefaultTrailerPrice);
     merged.settings.default_attachment_price =
         SanitizeDefaultPrice(hostSync.default_attachment_price, kDefaultAttachmentPrice);
+    merged.settings.allow_sell_mod_items = hostSync.allow_sell_mod_items;
+    merged.settings.sell_refund_percent = SanitizeSellRefundPercent(hostSync.sell_refund_percent);
+    merged.settings.allow_test_drive = hostSync.allow_test_drive;
+    merged.settings.test_drive_duration_sec = SanitizeTestDriveDurationInt(hostSync.test_drive_duration_sec);
+    merged.settings.test_drive_fee_percent = SanitizeTestDriveFeePercent(hostSync.test_drive_fee_percent);
 
     merged.items.reserve(hostSync.items.size() + localCfg.items.size());
 
@@ -474,6 +573,126 @@ Config MergeHostSyncConfig(const Config& localCfg, const HostSyncPayload& hostSy
     }
 
     return merged;
+}
+
+std::vector<uint8_t> EncodeTestDriveNotice(uint8_t action, const std::string& classId) {
+    if ((action != kTestDriveActionStart && action != kTestDriveActionCancel) ||
+        !IsValidItemId(classId) ||
+        classId.size() > kMaxWireItemIdLen) {
+        return {};
+    }
+
+    const size_t payloadLen = 2u + classId.size();
+    const size_t totalBytes = kSyncHeaderSize + payloadLen;
+    if (totalBytes > kMaxTestDriveNoticeBytes) {
+        return {};
+    }
+
+    std::vector<uint8_t> packet;
+    packet.reserve(totalBytes);
+
+    packet.push_back(kTestDriveOpcode);
+    packet.push_back(static_cast<uint8_t>('D'));
+    packet.push_back(static_cast<uint8_t>('T'));
+    packet.push_back(static_cast<uint8_t>('M'));
+    packet.push_back(static_cast<uint8_t>('E'));
+    packet.push_back(kTestDriveNoticeVersion);
+    packet.push_back(action);
+    packet.push_back(0u);
+    AppendU32LE(packet, static_cast<uint32_t>(payloadLen));
+    AppendU32LE(packet, 0u); // CRC32 placeholder patched below
+
+    AppendU16LE(packet, static_cast<uint16_t>(classId.size()));
+    packet.insert(packet.end(), classId.begin(), classId.end());
+
+    const uint32_t crc = ComputeCrc32(packet.data() + kSyncHeaderSize, payloadLen);
+    WriteU32LE(packet.data() + 12, crc);
+    return packet;
+}
+
+bool DecodeTestDriveNotice(
+    const uint8_t* data,
+    size_t len,
+    uint8_t& outAction,
+    std::string& outClassId,
+    std::string* errOut
+) {
+    if (errOut) {
+        errOut->clear();
+    }
+    if (!data) {
+        SetErr(errOut, "null test drive notice buffer");
+        return false;
+    }
+    if (len < kSyncHeaderSize) {
+        SetErr(errOut, "test drive notice shorter than 16-byte header");
+        return false;
+    }
+    if (len > kMaxTestDriveNoticeBytes) {
+        SetErr(errOut, "test drive notice exceeds maximum allowed size");
+        return false;
+    }
+
+    if (data[0] != kTestDriveOpcode) {
+        SetErr(errOut, "invalid test drive notice opcode");
+        return false;
+    }
+    if (data[1] != static_cast<uint8_t>('D') ||
+        data[2] != static_cast<uint8_t>('T') ||
+        data[3] != static_cast<uint8_t>('M') ||
+        data[4] != static_cast<uint8_t>('E')) {
+        SetErr(errOut, "invalid test drive notice magic");
+        return false;
+    }
+    if (data[5] != kTestDriveNoticeVersion) {
+        SetErr(errOut, "unsupported test drive notice version");
+        return false;
+    }
+
+    const uint8_t action = data[6];
+    if (action != kTestDriveActionStart && action != kTestDriveActionCancel) {
+        SetErr(errOut, "invalid test drive notice action");
+        return false;
+    }
+
+    const uint32_t payloadLen = ReadU32LE(data + 8);
+    const uint32_t expectedCrc = ReadU32LE(data + 12);
+    if (static_cast<size_t>(payloadLen) != len - kSyncHeaderSize) {
+        SetErr(errOut, "test drive notice payload length mismatch");
+        return false;
+    }
+
+    const uint32_t actualCrc = ComputeCrc32(data + kSyncHeaderSize, static_cast<size_t>(payloadLen));
+    if (actualCrc != expectedCrc) {
+        SetErr(errOut, "test drive notice CRC32 mismatch");
+        return false;
+    }
+
+    if (payloadLen < 2u) {
+        SetErr(errOut, "test drive notice payload truncated before id length");
+        return false;
+    }
+
+    const uint8_t* payload = data + kSyncHeaderSize;
+    const uint16_t idLen = ReadU16LE(payload);
+    if (idLen == 0u || static_cast<size_t>(idLen) > kMaxWireItemIdLen) {
+        SetErr(errOut, "invalid test drive notice class id length");
+        return false;
+    }
+    if (static_cast<size_t>(payloadLen) != 2u + static_cast<size_t>(idLen)) {
+        SetErr(errOut, "test drive notice class id length mismatch");
+        return false;
+    }
+
+    std::string classId(reinterpret_cast<const char*>(payload + 2u), static_cast<size_t>(idLen));
+    if (!IsValidItemId(classId)) {
+        SetErr(errOut, "invalid test drive notice class id");
+        return false;
+    }
+
+    outAction = action;
+    outClassId = std::move(classId);
+    return true;
 }
 
 } // namespace dtme::sync

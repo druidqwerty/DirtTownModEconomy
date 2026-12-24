@@ -161,6 +161,730 @@ bool VAInText(uintptr_t va, uintptr_t textVA, size_t textSize, size_t& outOff) {
     return true;
 }
 
+bool ResolveGameOperatorNew(
+    const uint8_t* textBytes,
+    size_t textSize,
+    uintptr_t textVA,
+    uintptr_t& outVA
+) {
+    // Direct unique 53B signature for libstdc++ operator new(size_t) (0x141c974d0),
+    // independent of check_data_stamp so features_targets_resolved stays functional
+    // even if co-op handshake AOBs fail.
+    static constexpr int16_t kPatGameOperatorNew[] = {
+        0x53, 0x48, 0x83, 0xEC, 0x20,
+        0xB8, 0x01, 0x00, 0x00, 0x00,
+        0x48, 0x85, 0xC9,
+        0x48, 0x0F, 0x45, 0xC1,
+        0x48, 0x89, 0xC3,
+        0x48, 0x89, 0xD9,
+        0xE8, W, W, W, W,
+        0x48, 0x85, 0xC0,
+        0x74, 0x06,
+        0x48, 0x83, 0xC4, 0x20, 0x5B, 0xC3,
+        0xE8, W, W, W, W,
+        0x48, 0x85, 0xC0,
+        0x74, 0x04,
+        0xFF, 0xD0,
+        0xEB, 0xDF
+    };
+    size_t opNewOff = 0;
+    if (!FindUniqueInRange(textBytes, textSize, 0, textSize,
+                           kPatGameOperatorNew, "game_operator_new", opNewOff, nullptr)) {
+        return false;
+    }
+    outVA = textVA + opNewOff;
+    return true;
+}
+
+void ClearFeatureTargets(ResolvedTargets& res) {
+    res.station_board_draw = 0;
+    res.buy_exec = 0;
+    res.game_credits = 0;
+    res.game_owned_classes = 0;
+    res.save_owned = 0;
+    res.get_player_dir = 0;
+    res.rb_tree_rebalance_for_erase = 0;
+    res.std_string_dtor = 0;
+    res.game_operator_delete = 0;
+    res.show_toast = 0;
+
+    res.imgui_begin = 0;
+    res.imgui_end = 0;
+    res.imgui_button = 0;
+    res.imgui_same_line = 0;
+    res.imgui_begin_disabled = 0;
+    res.imgui_end_disabled = 0;
+    res.imgui_text_colored = 0;
+    res.imgui_push_style_color_u32 = 0;
+    res.imgui_pop_style_color = 0;
+    res.imgui_is_item_hovered = 0;
+    res.imgui_set_tooltip = 0;
+    res.imgui_push_id_str = 0;
+    res.imgui_pop_id = 0;
+    res.imgui_set_next_window_pos = 0;
+    res.imgui_set_cursor_screen_pos = 0;
+    res.imgui_get_item_rect_min = 0;
+    res.imgui_get_item_rect_max = 0;
+    res.imgui_calc_text_size = 0;
+    res.imgui_get_io = 0;
+
+    res.get_machine_class_id = 0;
+    res.is_walker = 0;
+    res.get_coupled_tool = 0;
+    res.local_bring_entry = 0;
+    res.host_bring = 0;
+    res.local_send_back = 0;
+    res.apply_brought_wrapper = 0;
+    res.before_remove_unseat = 0;
+    res.remove_machine = 0;
+    res.queue_brought_broadcast = 0;
+    res.leave_seat = 0;
+    res.recovery_fee = 0;
+    res.record_found = 0;
+    res.save_core = 0;
+    res.save_sync = 0;
+    res.run_world = 0;
+    res.world_step = 0;
+    res.hud_overlay = 0;
+
+    if (!res.coop_targets_resolved) {
+        res.game_operator_new = 0;
+    }
+
+    res.features_targets_resolved = false;
+}
+
+void ResolveFeatureTargets(
+    const uint8_t* textBytes,
+    size_t textSize,
+    uintptr_t textVA,
+    ResolvedTargets& res
+) {
+    // 11. Optional v1.1.0 feature targets (47 targets; best-effort, independent of core 13, handshake 4, and sync 5).
+    // --- Group A: Shop UI, OwnedState & Native Helpers (10) ---
+    // 11a. station_board_draw (0x14130f6a0): body anchor +0x52 + verified 16B prologue at bodyOff-0x52
+    static constexpr int16_t kPatStationBoardDrawBody[] = {
+        0xC5, 0x78, 0x11, 0xAC, 0x24, 0xC0, 0x05, 0x00, 0x00,
+        0xC5, 0x78, 0x11, 0xB4, 0x24, 0xD0, 0x05, 0x00, 0x00,
+        0xC5, 0x78, 0x11, 0xBC, 0x24, 0xE0, 0x05, 0x00, 0x00,
+        0xBD, 0x06, 0x00, 0x00, 0x00
+    };
+    static constexpr uint8_t kExpectedStationBoardDrawPrologue[16] = {
+        0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54,
+        0x55, 0x57, 0x56, 0x53, 0x48, 0x81, 0xEC, 0xF8
+    };
+    constexpr size_t kStationBoardDrawBodyOffset = 0x52;
+
+    // 11b. buy_exec (0x140d646d0)
+    static constexpr int16_t kPatBuyExec[] = {
+        0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54,
+        0x55, 0x57, 0x56, 0x53, 0x48, 0x81, 0xEC, 0x78,
+        0x01, 0x00, 0x00, 0xC5, 0xF8, 0x11, 0xB4, 0x24,
+        0x60, 0x01, 0x00, 0x00, 0x48, 0x8B, 0x42, 0x08
+    };
+
+    // 11c. game_credits (0x140d60380)
+    static constexpr int16_t kPatGameCredits[] = {
+        0x48, 0x8B, 0x81, 0x58, 0xE0, 0x00, 0x00,
+        0x80, 0x78, 0x70, 0x00, 0x74, 0x13,
+        0xC5, 0xFB, 0x10, 0x80, 0xA8, 0x00, 0x00, 0x00
+    };
+
+    // 11d. game_owned_classes (0x140d60360)
+    static constexpr int16_t kPatGameOwnedClasses[] = {
+        0x48, 0x8B, 0x91, 0x58, 0xE0, 0x00, 0x00,
+        0x48, 0x8D, 0x42, 0x78, 0x80, 0x7A, 0x70, 0x00,
+        0x48, 0x0F, 0x44, 0xC2
+    };
+
+    // 11e. save_owned (0x140b21850)
+    static constexpr int16_t kPatSaveOwned[] = {
+        0x56, 0x53, 0x48, 0x83, 0xEC, 0x68, 0x48, 0x89,
+        0xCA, 0xC5, 0xF9, 0x10, 0xD1, 0x48, 0x8D, 0x4C,
+        0x24, 0x20
+    };
+
+    // 11f. get_player_dir (0x1407e9c80): unique AOB + cross-checked against E8 call at save_owned + 0x21
+    static constexpr int16_t kPatGetPlayerDir[] = {
+        0x53, 0x48, 0x83, 0xEC, 0x30,
+        0x0F, 0xB6, 0x05, W, W, W, W,
+        0x4C, 0x8D, 0x15, W, W, W, W,
+        0x84, 0xC0, 0x74, 0x09,
+        0x4C, 0x89, 0xD0, 0x48, 0x83, 0xC4, 0x30, 0x5B, 0xC3,
+        0x48, 0x8D, 0x0D, W, W, W, W,
+        0x4C, 0x89, 0x54, 0x24, 0x28,
+        0xE8, W, W, W, W,
+        0x4C, 0x8B, 0x54, 0x24, 0x28,
+        0x85, 0xC0, 0x74, 0xDD,
+        0xE8, W, W, W, W,
+        0x48, 0x89, 0xC1
+    };
+
+    // 11g. rb_tree_rebalance_for_erase (0x141c86f10)
+    static constexpr int16_t kPatRbTreeRebalanceForErase[] = {
+        0x53, 0x4C, 0x8B, 0x51, 0x10, 0x4C, 0x8B, 0x49,
+        0x18, 0x49, 0x89, 0xCB, 0x49, 0x89, 0xD0, 0x4D,
+        0x85, 0xD2
+    };
+
+    // 11h. std_string_dtor (0x141c4e810) + 11i. game_operator_delete (0x141c97450) via E9 jmp at +0x0F
+    static constexpr int16_t kPatStdStringDtor[] = {
+        0x48, 0x8B, 0x01, 0x48, 0x83, 0xC1, 0x10, 0x48,
+        0x39, 0xC8, 0x74, 0x0C, 0x48, 0x89, 0xC1, 0xE9,
+        W, W, W, W, 0x0F, 0x1F, 0x40, 0x00, 0xC3, 0x90,
+        0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x57, 0x56,
+        0x53, 0x48, 0x83, 0xEC, 0x40, 0x48, 0xB8, 0xFE,
+        0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F
+    };
+    static constexpr uint8_t kExpectedCallE8[1] = { 0xE8 };
+    static constexpr uint8_t kExpectedJmpE9[1]  = { 0xE9 };
+
+    // 11j. show_toast (0x140cc3270)
+    static constexpr int16_t kPatShowToast[] = {
+        0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54,
+        0x55, 0x57, 0x56, 0x53, 0x48, 0x81, 0xEC, 0xB8,
+        0x00, 0x00, 0x00, 0x48, 0x89, 0xCE, 0x48, 0x8B,
+        0x0A, 0x48, 0x89, 0xD0
+    };
+
+    // --- Group B: ImGui 1.92.9 Internal Functions (19) ---
+    // 11k. imgui_begin (0x14181a1d0)
+    static constexpr int16_t kPatImguiBegin[] = {
+        0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54,
+        0x55, 0x57, 0x56, 0x53, 0x48, 0x81, 0xEC, 0xF8,
+        0x01, 0x00, 0x00,
+        0x0F, 0x11, 0xB4, 0x24, 0x50, 0x01, 0x00, 0x00,
+        0x0F, 0x11, 0xBC, 0x24, 0x60, 0x01, 0x00, 0x00,
+        0x44, 0x0F, 0x11, 0x84, 0x24, 0x70, 0x01, 0x00, 0x00,
+        0x44, 0x0F, 0x11, 0x8C, 0x24, 0x80, 0x01, 0x00, 0x00,
+        0x44, 0x0F, 0x11, 0x94, 0x24, 0x90, 0x01, 0x00, 0x00,
+        0x44, 0x0F, 0x11, 0x9C, 0x24, 0xA0, 0x01, 0x00, 0x00,
+        0x44, 0x0F, 0x11, 0xA4, 0x24, 0xB0, 0x01, 0x00, 0x00,
+        0x44, 0x0F, 0x11, 0xAC, 0x24, 0xC0, 0x01, 0x00, 0x00,
+        0x44, 0x0F, 0x11, 0xB4, 0x24, 0xD0, 0x01, 0x00, 0x00,
+        0x44, 0x0F, 0x11, 0xBC, 0x24, 0xE0, 0x01, 0x00, 0x00,
+        0x48, 0x8B, 0x35, W, W, W, W
+    };
+
+    // 11l. imgui_end (0x141826af0)
+    static constexpr int16_t kPatImguiEnd[] = {
+        0x57, 0x56, 0x53, 0x48, 0x83, 0xEC, 0x30,
+        0x48, 0x8B, 0x1D, W, W, W, W,
+        0x48, 0x63, 0xB3, 0xF0, 0x15, 0x00, 0x00
+    };
+
+    // 11m. imgui_button (0x141884f30)
+    static constexpr int16_t kPatImguiButton[] = {
+        0x41, 0x57, 0x41, 0x56, 0x57, 0x56, 0x53,
+        0x48, 0x81, 0xEC, 0x90, 0x00, 0x00, 0x00,
+        0x48, 0x8B, 0x05, W, W, W, W,
+        0x45, 0x31, 0xD2, 0x48, 0x8B, 0x18,
+        0x4C, 0x8B, 0x8B, 0x20, 0x16, 0x00, 0x00,
+        0x48, 0x89, 0xCE,
+        0x41, 0xC6, 0x81, 0x0B, 0x01, 0x00, 0x00, 0x01
+    };
+
+    // 11n. imgui_same_line (0x1417f8780)
+    static constexpr int16_t kPatImguiSameLine[] = {
+        0x48, 0x8B, 0x15, W, W, W, W,
+        0x48, 0x8B, 0x82, 0x20, 0x16, 0x00, 0x00,
+        0x80, 0xB8, 0x0E, 0x01, 0x00, 0x00, 0x00,
+        0x0F, 0x85, W, W, W, W,
+        0x66, 0x0F, 0xEF, 0xD2,
+        0xF3, 0x0F, 0x10, 0x98, 0x64, 0x01, 0x00, 0x00
+    };
+
+    // 11o. imgui_begin_disabled (0x1417f1f00)
+    static constexpr int16_t kPatImguiBeginDisabled[] = {
+        0x53, 0x48, 0x83, 0xEC, 0x40,
+        0x4C, 0x8B, 0x0D, W, W, W, W,
+        0x41, 0x8B, 0x81, 0xC8, 0x1F, 0x00, 0x00
+    };
+
+    // 11p. imgui_end_disabled (0x1418234b0)
+    static constexpr int16_t kPatImguiEndDisabled[] = {
+        0x48, 0x8B, 0x05, W, W, W, W,
+        0x0F, 0xB7, 0x90, 0x88, 0x28, 0x00, 0x00,
+        0x66, 0x85, 0xD2, 0x7E, 0x55
+    };
+
+    // 11q. imgui_text_colored (0x141882790)
+    static constexpr int16_t kPatImguiTextColored[] = {
+        0x56, 0x53, 0x48, 0x83, 0xEC, 0x48,
+        0x48, 0x89, 0xD3, 0x48, 0x8D, 0x74, 0x24, 0x70,
+        0x48, 0x89, 0xCA
+    };
+
+    // 11r. imgui_push_style_color_u32 (0x1417e66a0)
+    static constexpr int16_t kPatImguiPushStyleColorU32[] = {
+        0x41, 0x56, 0x57, 0x56, 0x53, 0x48, 0x83, 0xEC, 0x58,
+        0x4C, 0x8B, 0x0D, W, W, W, W,
+        0x48, 0x63, 0xD9
+    };
+
+    // 11s. imgui_pop_style_color (0x1418205a0)
+    static constexpr int16_t kPatImguiPopStyleColor[] = {
+        0x48, 0x83, 0xEC, 0x38,
+        0x4C, 0x8B, 0x05, W, W, W, W,
+        0x45, 0x8B, 0x90, 0x10, 0x21, 0x00, 0x00
+    };
+
+    // 11t. imgui_is_item_hovered (0x141822de0)
+    static constexpr int16_t kPatImguiIsItemHovered[] = {
+        0x57, 0x56, 0x53, 0x48, 0x83, 0xEC, 0x20,
+        0x48, 0x8B, 0x35, W, W, W, W,
+        0x48, 0x8B, 0xBE, 0x20, 0x16, 0x00, 0x00
+    };
+
+    // 11u. imgui_set_tooltip (0x14182a010)
+    static constexpr int16_t kPatImguiSetTooltip[] = {
+        0x56, 0x53, 0x48, 0x83, 0xEC, 0x38,
+        0x48, 0x89, 0x54, 0x24, 0x58,
+        0x48, 0x89, 0xCB,
+        0x48, 0x8D, 0x74, 0x24, 0x58
+    };
+
+    // 11v. imgui_push_id_str (0x1418145b0)
+    static constexpr int16_t kPatImguiPushIdStr[] = {
+        0x57, 0x56, 0x53, 0x48, 0x83, 0xEC, 0x30,
+        0x48, 0x8B, 0x05, W, W, W, W,
+        0x48, 0x8B, 0x98, 0x20, 0x16, 0x00, 0x00
+    };
+
+    // 11w. imgui_pop_id (0x141823a70)
+    static constexpr int16_t kPatImguiPopId[] = {
+        0x48, 0x8B, 0x05, W, W, W, W,
+        0x48, 0x8B, 0x90, 0x20, 0x16, 0x00, 0x00,
+        0x8B, 0x82, 0x48, 0x01, 0x00, 0x00,
+        0x83, 0xF8, 0x01, 0x7E, 0x0F
+    };
+
+    // 11x. imgui_set_next_window_pos (0x1417f3210)
+    static constexpr int16_t kPatImguiSetNextWindowPos[] = {
+        0x48, 0x8B, 0x05, W, W, W, W,
+        0x48, 0x8B, 0x09,
+        0x83, 0x88, 0x58, 0x20, 0x00, 0x00, 0x01
+    };
+
+    // 11y. imgui_set_cursor_screen_pos (0x1417f8870)
+    static constexpr int16_t kPatImguiSetCursorScreenPos[] = {
+        0x48, 0x8B, 0x05, W, W, W, W,
+        0x48, 0x8B, 0x11,
+        0x48, 0x8B, 0x80, 0x20, 0x16, 0x00, 0x00
+    };
+
+    // 11z. imgui_get_item_rect_min (0x1417f11d0)
+    static constexpr int16_t kPatImguiGetItemRectMin[] = {
+        0x48, 0x8B, 0x05, W, W, W, W,
+        0x48, 0x8B, 0x80, 0x14, 0x20, 0x00, 0x00,
+        0xC3, 0x90,
+        0x48, 0x8B, 0x05, W, W, W, W,
+        0x48, 0x8B, 0x80, 0x1C, 0x20, 0x00, 0x00
+    };
+
+    // 11aa. imgui_get_item_rect_max (0x1417f11e0)
+    static constexpr int16_t kPatImguiGetItemRectMax[] = {
+        0x48, 0x8B, 0x05, W, W, W, W,
+        0x48, 0x8B, 0x80, 0x1C, 0x20, 0x00, 0x00,
+        0xC3, 0x90,
+        0x48, 0x8B, 0x05, W, W, W, W,
+        0xF3, 0x0F, 0x7E, 0x88, 0x14, 0x20, 0x00, 0x00
+    };
+
+    // 11ab. imgui_calc_text_size (0x1417efd40)
+    static constexpr int16_t kPatImguiCalcTextSize[] = {
+        0x48, 0x83, 0xEC, 0x48,
+        0x4C, 0x8B, 0x0D, W, W, W, W,
+        0x45, 0x84, 0xC0, 0x74, 0x43,
+        0x48, 0x85, 0xD2,
+        0x0F, 0x84, 0xB7, 0x00, 0x00
+    };
+
+    // 11ac. imgui_get_io (0x1417ef7a0)
+    static constexpr int16_t kPatImguiGetIo[] = {
+        0x48, 0x8B, 0x05, W, W, W, W,
+        0x48, 0x83, 0xC0, 0x30, 0xC3,
+        0x0F, 0x1F, 0x40, 0x00
+    };
+
+    // --- Group C: Roster / Bring / Send-Back / Save / World Tick (18) ---
+    // 11ad. get_machine_class_id (0x140cce5f0)
+    static constexpr int16_t kPatGetMachineClassId[] = {
+        0x57, 0x56, 0x53, 0x48, 0x83, 0xEC, 0x20,
+        0x4C, 0x8B, 0x81, 0x78, 0x18, 0x01, 0x00,
+        0x49, 0x89, 0xC9, 0x49, 0x89, 0xD3
+    };
+
+    // 11ae. is_walker (0x140ca1b60)
+    static constexpr int16_t kPatIsWalker[] = {
+        0x4C, 0x8B, 0x89, 0xD0, 0xEF, 0x00, 0x00,
+        0x49, 0x8B, 0x41, 0x10, 0x4D, 0x8B, 0x41, 0x30,
+        0x4C, 0x39, 0xC0, 0x74, 0x21
+    };
+
+    // 11af. get_coupled_tool (0x140cce3e0)
+    static constexpr int16_t kPatGetCoupledTool[] = {
+        0x48, 0x83, 0xEC, 0x38, 0x49, 0x89, 0xC9, 0x85, 0xD2,
+        0x0F, 0x88, W, W, W, W,
+        0x89, 0xD2, 0x48, 0x3B, 0x91, 0x78, 0x18, 0x01, 0x00
+    };
+
+    // 11ag. local_bring_entry (0x140dded70)
+    static constexpr int16_t kPatLocalBringEntry[] = {
+        0x41, 0x57, 0x41, 0x56, 0x55, 0x57, 0x56, 0x53,
+        0x48, 0x83, 0xEC, 0x58,
+        0x48, 0x8B, 0xB1, 0x58, 0x1A, 0x01, 0x00,
+        0x49, 0x89, 0xCA
+    };
+
+    // 11ah. host_bring (0x140ddb5d0)
+    static constexpr int16_t kPatHostBring[] = {
+        0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54,
+        0x55, 0x57, 0x56, 0x53,
+        0x48, 0x81, 0xEC, 0x38, 0x02, 0x00, 0x00,
+        0xC5, 0xF8, 0x11, 0xB4, 0x24, 0x10, 0x02, 0x00, 0x00,
+        0xC5, 0xF8, 0x11, 0xBC, 0x24, 0x20, 0x02, 0x00, 0x00,
+        0xC5, 0xC9, 0x57, 0xF6
+    };
+
+    // 11ai. local_send_back (0x140dda640)
+    static constexpr int16_t kPatLocalSendBack[] = {
+        0x41, 0x54, 0x55, 0x57, 0x56, 0x53,
+        0x48, 0x83, 0xEC, 0x50,
+        0x48, 0x89, 0xCE, 0x89, 0xD3, 0x4D, 0x89, 0xC2, 0x85, 0xD2
+    };
+
+    // 11aj. apply_brought_wrapper (0x14102b610)
+    static constexpr int16_t kPatApplyBroughtWrapper[] = {
+        0x57, 0x56, 0x53, 0x48, 0x83, 0xEC, 0x50,
+        0xB8, 0x01, 0x00, 0x00, 0x00,
+        0x41, 0x8B, 0x30, 0x49, 0x89, 0xCA, 0x41, 0x89, 0xD3
+    };
+
+    // 11ak. before_remove_unseat (0x14102a6f0)
+    static constexpr int16_t kPatBeforeRemoveUnseat[] = {
+        0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54,
+        0x55, 0x57, 0x56, 0x53,
+        0x48, 0x81, 0xEC, 0x98, 0x00, 0x00, 0x00,
+        0xC4, 0xE2, 0x7D, 0x59, 0x25, W, W, W, W
+    };
+
+    // 11al. remove_machine (0x141043080)
+    static constexpr int16_t kPatRemoveMachine[] = {
+        0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54,
+        0x55, 0x57, 0x56, 0x53,
+        0x48, 0x81, 0xEC, 0xD8, 0x02, 0x00, 0x00,
+        0xC5, 0xF8, 0x11, 0xB4, 0x24, 0x90, 0x02, 0x00, 0x00
+    };
+
+    // 11am. queue_brought_broadcast (0x14102e910)
+    static constexpr int16_t kPatQueueBroughtBroadcast[] = {
+        0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54,
+        0x55, 0x57, 0x56, 0x53,
+        0x48, 0x81, 0xEC, 0x48, 0x01, 0x00, 0x00,
+        0x4C, 0x8B, 0xA4, 0x24, 0xB8, 0x01, 0x00, 0x00
+    };
+
+    // 11an. leave_seat (0x140d12d60)
+    static constexpr int16_t kPatLeaveSeat[] = {
+        0x41, 0x57, 0xB8, 0xA8, 0x21, 0x00, 0x00,
+        0x41, 0x56, 0x55, 0x57, 0x56, 0x53,
+        0xE8, W, W, W, W,
+        0x48, 0x29, 0xC4
+    };
+
+    // 11ao. recovery_fee (0x140d67400)
+    static constexpr int16_t kPatRecoveryFee[] = {
+        0x41, 0x57, 0x41, 0x56, 0x41, 0x54, 0x55, 0x57,
+        0x56, 0x53, 0x48, 0x83, 0xEC, 0x40,
+        0x44, 0x88, 0x84, 0x24, 0x90, 0x00, 0x00, 0x00
+    };
+
+    // 11ap. record_found (0x140d61b00)
+    static constexpr int16_t kPatRecordFound[] = {
+        0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x55, 0x57,
+        0x56, 0x53, 0x48, 0x81, 0xEC, 0xA0, 0x00, 0x00, 0x00,
+        0x49, 0x8B, 0x28
+    };
+
+    // 11aq. save_core (0x141066c60)
+    static constexpr int16_t kPatSaveCore[] = {
+        0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54,
+        0x55, 0x57, 0x56, 0x53,
+        0x48, 0x81, 0xEC, 0x68, 0x04, 0x00, 0x00,
+        0xC5, 0xF8, 0x11, 0xB4, 0x24, 0x30, 0x04, 0x00, 0x00
+    };
+
+    // 11ar. save_sync (0x14106b7b0)
+    static constexpr int16_t kPatSaveSync[] = {
+        0x55, 0x57, 0x56, 0x53,
+        0x48, 0x81, 0xEC, 0xD8, 0x05, 0x00, 0x00,
+        0x48, 0xC7, 0x44, 0x24, 0x20, 0x00, 0x00, 0x00, 0x00
+    };
+
+    // 11as. run_world (0x1409503f0)
+    static constexpr int16_t kPatRunWorld[] = {
+        0x41, 0x57, 0xB8, 0x48, 0xFF, 0x03, 0x00,
+        0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x55, 0x57, 0x56, 0x53,
+        0xE8, W, W, W, W
+    };
+
+    // 11at. world_step (0x141162860): body anchor +0x52 + verified 16B prologue at bodyOff-0x52
+    static constexpr int16_t kPatWorldStepBody[] = {
+        0xC5, 0x78, 0x11, 0xAC, 0x24, 0xD0, 0x07, 0x00, 0x00,
+        0xC5, 0x78, 0x11, 0xB4, 0x24, 0xE0, 0x07, 0x00, 0x00,
+        0xC5, 0x78, 0x11, 0xBC, 0x24, 0xF0, 0x07, 0x00, 0x00,
+        0x48, 0x8B, 0xB9, 0x38, 0x2C, 0x01, 0x00
+    };
+    static constexpr uint8_t kExpectedWorldStepPrologue[16] = {
+        0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54,
+        0x55, 0x57, 0x56, 0x53, 0x48, 0x81, 0xEC, 0x08
+    };
+    constexpr size_t kWorldStepBodyOffset = 0x52;
+
+    // 11au. hud_overlay (0x141323dc0): body anchor +0x52 + verified 16B prologue at bodyOff-0x52
+    static constexpr int16_t kPatHudOverlayBody[] = {
+        0xC5, 0x78, 0x11, 0xAC, 0x24, 0x60, 0x03, 0x00, 0x00,
+        0xC5, 0x78, 0x11, 0xB4, 0x24, 0x70, 0x03, 0x00, 0x00,
+        0xC5, 0x78, 0x11, 0xBC, 0x24, 0x80, 0x03, 0x00, 0x00,
+        0x48, 0x89, 0xCB
+    };
+    static constexpr uint8_t kExpectedHudOverlayPrologue[16] = {
+        0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54,
+        0x55, 0x57, 0x56, 0x53, 0x48, 0x81, 0xEC, 0x98
+    };
+    constexpr size_t kHudOverlayBodyOffset = 0x52;
+
+    size_t stationBoardDrawBodyOff = 0;
+    size_t buyExecOff = 0;
+    size_t gameCreditsOff = 0;
+    size_t gameOwnedClassesOff = 0;
+    size_t saveOwnedOff = 0;
+    size_t getPlayerDirOff = 0;
+    uintptr_t getPlayerDirCallVA = 0;
+    size_t getPlayerDirCallOff = 0;
+    size_t rbTreeRebalanceOff = 0;
+    size_t stdStringDtorOff = 0;
+    uintptr_t gameOpDeleteVA = 0;
+    size_t gameOpDeleteOff = 0;
+    size_t showToastOff = 0;
+
+    size_t imguiBeginOff = 0;
+    size_t imguiEndOff = 0;
+    size_t imguiButtonOff = 0;
+    size_t imguiSameLineOff = 0;
+    size_t imguiBeginDisabledOff = 0;
+    size_t imguiEndDisabledOff = 0;
+    size_t imguiTextColoredOff = 0;
+    size_t imguiPushStyleColorU32Off = 0;
+    size_t imguiPopStyleColorOff = 0;
+    size_t imguiIsItemHoveredOff = 0;
+    size_t imguiSetTooltipOff = 0;
+    size_t imguiPushIdStrOff = 0;
+    size_t imguiPopIdOff = 0;
+    size_t imguiSetNextWindowPosOff = 0;
+    size_t imguiSetCursorScreenPosOff = 0;
+    size_t imguiGetItemRectMinOff = 0;
+    size_t imguiGetItemRectMaxOff = 0;
+    size_t imguiCalcTextSizeOff = 0;
+    size_t imguiGetIoOff = 0;
+
+    size_t getMachineClassIdOff = 0;
+    size_t isWalkerOff = 0;
+    size_t getCoupledToolOff = 0;
+    size_t localBringEntryOff = 0;
+    size_t hostBringOff = 0;
+    size_t localSendBackOff = 0;
+    size_t applyBroughtWrapperOff = 0;
+    size_t beforeRemoveUnseatOff = 0;
+    size_t removeMachineOff = 0;
+    size_t queueBroughtBroadcastOff = 0;
+    size_t leaveSeatOff = 0;
+    size_t recoveryFeeOff = 0;
+    size_t recordFoundOff = 0;
+    size_t saveCoreOff = 0;
+    size_t saveSyncOff = 0;
+    size_t runWorldOff = 0;
+    size_t worldStepBodyOff = 0;
+    size_t hudOverlayBodyOff = 0;
+    uintptr_t featureOpNewVA = 0;
+
+    const bool featuresOk =
+        // Shared native allocator required by GameOwnedString / show_toast (independent of co-op handshake).
+        ResolveGameOperatorNew(textBytes, textSize, textVA, featureOpNewVA) &&
+        (res.game_operator_new == 0 || featureOpNewVA == res.game_operator_new) &&
+        // Group A (10)
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatStationBoardDrawBody, "station_board_draw.body", stationBoardDrawBodyOff, nullptr) &&
+        stationBoardDrawBodyOff >= kStationBoardDrawBodyOffset &&
+        MatchBytes(textBytes, textSize, stationBoardDrawBodyOff - kStationBoardDrawBodyOffset,
+                   kExpectedStationBoardDrawPrologue, sizeof(kExpectedStationBoardDrawPrologue)) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatBuyExec, "buy_exec", buyExecOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatGameCredits, "game_credits", gameCreditsOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatGameOwnedClasses, "game_owned_classes", gameOwnedClassesOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatSaveOwned, "save_owned", saveOwnedOff, nullptr) &&
+        MatchBytes(textBytes, textSize, saveOwnedOff + 0x21,
+                   kExpectedCallE8, sizeof(kExpectedCallE8)) &&
+        DecodeRipRelative(textBytes, textSize, textVA, saveOwnedOff + 0x21, 1, 5, getPlayerDirCallVA) &&
+        VAInText(getPlayerDirCallVA, textVA, textSize, getPlayerDirCallOff) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatGetPlayerDir, "get_player_dir", getPlayerDirOff, nullptr) &&
+        getPlayerDirCallVA == textVA + getPlayerDirOff &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatRbTreeRebalanceForErase, "rb_tree_rebalance_for_erase", rbTreeRebalanceOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatStdStringDtor, "std_string_dtor", stdStringDtorOff, nullptr) &&
+        MatchBytes(textBytes, textSize, stdStringDtorOff + 0x0F,
+                   kExpectedJmpE9, sizeof(kExpectedJmpE9)) &&
+        DecodeRipRelative(textBytes, textSize, textVA, stdStringDtorOff + 0x0F, 1, 5, gameOpDeleteVA) &&
+        VAInText(gameOpDeleteVA, textVA, textSize, gameOpDeleteOff) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatShowToast, "show_toast", showToastOff, nullptr) &&
+        // Group B (19)
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatImguiBegin, "imgui_begin", imguiBeginOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatImguiEnd, "imgui_end", imguiEndOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatImguiButton, "imgui_button", imguiButtonOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatImguiSameLine, "imgui_same_line", imguiSameLineOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatImguiBeginDisabled, "imgui_begin_disabled", imguiBeginDisabledOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatImguiEndDisabled, "imgui_end_disabled", imguiEndDisabledOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatImguiTextColored, "imgui_text_colored", imguiTextColoredOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatImguiPushStyleColorU32, "imgui_push_style_color_u32", imguiPushStyleColorU32Off, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatImguiPopStyleColor, "imgui_pop_style_color", imguiPopStyleColorOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatImguiIsItemHovered, "imgui_is_item_hovered", imguiIsItemHoveredOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatImguiSetTooltip, "imgui_set_tooltip", imguiSetTooltipOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatImguiPushIdStr, "imgui_push_id_str", imguiPushIdStrOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatImguiPopId, "imgui_pop_id", imguiPopIdOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatImguiSetNextWindowPos, "imgui_set_next_window_pos", imguiSetNextWindowPosOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatImguiSetCursorScreenPos, "imgui_set_cursor_screen_pos", imguiSetCursorScreenPosOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatImguiGetItemRectMin, "imgui_get_item_rect_min", imguiGetItemRectMinOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatImguiGetItemRectMax, "imgui_get_item_rect_max", imguiGetItemRectMaxOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatImguiCalcTextSize, "imgui_calc_text_size", imguiCalcTextSizeOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatImguiGetIo, "imgui_get_io", imguiGetIoOff, nullptr) &&
+        // Group C (18)
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatGetMachineClassId, "get_machine_class_id", getMachineClassIdOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatIsWalker, "is_walker", isWalkerOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatGetCoupledTool, "get_coupled_tool", getCoupledToolOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatLocalBringEntry, "local_bring_entry", localBringEntryOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatHostBring, "host_bring", hostBringOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatLocalSendBack, "local_send_back", localSendBackOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatApplyBroughtWrapper, "apply_brought_wrapper", applyBroughtWrapperOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatBeforeRemoveUnseat, "before_remove_unseat", beforeRemoveUnseatOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatRemoveMachine, "remove_machine", removeMachineOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatQueueBroughtBroadcast, "queue_brought_broadcast", queueBroughtBroadcastOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatLeaveSeat, "leave_seat", leaveSeatOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatRecoveryFee, "recovery_fee", recoveryFeeOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatRecordFound, "record_found", recordFoundOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatSaveCore, "save_core", saveCoreOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatSaveSync, "save_sync", saveSyncOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatRunWorld, "run_world", runWorldOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatWorldStepBody, "world_step.body", worldStepBodyOff, nullptr) &&
+        worldStepBodyOff >= kWorldStepBodyOffset &&
+        MatchBytes(textBytes, textSize, worldStepBodyOff - kWorldStepBodyOffset,
+                   kExpectedWorldStepPrologue, sizeof(kExpectedWorldStepPrologue)) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatHudOverlayBody, "hud_overlay.body", hudOverlayBodyOff, nullptr) &&
+        hudOverlayBodyOff >= kHudOverlayBodyOffset &&
+        MatchBytes(textBytes, textSize, hudOverlayBodyOff - kHudOverlayBodyOffset,
+                   kExpectedHudOverlayPrologue, sizeof(kExpectedHudOverlayPrologue));
+
+    if (featuresOk) {
+        res.station_board_draw = textVA + (stationBoardDrawBodyOff - kStationBoardDrawBodyOffset);
+        res.buy_exec = textVA + buyExecOff;
+        res.game_credits = textVA + gameCreditsOff;
+        res.game_owned_classes = textVA + gameOwnedClassesOff;
+        res.save_owned = textVA + saveOwnedOff;
+        res.get_player_dir = getPlayerDirCallVA;
+        res.rb_tree_rebalance_for_erase = textVA + rbTreeRebalanceOff;
+        res.std_string_dtor = textVA + stdStringDtorOff;
+        res.game_operator_delete = gameOpDeleteVA;
+        res.show_toast = textVA + showToastOff;
+
+        res.imgui_begin = textVA + imguiBeginOff;
+        res.imgui_end = textVA + imguiEndOff;
+        res.imgui_button = textVA + imguiButtonOff;
+        res.imgui_same_line = textVA + imguiSameLineOff;
+        res.imgui_begin_disabled = textVA + imguiBeginDisabledOff;
+        res.imgui_end_disabled = textVA + imguiEndDisabledOff;
+        res.imgui_text_colored = textVA + imguiTextColoredOff;
+        res.imgui_push_style_color_u32 = textVA + imguiPushStyleColorU32Off;
+        res.imgui_pop_style_color = textVA + imguiPopStyleColorOff;
+        res.imgui_is_item_hovered = textVA + imguiIsItemHoveredOff;
+        res.imgui_set_tooltip = textVA + imguiSetTooltipOff;
+        res.imgui_push_id_str = textVA + imguiPushIdStrOff;
+        res.imgui_pop_id = textVA + imguiPopIdOff;
+        res.imgui_set_next_window_pos = textVA + imguiSetNextWindowPosOff;
+        res.imgui_set_cursor_screen_pos = textVA + imguiSetCursorScreenPosOff;
+        res.imgui_get_item_rect_min = textVA + imguiGetItemRectMinOff;
+        res.imgui_get_item_rect_max = textVA + imguiGetItemRectMaxOff;
+        res.imgui_calc_text_size = textVA + imguiCalcTextSizeOff;
+        res.imgui_get_io = textVA + imguiGetIoOff;
+
+        res.get_machine_class_id = textVA + getMachineClassIdOff;
+        res.is_walker = textVA + isWalkerOff;
+        res.get_coupled_tool = textVA + getCoupledToolOff;
+        res.local_bring_entry = textVA + localBringEntryOff;
+        res.host_bring = textVA + hostBringOff;
+        res.local_send_back = textVA + localSendBackOff;
+        res.apply_brought_wrapper = textVA + applyBroughtWrapperOff;
+        res.before_remove_unseat = textVA + beforeRemoveUnseatOff;
+        res.remove_machine = textVA + removeMachineOff;
+        res.queue_brought_broadcast = textVA + queueBroughtBroadcastOff;
+        res.leave_seat = textVA + leaveSeatOff;
+        res.recovery_fee = textVA + recoveryFeeOff;
+        res.record_found = textVA + recordFoundOff;
+        res.save_core = textVA + saveCoreOff;
+        res.save_sync = textVA + saveSyncOff;
+        res.run_world = textVA + runWorldOff;
+        res.world_step = textVA + (worldStepBodyOff - kWorldStepBodyOffset);
+        res.hud_overlay = textVA + (hudOverlayBodyOff - kHudOverlayBodyOffset);
+        res.game_operator_new = featureOpNewVA;
+
+        res.features_targets_resolved = true;
+    } else {
+        ClearFeatureTargets(res);
+    }
+}
+
 } // namespace
 
 bool ResolveTargetsFromText(
@@ -581,6 +1305,9 @@ bool ResolveTargetsFromText(
         res.net_peer_drop = 0;
         res.coop_sync_targets_resolved = false;
     }
+
+    // 11. Optional v1.1.0 feature targets (best-effort; independent of core 13, handshake 4, and sync 5).
+    ResolveFeatureTargets(textBytes, textSize, textVA, res);
 
     out = res;
     return true;

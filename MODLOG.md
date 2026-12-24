@@ -1,5 +1,26 @@
 # MODLOG — Dirt Town: Mod Economy
 
+## v1.1.0 (2026-12-25)
+
+### In-Game Mod Sell (`80%` + HMAC Ledger), 3-Minute Test Drive (`5%`, Vehicles Only), Anti-Abuse & Co-op Sync v2
+- **Reverse Engineering (`dirttown.exe` `staging4` build `20263572033`):**
+  - Reversed `StationBoard::draw` (`RVA 0x130f6a0`), Dear ImGui `1.92.9` MinGW x64 ABI (19 functions, including trivial-aggregate `ImVec2` RAX return for `GetItemRectMin`/`GetItemRectMax`/`CalcTextSize` at `0x17efd40`), `OwnedState` libstdc++ RB-tree (`_Rb_tree_rebalance_for_erase` `0x1c86f10`, `std_string_dtor` `0x1c4e810`, `operator delete` `0x1c97450`, `save_owned` `0x0b21850`, `get_player_dir` `0x07e9c80`, `buy_exec` `0x0d646d0`), and `show_toast` (`0x0cc3270`, move semantics handled via `GameOwnedString` + `game_operator_new`).
+  - Reversed roster/spawn/despawn/save lifecycle (`local_bring_entry` `0x0dded70`, `host_bring` `0x0ddb5d0`, `local_send_back` `0x0dda640`, `apply_brought_wrapper` `0x102b610`, `before_remove_unseat` `0x102a6f0`, `remove_machine` `0x1043080` confirming native uncoupling of coupled tools without deleting them, `queue_brought_broadcast` `0x102e910`, `leave_seat` `0x0d12d60`, `recovery_fee` `0x0d67400`, `record_found` `0x0d61b00`, `save_core` `0x1066c60`, `save_sync` `0x106b7b0`, `run_world` `0x09503f0`, `world_step` `0x1162860`, `hud_overlay` `0x1323dc0`).
+  - Verified **47** new unique AOB targets (`69/69` total live targets) in an independent `features_targets_resolved` group (including independent `ResolveGameOperatorNew`) with graceful degradation.
+- **In-Game Sell (`src/ledger.{h,cpp}`, `src/economy_features.{h,cpp}`):**
+  - Added Sell button in Forward Station Shop (`MACHINES` & `ATTACHMENTS` tabs) for owned modded items ONLY (never vanilla, never free, never active Test Drive) with 2-step 5s confirmation (cleared on tab/subtab/item/ownership/world switch) and `CountDeployedUnits` lock (blocking sale while deployed, including `bringer == 0` loaded-from-save co-op units).
+  - Implemented pure C++17 RFC 6234 SHA-256 + RFC 2104 HMAC-SHA256 purchase ledger (`mod_economy_ledger.toml` next to `player/owned.toml`, profile-dir bound, constant-time verify, transient I/O error overwrite guard, atomic temp+flush+replace) recording actual paid prices; defaults to `sell_refund_percent = 80.0` (clamped `0..95`), tamper/legacy fallback `min(current_shop_price, unscaled_base_price)`, and co-op cap `min(paid_price, current_host_shop_price)`.
+- **3-Minute Test Drive (`src/economy_features.{h,cpp}`):**
+  - Added Test Drive button on `MACHINES` tab ONLY for unowned paid modded vehicles/trailers (never attachments, vanilla, owned, or free) at `test_drive_duration_sec = 180` (`30..600s`) and `test_drive_fee_percent = 5.0` (`0..50%`).
+  - Spawns natively without touching `owned_classes`, charges fee only after confirmed spawn, displays top-center HUD countdown + `End Now` / `Завершить`, forces free despawn (`recovery_fee = 0.0`) on expiry/early-end while safely detaching coupled attachments via `remove_machine`, hides active Test Drive vehicles during autosaves (`Hook_save_core`) without hiding coupled tools, force-despawns before manual/exit saves (`Hook_save_sync`), suppresses `Hook_record_found` unlocks scoped by `playerId`, and promotes in-place on purchase in SP/Host (or cleanly returns rental in Co-op).
+- **Co-op Sync v2 (`0x7E`) & Authoritative Host Enforcement (`0x7F`):**
+  - Upgraded `sync_codec.{h,cpp}` to wire v2 (backward-compatible v1 decode defaulting `allow_test_drive = false` for `v1.0.3` hosts) syncing all 5 new settings; added `0x7F` Test Drive notice codec + `Hook_host_bring` denial enforcement + zero-trust `CANCEL` handling (active spawned rentals schedule immediate host force-despawn instead of disarming) + `duration + 5s` timeout & `net_peer_drop` cleanup.
+- **Verification (`v1.1.0`):**
+  - Independent audit (`critic-5`, Neon XHigh): caught 1 CRITICAL + 2 HIGH + 3 MEDIUM + 2 LOW defects in round 1 and 1 HIGH (`0x7F CANCEL` active-entry handling) + 1 LOW in round 2; all fixed cleanly and re-verified -> **`Verdict: PASS`**.
+  - MSVC x64 Release (`/MT /W4 /WX`, 0 warnings), **`13/13` tests PASS** (`69/69` live AOB targets, strictly `KERNEL32.dll`-only + 17/17 forwarders), `--skip-game-exe` PASS, `verify_prices.py --ci` **100% PASS** (`38` mods / `126` items, byte-synced TOML).
+
+---
+
 ## v1.0.3 (2026-12-24)
 
 ### Price Rebalance (-25% Attachments / -30% Vehicles), Category `%` Settings, Host->Client Sync & `Staging 4` Requirement

@@ -40,6 +40,11 @@ REQUIRED_SETTINGS: Dict[str, type | Tuple[type, ...]] = {
     "default_trailer_price": (int, float),
     "default_attachment_price": (int, float),
     "require_mod_in_coop": bool,
+    "allow_sell_mod_items": bool,
+    "sell_refund_percent": (int, float),
+    "allow_test_drive": bool,
+    "test_drive_duration_sec": (int, float),
+    "test_drive_fee_percent": (int, float),
     "debug_log": bool,
 }
 
@@ -331,6 +336,15 @@ def main() -> int:
             if isinstance(pct, (int, float)) and not isinstance(pct, bool):
                 if not math.isfinite(pct) or not (0 <= pct <= 10000):
                     errors.append(f"settings.{pct_key} must be finite and in [0, 10000], got {pct}")
+        for range_key, lo, hi in (
+            ("sell_refund_percent", 0, 95),
+            ("test_drive_duration_sec", 30, 600),
+            ("test_drive_fee_percent", 0, 50),
+        ):
+            rval = st.get(range_key)
+            if isinstance(rval, (int, float)) and not isinstance(rval, bool):
+                if not math.isfinite(rval) or not (lo <= rval <= hi):
+                    errors.append(f"settings.{range_key} must be finite and in [{lo}, {hi}], got {rval}")
 
     # 3) Validate 1-to-1 with Workshop mods (or config-only count in CI when Steam Workshop is absent)
     cfg_items = {k: v for k, v in data.items() if k != "settings"}

@@ -1,5 +1,5 @@
 ========================================================================
-Dirt Town: Mod Economy v1.0.3 — Installation & Configuration Guide
+Dirt Town: Mod Economy v1.1.0 — Installation & Configuration Guide
 ========================================================================
 
 [ENGLISH]
@@ -21,8 +21,10 @@ What it does:
 - Includes hand-balanced prices (-30% vehicles / -25% attachments in v1.0.3)
   and EN/RU shop descriptions for 126 mod items across 38 popular Steam
   Workshop packs, plus automatic fallback pricing for future Workshop mods.
-- Per-category percentage pricing (vehicles, trailers, attachments) and
-  automatic Host -> Client economy synchronization in co-op.
+- Per-category percentage pricing (vehicles, trailers, attachments), in-game
+  Sell button for modded vehicles & attachments (80% of recorded purchase
+  price with HMAC anti-abuse), 3-minute Test Drive for modded vehicles (5%
+  fee, vehicles only), and automatic Host -> Client economy sync v2 in co-op.
 
 Install — Option 1 (Recommended: from Steam Workshop folder):
 1. Switch Dirt Town to the "staging4" branch in Steam (see above).
@@ -39,7 +41,7 @@ Install — Option 1 (Recommended: from Steam Workshop folder):
 
 Install — Option 2 (Alternative: from GitHub Releases archive):
 1. Switch Dirt Town to the "staging4" branch in Steam (see above).
-2. Download DirtTownModEconomy-v1.0.3-win64.zip from:
+2. Download DirtTownModEconomy-v1.1.0-win64.zip from:
    https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
 3. Extract BOTH VERSION.dll and mod_shop_prices.toml next to dirttown.exe.
 
@@ -52,6 +54,11 @@ Customization (optional):
   - attachment_price_percent = 100.0 (category % for attachments/tools; 0 = free)
   - Set price = 0 or free = true on any item to make it free again.
   - Set auto_price_unlisted = false to leave unlisted future mods free.
+  - allow_sell_mod_items = true      (in-game Sell button for modded vehicles & attachments)
+  - sell_refund_percent = 80.0       (refund % of purchase price, 0..95)
+  - allow_test_drive = true          (in-game Test Drive for unowned modded vehicles only)
+  - test_drive_duration_sec = 180    (duration in seconds, 30..600)
+  - test_drive_fee_percent = 5.0     (fee % of shop price, 0..50)
   - Set require_mod_in_coop = false on the host to allow unmodded friends to join (default: true).
   - In co-op, connected modded players automatically adopt the host's economy settings.
   - Set language = "auto" | "en" | "ru".
@@ -84,8 +91,10 @@ Uninstall / Save-Guard:
 - Содержит вручную сбалансированные цены (в v1.0.3 снижены на -30% для
   техники и -25% для обвесов) и описания (EN/RU) для 126 позиций из 38
   модов Workshop, а также авторасчёт цены для любых новых модов.
-- Процентная настройка цен по категориям (техника, прицепы, обвесы) и
-  автоматическая синхронизация всех настроек экономики от хоста клиентам.
+- Процентная настройка цен по категориям (техника, прицепы, обвесы),
+  продажа модовой техники и обвесов из магазина за 80% от цены покупки
+  (с HMAC-защитой от абьюза), 3-минутный тест-драйв модовой техники за 5%
+  (без обвесов) и автосинхронизация всех настроек экономики от хоста (v2).
 
 Установка — Способ 1 (основной: из папки Steam Workshop):
 1. Переключите Dirt Town на ветку «staging4» в Steam (инструкция выше).
@@ -101,7 +110,7 @@ Uninstall / Save-Guard:
 
 Установка — Способ 2 (альтернативный: архив с GitHub Releases):
 1. Переключите Dirt Town на ветку «staging4» в Steam (инструкция выше).
-2. Скачайте DirtTownModEconomy-v1.0.3-win64.zip с:
+2. Скачайте DirtTownModEconomy-v1.1.0-win64.zip с:
    https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
 3. Распакуйте ОБА файла (VERSION.dll и mod_shop_prices.toml) рядом с dirttown.exe.
 
@@ -114,6 +123,11 @@ Uninstall / Save-Guard:
   - attachment_price_percent = 100.0 (% цены навесного / обвесов; 0 = бесплатно)
   - Укажите price = 0 или free = true для любой позиции, чтобы сделать её бесплатной.
   - Укажите auto_price_unlisted = false, чтобы новые моды вне списка оставались бесплатными.
+  - allow_sell_mod_items = true      (кнопка продажи модовой техники и обвесов в магазине)
+  - sell_refund_percent = 80.0       (% возврата от цены покупки, 0..95)
+  - allow_test_drive = true          (тест-драйв модовой техники, без обвесов)
+  - test_drive_duration_sec = 180    (длительность в секундах, 30..600)
+  - test_drive_fee_percent = 5.0     (стоимость тест-драйва в %, 0..50)
   - Укажите require_mod_in_coop = false у хоста, чтобы пускать в кооп друзей без мода (по умолчанию true).
   - В коопе все подключившиеся игроки с модом автоматически прислушиваются к настройкам хоста.
   - Язык описаний: language = "auto" | "en" | "ru".

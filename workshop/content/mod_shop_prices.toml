@@ -18,6 +18,11 @@ default_vehicle_price = 125000.0
 default_trailer_price = 24500.0
 default_attachment_price = 9000.0
 require_mod_in_coop = true       # Require joining co-op players to have Dirt Town: Mod Economy installed; set false to allow friends without the mod
+allow_sell_mod_items = true      # In-game Sell button for modded vehicles & attachments (vanilla items cannot be sold)
+sell_refund_percent = 80.0       # Sell refund % of actual purchase price (default 80%, max 95%)
+allow_test_drive = true          # In-game Test Drive rental button for modded vehicles only (no attachments)
+test_drive_duration_sec = 180    # Test Drive duration in seconds (default 180 = 3 minutes)
+test_drive_fee_percent = 5.0     # Test Drive fee % of vehicle shop price (default 5%)
 debug_log = false
 
 # ------------------------------------------------------------------------------

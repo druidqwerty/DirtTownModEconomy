@@ -29,8 +29,10 @@ add_library(VERSION SHARED
     src/version_proxy.cpp
     src/logger.cpp
     src/config.cpp
+    src/ledger.cpp
     src/sync_codec.cpp
     src/aob.cpp
+    src/economy_features.cpp
     src/hooks.cpp
     src/dllmain.cpp
 )
@@ -58,6 +60,7 @@ add_executable(test_mod_economy
     tests/test_mod_economy.cpp
     src/logger.cpp
     src/config.cpp
+    src/ledger.cpp
     src/sync_codec.cpp
     src/aob.cpp
 )
