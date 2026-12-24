@@ -5,8 +5,8 @@
 
 > Free and open source. The code is written by an AI; the direction, the testing and the time are mine. If the mod made your game better: [support on Boosty](https://boosty.to/lrgpp).
 
-- **Steam Workshop (Manual Install Guide):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
-- **GitHub Releases (`v1.0.1`):** https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.0.1
+- **Steam Workshop (Primary Install):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
+- **GitHub Releases (`v1.0.1`, Alternative Install):** https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.0.1
 
 ![Dirt Town: Mod Economy Cover](docs/cover.jpg)
 
@@ -24,11 +24,18 @@ In Dirt Town (`0.2.0`, build `20263572033`), `Game::is_owned()` unconditionally 
 - **Persistent Ownership & Save-Guard Safe:** Purchased mod items are saved to `player/owned.toml` using the game's native save flow. Safe to add to and safe to remove from existing saves at any time.
 - **Hot Reload & Patch Resilience:** Automatically rebuilds the shop when mods are reloaded in the main menu (`mod_gen` tracking, preventing the vanilla `ud2` crash on removed entries). Uses 100% unique AOB signature scanning (no hardcoded RVAs) and safely disables itself if a future game update changes the binary.
 
-## Installation (3 Steps)
+## Installation
 
-1. Download **`DirtTownModEconomy-v1.0.1-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest).
+### Option 1 (Recommended — From Steam Workshop Folder)
+
+1. Subscribe to **[Dirt Town: Mod Economy](https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526)** on Steam Workshop — Steam downloads `VERSION.dll` and `mod_shop_prices.toml` into `...\Steam\steamapps\workshop\content\5275590\3862247526\`.
 2. In Steam, right-click **Dirt Town** → **Manage** → **Browse local files**.
-3. Extract **`VERSION.dll`** and **`mod_shop_prices.toml`** into the game root folder next to `dirttown.exe`.
+3. Copy **`VERSION.dll`** and **`mod_shop_prices.toml`** from the Workshop folder (`...\workshop\content\5275590\3862247526\`) into the game root folder next to `dirttown.exe`.
+
+### Option 2 (Alternative — GitHub Releases)
+
+1. Download **`DirtTownModEconomy-v1.0.1-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) (identical CI-built binary with SLSA Build Provenance & `SHA256SUMS.txt`).
+2. Extract **`VERSION.dll`** and **`mod_shop_prices.toml`** into the game root folder next to `dirttown.exe`.
 
 To uninstall, simply delete `VERSION.dll` and `mod_shop_prices.toml`.
 

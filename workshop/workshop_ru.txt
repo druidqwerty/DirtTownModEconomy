@@ -1,9 +1,9 @@
-title=Dirt Town: Mod Economy — Платный магазин модов [Ручная установка]
+title=Dirt Town: Mod Economy — Экономика для модовой техники [Ручная установка]
 visibility=public
 description=[url=https://boosty.to/lrgpp][img]https://raw.githubusercontent.com/druidqwerty/DirtTownModEconomy/1272b7e5d932eeaf730ded8424778f5606591219/docs/banner.png[/img][/url]
 description=Бесплатно, исходники открыты. Код пишет нейросеть, а с меня — постановка задач, тесты и время. Если мод сделал игру лучше: [url=https://boosty.to/lrgpp]поддержать на Boosty[/url].
 description=
-description=[h1]Dirt Town: Mod Economy — Платная покупка всей техники из модов[/h1]
+description=[h1]Dirt Town: Mod Economy — Экономика для модовой техники[/h1]
 description=
 description=В ванильной Dirt Town любая техника и навесное оборудование из Steam Workshop доступны [b]бесплатно[/b], ломая экономику и прогрессию карьеры.
 description=[b]Mod Economy[/b] переносит всю модовую технику в [b]магазин передовой станции[/b] с продуманными ценниками, родными превью и описаниями на русском и английском!
@@ -17,12 +17,18 @@ description=[*][b]Гибкая настройка:[/b] в [code]mod_shop_prices.
 description=[*][b]Безопасность при обновлениях:[/b] автоматически пересобирает магазин при перезагрузке модов в меню и сам отключается, если будущий патч игры изменит бинарник.
 description=[/list]
 description=
-description=[h2]Как установить (вручную — 3 шага)[/h2]
-description=[i]Встроенный загрузчик Workshop в Dirt Town поддерживает только TOML-паки техники и карты и не умеет загружать нативные [code].dll[/code]. Скачайте архив с GitHub:[/i]
+description=[h2]Установка — Способ 1 (основной: из папки Steam Workshop)[/h2]
+description=[i]Встроенный загрузчик Dirt Town поддерживает только TOML-паки техники и карты, поэтому [code]VERSION.dll[/code] нужно один раз скопировать в папку игры:[/i]
 description=[olist]
-description=[*]Скачайте [b]DirtTownModEconomy-v1.0.1-win64.zip[/b] с GitHub Releases (скопируйте и уберите точку в начале): [code].github.com/druidqwerty/DirtTownModEconomy/releases/latest[/code]
-description=[*]В Steam: ПКМ по [b]Dirt Town[/b] -> [b]Управление[/b] -> [b]Просмотреть локальные файлы[/b].
-description=[*]Распакуйте [b]оба[/b] файла — [code]VERSION.dll[/code] и [code]mod_shop_prices.toml[/code] — рядом с [code]dirttown.exe[/code] и запускайте игру как обычно.
+description=[*]Нажмите [b]«Подписаться»[/b] здесь в Workshop — Steam скачает [code]VERSION.dll[/code] и [code]mod_shop_prices.toml[/code] в папку [code]...\Steam\steamapps\workshop\content\5275590\3862247526\[/code].
+description=[*]В Steam: ПКМ по [b]Dirt Town[/b] -> [b]Управление[/b] -> [b]Просмотреть локальные файлы[/b] (откроется папка с [code]dirttown.exe[/code]).
+description=[*]Скопируйте [b]оба[/b] файла ([code]VERSION.dll[/code] и [code]mod_shop_prices.toml[/code]) из папки Workshop рядом с [code]dirttown.exe[/code] и запускайте игру.
+description=[/olist]
+description=
+description=[h2]Способ 2 (альтернативный: с GitHub Releases)[/h2]
+description=[olist]
+description=[*]Скачайте [b]DirtTownModEconomy-v1.0.1-win64.zip[/b] с GitHub Releases (уберите точку в начале): [code].github.com/druidqwerty/DirtTownModEconomy/releases/latest[/code]
+description=[*]Распакуйте [code]VERSION.dll[/code] и [code]mod_shop_prices.toml[/code] рядом с [code]dirttown.exe[/code] (та же публичная CI-сборка с SLSA Build Provenance и [code]SHA256SUMS.txt[/code]).
 description=[/olist]
 description=
 description=[h2]Save-Guard, кооп и совместимость с сохранениями[/h2]

@@ -1,9 +1,11 @@
 """Dirt Town Steam Workshop uploader (AppID 5275590).
 
 Uses G:\\Steam\\steamapps\\common\\Dirt Town\\steam_api64.dll (ISteamUGC v018).
-STRICT POLICY CHECK: refuses to upload if any .dll/.exe/.bat/.cmd/.ps1 file exists in content dir.
+POLICY CHECK: strictly refuses .exe/scripts and any .dll except root-level VERSION.dll
+(with optional --expected-dll-sha256 verification against the CI-attested release).
 """
 import ctypes as C
+import hashlib
 import os
 import sys
 import time
@@ -60,13 +62,37 @@ def read_page(path):
     return page
 
 
-def verify_no_forbidden_files(content_dir):
+def verify_content_policy(content_dir, expected_dll_sha256=None):
+    found_version_dll = None
     for root, _, files in os.walk(content_dir):
         for fn in files:
+            full_path = os.path.join(root, fn)
+            rel = os.path.relpath(full_path, content_dir).replace("\\", "/")
             ext = os.path.splitext(fn)[1].lower()
+            if ext == ".dll":
+                if rel.lower() != "version.dll":
+                    fail(f"POLICY VIOLATION: unexpected DLL {full_path} in Workshop content (only root VERSION.dll allowed)!")
+                with open(full_path, "rb") as f:
+                    raw = f.read()
+                if len(raw) < 0x100 or raw[:2] != b"MZ":
+                    fail(f"INVALID DLL: {full_path} is not a valid PE binary")
+                sha = hashlib.sha256(raw).hexdigest().upper()
+                if expected_dll_sha256 and sha != expected_dll_sha256.upper():
+                    fail(f"VERSION.dll SHA-256 mismatch: got {sha}, expected {expected_dll_sha256.upper()}")
+                found_version_dll = (full_path, len(raw), sha)
+                continue
             if ext in FORBIDDEN_EXTS:
-                fail(f"POLICY VIOLATION: forbidden file {os.path.join(root, fn)} in Workshop content!")
-    print(f"Policy check PASS: zero forbidden executables/DLLs in {content_dir}", flush=True)
+                fail(f"POLICY VIOLATION: forbidden file {full_path} in Workshop content!")
+    if expected_dll_sha256 and not found_version_dll:
+        fail(f"Expected VERSION.dll (SHA-256={expected_dll_sha256.upper()}) not found in {content_dir}")
+    if found_version_dll:
+        print(
+            f"Policy check PASS: verified root VERSION.dll ({found_version_dll[1]} B, SHA-256={found_version_dll[2]}), "
+            f"zero other executables/scripts in {content_dir}",
+            flush=True,
+        )
+    else:
+        print(f"Policy check PASS: zero forbidden executables/DLLs in {content_dir}", flush=True)
 
 
 def init_steam():
@@ -130,10 +156,15 @@ def wait_call(api, utils, call, struct_cls, callback_id, label):
 
 def main():
     if len(sys.argv) < 3:
-        fail("Usage: dt_wsupload.py <workshop_dir> <change_note> [--desc-only]")
+        fail("Usage: dt_wsupload.py <workshop_dir> <change_note> [--desc-only] [--expected-dll-sha256 HEX]")
     ws_dir = os.path.abspath(sys.argv[1])
     change_note = sys.argv[2]
-    desc_only = "--desc-only" in sys.argv[3:]
+    extra = sys.argv[3:]
+    desc_only = "--desc-only" in extra
+    expected_dll_sha256 = None
+    for idx, arg in enumerate(extra):
+        if arg == "--expected-dll-sha256" and idx + 1 < len(extra):
+            expected_dll_sha256 = extra[idx + 1].strip()
     content_dir = os.path.join(ws_dir, "content")
     preview_path = os.path.join(ws_dir, "preview.jpg")
     en_path = os.path.join(ws_dir, "workshop_en.txt")
@@ -147,7 +178,7 @@ def main():
             fail(f"Missing preview: {preview_path}")
         if os.path.getsize(preview_path) >= 1024 * 1024:
             fail(f"preview.jpg >= 1 MiB ({os.path.getsize(preview_path)} bytes)")
-        verify_no_forbidden_files(content_dir)
+        verify_content_policy(content_dir, expected_dll_sha256=expected_dll_sha256)
 
     en_page = read_page(en_path)
     ru_page = read_page(ru_path)

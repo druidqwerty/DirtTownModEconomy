@@ -1,5 +1,5 @@
 ========================================================================
-Dirt Town: Mod Economy v1.0.0 — Installation & Configuration Guide
+Dirt Town: Mod Economy v1.0.1 — Installation & Configuration Guide
 ========================================================================
 
 [ENGLISH]
@@ -12,15 +12,22 @@ What it does:
   items across 37 popular Steam Workshop packs, plus automatic fallback
   pricing for any future Workshop mods you subscribe to later.
 
-Install (3 steps):
-1. In Steam, right-click "Dirt Town" -> Manage -> Browse local files.
-2. Copy BOTH files from this archive into the game root folder next to
+Install — Option 1 (Recommended: from Steam Workshop folder):
+1. Subscribe on Steam Workshop (ID 3862247526): Steam downloads the files to
+   ...\Steam\steamapps\workshop\content\5275590\3862247526\
+2. In Steam, right-click "Dirt Town" -> Manage -> Browse local files.
+3. Copy BOTH files from the Workshop folder into the game root folder next to
    dirttown.exe:
      - VERSION.dll
      - mod_shop_prices.toml
-3. Launch Dirt Town normally. Modded items will now appear in the Shop
+4. Launch Dirt Town normally. Modded items will now appear in the Shop
    (MACHINES / ATTACHMENTS tabs) and save permanently to your profile
    once bought.
+
+Install — Option 2 (Alternative: from GitHub Releases archive):
+1. Download DirtTownModEconomy-v1.0.1-win64.zip from:
+   https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
+2. Extract BOTH VERSION.dll and mod_shop_prices.toml next to dirttown.exe.
 
 Customization (optional):
 - Edit mod_shop_prices.toml (or create mod_shop_prices.local.toml in the
@@ -49,13 +56,21 @@ Uninstall / Save-Guard:
   позиций из 37 популярных модов Workshop, а также автоматический расчёт
   цены для любых новых модов, на которые вы подпишетесь позже.
 
-Установка (3 шага):
-1. В Steam: ПКМ по «Dirt Town» -> Управление -> Просмотреть локальные файлы.
-2. Скопируйте ОБА файла из архива в корневую папку игры рядом с dirttown.exe:
+Установка — Способ 1 (основной: из папки Steam Workshop):
+1. Подпишитесь в Steam Workshop (ID 3862247526): Steam скачает файлы в
+   ...\Steam\steamapps\workshop\content\5275590\3862247526\
+2. В Steam: ПКМ по «Dirt Town» -> Управление -> Просмотреть локальные файлы.
+3. Скопируйте ОБА файла из папки Workshop в корневую папку игры рядом с
+   dirttown.exe:
      - VERSION.dll
      - mod_shop_prices.toml
-3. Запустите Dirt Town как обычно. Модовая техника появится в магазине
+4. Запустите Dirt Town как обычно. Модовая техника появится в магазине
    (вкладки МАШИНЫ / НАВЕСНОЕ) и после покупки навсегда сохранится в профиле.
+
+Установка — Способ 2 (альтернативный: архив с GitHub Releases):
+1. Скачайте DirtTownModEconomy-v1.0.1-win64.zip с:
+   https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
+2. Распакуйте ОБА файла (VERSION.dll и mod_shop_prices.toml) рядом с dirttown.exe.
 
 Настройка (по желанию):
 - Отредактируйте mod_shop_prices.toml (или создайте mod_shop_prices.local.toml
