@@ -94,13 +94,13 @@ cmake --build build
 python tools\verify_prices.py
 ```
 
-## Security, VirusTotal & Checksums (`v1.0.1`)
+## Security, VirusTotal & Checksums (`v1.0.2`)
 
-- **Transparent GitHub Actions CI & Build Provenance:** Every commit and release tag is built publicly on GitHub's `windows-latest` runners via [`.github/workflows/release.yml`](.github/workflows/release.yml), verified by 8 automated unit/PE test suites (`KERNEL32.dll`-only + 17 exports), and signed with cryptographic SLSA Build Provenance (`actions/attest-build-provenance`).
-- **Exact CI-attested `v1.0.1` checksums (`SHA256SUMS.txt`):**
-  - `VERSION.dll`: `SHA-256 = F7784FEE5DDB7A2DBA70193B8FFD81417A0735954C5332C46C81D17159C8CD21`
-  - `mod_shop_prices.toml`: `SHA-256 = F3B33B479FD9DE9C673AC0E031FE2C17E85A0468A4B1129C999D21E3F1044924`
-  - `DirtTownModEconomy-v1.0.1-win64.zip` (`181,435` B): `SHA-256 = 4F373BD6B8EC65E66D0987FCCAB589599780E0ACCC1DE7ADCF2DA487B1D7AA4B`
+- **Transparent GitHub Actions CI & Build Provenance:** Every commit and release tag is built publicly on GitHub's `windows-latest` runners via [`.github/workflows/release.yml`](.github/workflows/release.yml), verified by 9 automated unit/PE test suites (`KERNEL32.dll`-only + 17 exports), and signed with cryptographic SLSA Build Provenance (`actions/attest-build-provenance`).
+- **Exact CI-attested `v1.0.2` checksums (`SHA256SUMS.txt`):**
+  - `VERSION.dll`: `SHA-256 = 0E59EBD8D0EEB3D1BD4252C6E3CC41FC9C457AA94ECBC5F4C823C9BBC45B40F9`
+  - `mod_shop_prices.toml`: `SHA-256 = E865A0D73AA4227D09D59FA3CD424585845496D16DA6EACA7C77C85948E1F09A`
+  - `DirtTownModEconomy-v1.0.2-win64.zip` (`183,691` B): `SHA-256 = F0BD97DF296B7CA7D030CFA20F1C8497B1A4366F76B6C671DDBA75CE85E8CE67`
 - **VirusTotal reference scan (`v1.0.0` release ZIP):** [1/65 — 64/65 Undetected](https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e)
   - **Why 1/65 (`Tamiza: Heur.Win32.DllSideload.ProxyHijack`)?** That single generic heuristic triggers on unsigned Windows proxy DLLs named `VERSION.dll` that forward exports to `C:\Windows\System32\version.dll` — the exact same loading mechanism used by BepInEx, UE4SS, ReShade, and other game mod loaders. You can inspect the entire 17-line proxy forwarder in [`src/version_proxy.cpp`](src/version_proxy.cpp) or build from source yourself.
 
