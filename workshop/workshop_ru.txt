@@ -36,7 +36,7 @@ description=[h2]Информация и безопасность[/h2]
 description=[list]
 description=[*][b]Проверено на:[/b] Dirt Town [code]0.2.0[/code] (билд [code]20263572033[/code]).
 description=[*][b]Минимализм и открытый код (GitHub Actions CI):[/b] импортирует строго только [code]KERNEL32.dll[/code] — без хуков DirectX, оверлеев и сети. Сборки публично компилируются на серверах GitHub с криптографической аттестацией происхождения (Build Provenance).
-description=[*][b]Хэши и аттестация (v1.0.1):[/b] официальный архив и [code]SHA256SUMS.txt[/code] собираются публично через GitHub Actions CI с SLSA Build Provenance.
+description=[*][b]SHA-256 (v1.0.1 CI VERSION.dll):[/b] [code]F7784FEE5DDB7A2DBA70193B8FFD81417A0735954C5332C46C81D17159C8CD21[/code] (ZIP: [code]4F373BD6B8EC65E66D0987FCCAB589599780E0ACCC1DE7ADCF2DA487B1D7AA4B[/code], SLSA Build Provenance)
 description=[*][b]VirusTotal (архив v1.0.0):[/b] [url=https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e]1/65 (64/65 чисто)[/url] — единственная эвристика ([code]Tamiza: Heur.Win32.DllSideload.ProxyHijack[/code]) — ложное срабатывание на сам факт неподписанной прокси-[code]VERSION.dll[/code] (тот же механизм, что у BepInEx/UE4SS/ReShade; весь 17-строчный прокси открыт в [code]src/version_proxy.cpp[/code]).
 description=[*][b]Исходный код, полная таблица 125 цен и лог изменений (уберите точку в начале):[/b] [code].github.com/druidqwerty/DirtTownModEconomy[/code]
 description=[/list]

@@ -89,7 +89,10 @@ python tools\verify_prices.py
 ## Security, VirusTotal & Checksums (`v1.0.1`)
 
 - **Transparent GitHub Actions CI & Build Provenance:** Every commit and release tag is built publicly on GitHub's `windows-latest` runners via [`.github/workflows/release.yml`](.github/workflows/release.yml), verified by 8 automated unit/PE test suites (`KERNEL32.dll`-only + 17 exports), and signed with cryptographic SLSA Build Provenance (`actions/attest-build-provenance`).
-- **Exact release checksums:** See `SHA256SUMS.txt` attached to each [GitHub Release](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) (CI-built `mod_shop_prices.toml` `v1.0.1` `SHA-256 = 83C4621A86CE99F6FF45841A3A25F2C2E168AC1225D39C7E945BD3BDC3BCD0AC`).
+- **Exact CI-attested `v1.0.1` checksums (`SHA256SUMS.txt`):**
+  - `VERSION.dll`: `SHA-256 = F7784FEE5DDB7A2DBA70193B8FFD81417A0735954C5332C46C81D17159C8CD21`
+  - `mod_shop_prices.toml`: `SHA-256 = F3B33B479FD9DE9C673AC0E031FE2C17E85A0468A4B1129C999D21E3F1044924`
+  - `DirtTownModEconomy-v1.0.1-win64.zip` (`181,435` B): `SHA-256 = 4F373BD6B8EC65E66D0987FCCAB589599780E0ACCC1DE7ADCF2DA487B1D7AA4B`
 - **VirusTotal reference scan (`v1.0.0` release ZIP):** [1/65 — 64/65 Undetected](https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e)
   - **Why 1/65 (`Tamiza: Heur.Win32.DllSideload.ProxyHijack`)?** That single generic heuristic triggers on unsigned Windows proxy DLLs named `VERSION.dll` that forward exports to `C:\Windows\System32\version.dll` — the exact same loading mechanism used by BepInEx, UE4SS, ReShade, and other game mod loaders. You can inspect the entire 17-line proxy forwarder in [`src/version_proxy.cpp`](src/version_proxy.cpp) or build from source yourself.
 
