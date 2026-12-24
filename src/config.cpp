@@ -29,6 +29,9 @@ namespace {
 constexpr uint64_t kMaxConfigBytes = 2ull * 1024ull * 1024ull;
 constexpr uint64_t kMaxModFileBytes = 2ull * 1024ull * 1024ull;
 constexpr uint64_t kMaxSettingsBytes = 512ull * 1024ull;
+constexpr double kMinMultiplier = 0.01;
+constexpr double kMaxMultiplier = 1000.0;
+constexpr double kMaxShopPrice = 100000000.0;
 
 std::string Trim(std::string_view sv) {
     size_t start = 0;
@@ -471,11 +474,393 @@ bool IsSafeRelativeFilePath(const std::string& rel) {
     return true;
 }
 
+enum class TomlMultilineMode {
+    None,
+    Basic,
+    Literal,
+};
+
+struct TomlScanState {
+    TomlMultilineMode multiline = TomlMultilineMode::None;
+    int bracketDepth = 0;
+    int braceDepth = 0;
+};
+
+std::string ScanTomlLine(std::string_view rawLine, TomlScanState& state) {
+    bool inBasic = false;
+    bool inLiteral = false;
+    size_t codeEnd = rawLine.size();
+
+    size_t i = 0;
+    const size_t n = rawLine.size();
+    while (i < n) {
+        const char c = rawLine[i];
+
+        if (state.multiline == TomlMultilineMode::Basic) {
+            if (c == '\\') {
+                i += (i + 1 < n) ? 2 : 1;
+                continue;
+            }
+            if (c == '"' && i + 2 < n && rawLine[i + 1] == '"' && rawLine[i + 2] == '"') {
+                size_t run = 3;
+                while (run < 5 && i + run < n && rawLine[i + run] == '"') {
+                    ++run;
+                }
+                state.multiline = TomlMultilineMode::None;
+                i += run;
+                continue;
+            }
+            ++i;
+            continue;
+        }
+
+        if (state.multiline == TomlMultilineMode::Literal) {
+            if (c == '\'' && i + 2 < n && rawLine[i + 1] == '\'' && rawLine[i + 2] == '\'') {
+                size_t run = 3;
+                while (run < 5 && i + run < n && rawLine[i + run] == '\'') {
+                    ++run;
+                }
+                state.multiline = TomlMultilineMode::None;
+                i += run;
+                continue;
+            }
+            ++i;
+            continue;
+        }
+
+        if (inBasic) {
+            if (c == '\\') {
+                i += (i + 1 < n) ? 2 : 1;
+                continue;
+            }
+            if (c == '"') {
+                inBasic = false;
+            }
+            ++i;
+            continue;
+        }
+
+        if (inLiteral) {
+            if (c == '\'') {
+                inLiteral = false;
+            }
+            ++i;
+            continue;
+        }
+
+        if (c == '#') {
+            codeEnd = i;
+            break;
+        }
+        if (c == '"' && i + 2 < n && rawLine[i + 1] == '"' && rawLine[i + 2] == '"') {
+            state.multiline = TomlMultilineMode::Basic;
+            i += 3;
+            continue;
+        }
+        if (c == '\'' && i + 2 < n && rawLine[i + 1] == '\'' && rawLine[i + 2] == '\'') {
+            state.multiline = TomlMultilineMode::Literal;
+            i += 3;
+            continue;
+        }
+        if (c == '"') {
+            inBasic = true;
+            ++i;
+            continue;
+        }
+        if (c == '\'') {
+            inLiteral = true;
+            ++i;
+            continue;
+        }
+        if (c == '[') {
+            ++state.bracketDepth;
+        } else if (c == ']') {
+            if (state.bracketDepth > 0) {
+                --state.bracketDepth;
+            }
+        } else if (c == '{') {
+            ++state.braceDepth;
+        } else if (c == '}') {
+            if (state.braceDepth > 0) {
+                --state.braceDepth;
+            }
+        }
+        ++i;
+    }
+
+    return Trim(rawLine.substr(0, codeEnd));
+}
+
+void ExtractPowerFromInlineTable(std::string_view sv, bool stripOuterBraces, double& maxPowerW) {
+    std::string trimmed = Trim(sv);
+    std::string_view view(trimmed);
+    if (stripOuterBraces && !view.empty() && view.front() == '{') {
+        view.remove_prefix(1);
+        if (!view.empty() && view.back() == '}') {
+            view.remove_suffix(1);
+        }
+    }
+
+    bool inBasic = false;
+    bool inLiteral = false;
+    int braceDepth = 0;
+    int bracketDepth = 0;
+    size_t segStart = 0;
+
+    auto processSegment = [&](size_t segEnd) {
+        std::string seg = Trim(view.substr(segStart, segEnd - segStart));
+        if (seg.empty()) {
+            return;
+        }
+        std::string subKey;
+        std::string subVal;
+        if (SplitKeyValue(seg, subKey, subVal) && ToLowerAscii(subKey) == "power") {
+            double num = 0.0;
+            if (ParseTomlDouble(subVal, num) && num > maxPowerW) {
+                maxPowerW = num;
+            }
+        }
+    };
+
+    const size_t n = view.size();
+    for (size_t i = 0; i < n; ++i) {
+        const char c = view[i];
+        if (inBasic) {
+            if (c == '\\' && i + 1 < n) {
+                ++i;
+                continue;
+            }
+            if (c == '"') {
+                inBasic = false;
+            }
+            continue;
+        }
+        if (inLiteral) {
+            if (c == '\'') {
+                inLiteral = false;
+            }
+            continue;
+        }
+        if (c == '"') {
+            inBasic = true;
+        } else if (c == '\'') {
+            inLiteral = true;
+        } else if (c == '{') {
+            ++braceDepth;
+        } else if (c == '}') {
+            if (braceDepth == 0) {
+                processSegment(i);
+                return;
+            }
+            --braceDepth;
+        } else if (c == '[') {
+            ++bracketDepth;
+        } else if (c == ']') {
+            if (bracketDepth > 0) {
+                --bracketDepth;
+            }
+        } else if (c == ',' && braceDepth == 0 && bracketDepth == 0) {
+            processSegment(i);
+            segStart = i + 1;
+        }
+    }
+    processSegment(n);
+}
+
+struct ProfileEntry {
+    std::wstring dir;
+    bool hasMachineSettings = false;
+    uint64_t lastWriteTime = 0;
+};
+
+uint64_t FileTimeToU64(const FILETIME& ft) {
+    return (static_cast<uint64_t>(ft.dwHighDateTime) << 32) | static_cast<uint64_t>(ft.dwLowDateTime);
+}
+
+bool TryGetFileLastWriteTime(const std::wstring& path, uint64_t& outTime) {
+    WIN32_FILE_ATTRIBUTE_DATA fad{};
+    if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &fad)) {
+        return false;
+    }
+    if ((fad.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0) {
+        return false;
+    }
+    outTime = FileTimeToU64(fad.ftLastWriteTime);
+    return true;
+}
+
+std::vector<ProfileEntry> ListSortedProfiles(const std::wstring& dtRoot) {
+    const std::vector<std::wstring> rawDirs = ListSubdirectories(dtRoot);
+    std::vector<ProfileEntry> entries;
+    entries.reserve(rawDirs.size());
+    for (const std::wstring& dir : rawDirs) {
+        ProfileEntry entry;
+        entry.dir = dir;
+        const std::wstring machinePath = JoinPath(dir, L"settings.machine.toml");
+        uint64_t mtime = 0;
+        if (TryGetFileLastWriteTime(machinePath, mtime)) {
+            entry.hasMachineSettings = true;
+            entry.lastWriteTime = mtime;
+        }
+        entries.push_back(std::move(entry));
+    }
+
+    std::sort(entries.begin(), entries.end(), [](const ProfileEntry& a, const ProfileEntry& b) {
+        if (a.hasMachineSettings != b.hasMachineSettings) {
+            return a.hasMachineSettings;
+        }
+        if (a.lastWriteTime != b.lastWriteTime) {
+            return a.lastWriteTime > b.lastWriteTime;
+        }
+        return a.dir < b.dir;
+    });
+    return entries;
+}
+
+struct ParsedVersion {
+    bool present = false;
+    std::vector<std::string> numericCore;
+    struct Token {
+        bool isNum = false;
+        std::string text;
+    };
+    std::vector<Token> suffix;
+};
+
+std::string CanonicalDigits(std::string_view digits) {
+    size_t pos = 0;
+    while (pos + 1 < digits.size() && digits[pos] == '0') {
+        ++pos;
+    }
+    return std::string(digits.substr(pos));
+}
+
+int CompareCanonicalDigits(const std::string& a, const std::string& b) {
+    if (a.size() != b.size()) {
+        return a.size() < b.size() ? -1 : 1;
+    }
+    const int cmp = a.compare(b);
+    return (cmp < 0) ? -1 : (cmp > 0 ? 1 : 0);
+}
+
+ParsedVersion ParseVersion(std::string_view raw) {
+    ParsedVersion pv;
+    std::string trimmed = Trim(raw);
+    if (trimmed.empty()) {
+        return pv;
+    }
+    pv.present = true;
+    std::string_view sv(trimmed);
+    if (sv.size() >= 2 && (sv[0] == 'v' || sv[0] == 'V') &&
+        std::isdigit(static_cast<unsigned char>(sv[1]))) {
+        sv.remove_prefix(1);
+    }
+
+    size_t i = 0;
+    while (i < sv.size() && std::isdigit(static_cast<unsigned char>(sv[i]))) {
+        size_t start = i;
+        while (i < sv.size() && std::isdigit(static_cast<unsigned char>(sv[i]))) {
+            ++i;
+        }
+        pv.numericCore.push_back(CanonicalDigits(sv.substr(start, i - start)));
+        if (i < sv.size() && sv[i] == '.' &&
+            i + 1 < sv.size() && std::isdigit(static_cast<unsigned char>(sv[i + 1]))) {
+            ++i;
+            continue;
+        }
+        break;
+    }
+    while (pv.numericCore.size() > 1 && pv.numericCore.back() == "0") {
+        pv.numericCore.pop_back();
+    }
+
+    while (i < sv.size()) {
+        unsigned char c = static_cast<unsigned char>(sv[i]);
+        if (c == '.' || c == '-' || c == '_' || c == '+' || std::isspace(c)) {
+            ++i;
+            continue;
+        }
+        if (std::isdigit(c)) {
+            size_t start = i;
+            while (i < sv.size() && std::isdigit(static_cast<unsigned char>(sv[i]))) {
+                ++i;
+            }
+            pv.suffix.push_back({true, CanonicalDigits(sv.substr(start, i - start))});
+        } else {
+            size_t start = i;
+            while (i < sv.size()) {
+                unsigned char ch = static_cast<unsigned char>(sv[i]);
+                if (std::isdigit(ch) || ch == '.' || ch == '-' || ch == '_' || ch == '+' || std::isspace(ch)) {
+                    break;
+                }
+                ++i;
+            }
+            pv.suffix.push_back({false, ToLowerAscii(sv.substr(start, i - start))});
+        }
+    }
+
+    return pv;
+}
+
+int CompareVersions(const std::string& aStr, const std::string& bStr) {
+    if (aStr == bStr) {
+        return 0;
+    }
+    const ParsedVersion a = ParseVersion(aStr);
+    const ParsedVersion b = ParseVersion(bStr);
+    if (a.present != b.present) {
+        return a.present ? 1 : -1;
+    }
+    if (!a.present) {
+        return 0;
+    }
+    const bool aHasNum = !a.numericCore.empty();
+    const bool bHasNum = !b.numericCore.empty();
+    if (aHasNum != bHasNum) {
+        return aHasNum ? 1 : -1;
+    }
+    if (aHasNum) {
+        const size_t minLen = (std::min)(a.numericCore.size(), b.numericCore.size());
+        for (size_t i = 0; i < minLen; ++i) {
+            const int cmp = CompareCanonicalDigits(a.numericCore[i], b.numericCore[i]);
+            if (cmp != 0) {
+                return cmp;
+            }
+        }
+        if (a.numericCore.size() != b.numericCore.size()) {
+            return a.numericCore.size() < b.numericCore.size() ? -1 : 1;
+        }
+        const bool aIsRel = a.suffix.empty();
+        const bool bIsRel = b.suffix.empty();
+        if (aIsRel != bIsRel) {
+            return aIsRel ? 1 : -1;
+        }
+    }
+    const size_t minSuf = (std::min)(a.suffix.size(), b.suffix.size());
+    for (size_t i = 0; i < minSuf; ++i) {
+        const auto& ta = a.suffix[i];
+        const auto& tb = b.suffix[i];
+        if (ta.isNum != tb.isNum) {
+            return ta.isNum ? 1 : -1;
+        }
+        const int cmp = ta.isNum ? CompareCanonicalDigits(ta.text, tb.text)
+                                 : (ta.text < tb.text ? -1 : (ta.text > tb.text ? 1 : 0));
+        if (cmp != 0) {
+            return cmp;
+        }
+    }
+    if (a.suffix.size() != b.suffix.size()) {
+        return a.suffix.size() < b.suffix.size() ? -1 : 1;
+    }
+    return 0;
+}
+
 std::string ExtractLanguageFromMachineSettings(const std::string& content) {
     std::string_view view(content);
     StripUtf8Bom(view);
 
     bool inTopLevel = true;
+    TomlScanState scanState;
     size_t pos = 0;
     while (pos <= view.size()) {
         size_t nl = view.find('\n', pos);
@@ -483,8 +868,11 @@ std::string ExtractLanguageFromMachineSettings(const std::string& content) {
             ? view.substr(pos)
             : view.substr(pos, nl - pos);
 
-        std::string line = Trim(StripInlineComment(rawLine));
-        if (!line.empty()) {
+        const bool startedInsideValue = (scanState.multiline != TomlMultilineMode::None) ||
+                                        (scanState.bracketDepth > 0) ||
+                                        (scanState.braceDepth > 0);
+        std::string line = ScanTomlLine(rawLine, scanState);
+        if (!startedInsideValue && !line.empty()) {
             if (line.front() == '[') {
                 inTopLevel = false;
             } else if (inTopLevel) {
@@ -508,9 +896,14 @@ std::string ExtractLanguageFromMachineSettings(const std::string& content) {
 }
 
 std::string FormatTomlPrice(double price) {
+    if (!std::isfinite(price) || price <= 0.0) {
+        price = 0.0;
+    } else if (price > kMaxShopPrice) {
+        price = kMaxShopPrice;
+    }
     char buf[64]{};
     double rounded = std::round(price);
-    if (std::isfinite(price) && std::fabs(price - rounded) < 1e-6) {
+    if (std::fabs(price - rounded) < 1e-6) {
         _snprintf_s(buf, sizeof(buf), _TRUNCATE, "%.1f", rounded);
     } else {
         _snprintf_s(buf, sizeof(buf), _TRUNCATE, "%.2f", price);
@@ -543,26 +936,95 @@ std::string EscapeTomlString(const std::string& s) {
     std::string out;
     out.reserve(s.size() + 8);
     static constexpr char kHex[] = "0123456789ABCDEF";
-    for (char ch : s) {
-        unsigned char c = static_cast<unsigned char>(ch);
-        switch (c) {
-            case '\\': out.append("\\\\"); break;
-            case '"':  out.append("\\\""); break;
-            case '\b': out.append("\\b");  break;
-            case '\f': out.append("\\f");  break;
-            case '\n': out.append("\\n");  break;
-            case '\r': out.append("\\r");  break;
-            case '\t': out.append("\\t");  break;
-            default:
-                if (c < 0x20u || c == 0x7Fu) {
-                    out.append("\\u00");
-                    out.push_back(kHex[(c >> 4) & 0xFu]);
-                    out.push_back(kHex[c & 0xFu]);
-                } else {
-                    out.push_back(ch);
-                }
-                break;
+    static constexpr char kReplacementUtf8[] = "\xEF\xBF\xBD";
+
+    const size_t n = s.size();
+    size_t i = 0;
+    while (i < n) {
+        const unsigned char b0 = static_cast<unsigned char>(s[i]);
+        if (b0 < 0x80u) {
+            switch (b0) {
+                case '\\': out.append("\\\\"); break;
+                case '"':  out.append("\\\""); break;
+                case '\b': out.append("\\b");  break;
+                case '\f': out.append("\\f");  break;
+                case '\n': out.append("\\n");  break;
+                case '\r': out.append("\\r");  break;
+                case '\t': out.append("\\t");  break;
+                default:
+                    if (b0 < 0x20u || b0 == 0x7Fu) {
+                        out.append("\\u00");
+                        out.push_back(kHex[(b0 >> 4) & 0xFu]);
+                        out.push_back(kHex[b0 & 0xFu]);
+                    } else {
+                        out.push_back(static_cast<char>(b0));
+                    }
+                    break;
+            }
+            ++i;
+            continue;
         }
+
+        if (b0 >= 0xC2u && b0 <= 0xDFu) {
+            if (i + 1 < n) {
+                const unsigned char b1 = static_cast<unsigned char>(s[i + 1]);
+                if ((b1 & 0xC0u) == 0x80u) {
+                    out.append(s.data() + i, 2);
+                    i += 2;
+                    continue;
+                }
+            }
+            out.append(kReplacementUtf8, 3);
+            ++i;
+            continue;
+        }
+
+        if (b0 >= 0xE0u && b0 <= 0xEFu) {
+            if (i + 2 < n) {
+                const unsigned char b1 = static_cast<unsigned char>(s[i + 1]);
+                const unsigned char b2 = static_cast<unsigned char>(s[i + 2]);
+                if ((b1 & 0xC0u) == 0x80u && (b2 & 0xC0u) == 0x80u) {
+                    const uint32_t cp =
+                        (static_cast<uint32_t>(b0 & 0x0Fu) << 12) |
+                        (static_cast<uint32_t>(b1 & 0x3Fu) << 6) |
+                        static_cast<uint32_t>(b2 & 0x3Fu);
+                    if (cp >= 0x0800u && (cp < 0xD800u || cp > 0xDFFFu)) {
+                        out.append(s.data() + i, 3);
+                        i += 3;
+                        continue;
+                    }
+                }
+            }
+            out.append(kReplacementUtf8, 3);
+            ++i;
+            continue;
+        }
+
+        if (b0 >= 0xF0u && b0 <= 0xF4u) {
+            if (i + 3 < n) {
+                const unsigned char b1 = static_cast<unsigned char>(s[i + 1]);
+                const unsigned char b2 = static_cast<unsigned char>(s[i + 2]);
+                const unsigned char b3 = static_cast<unsigned char>(s[i + 3]);
+                if ((b1 & 0xC0u) == 0x80u && (b2 & 0xC0u) == 0x80u && (b3 & 0xC0u) == 0x80u) {
+                    const uint32_t cp =
+                        (static_cast<uint32_t>(b0 & 0x07u) << 18) |
+                        (static_cast<uint32_t>(b1 & 0x3Fu) << 12) |
+                        (static_cast<uint32_t>(b2 & 0x3Fu) << 6) |
+                        static_cast<uint32_t>(b3 & 0x3Fu);
+                    if (cp >= 0x10000u && cp <= 0x10FFFFu) {
+                        out.append(s.data() + i, 4);
+                        i += 4;
+                        continue;
+                    }
+                }
+            }
+            out.append(kReplacementUtf8, 3);
+            ++i;
+            continue;
+        }
+
+        out.append(kReplacementUtf8, 3);
+        ++i;
     }
     return out;
 }
@@ -571,6 +1033,8 @@ bool ParseConfigToml(const std::string& content, Config& cfg, std::string* errOu
     if (errOut) {
         errOut->clear();
     }
+
+    Config tmp = cfg;
 
     std::string_view view(content);
     StripUtf8Bom(view);
@@ -622,7 +1086,7 @@ bool ParseConfigToml(const std::string& content, Config& cfg, std::string* errOu
                     section = SectionKind::Item;
                     currentItemId = std::move(headerName);
                     currentItemSawFreeTrue = false;
-                    (void)cfg.items[currentItemId];
+                    (void)tmp.items[currentItemId];
                 }
             } else {
                 std::string key;
@@ -639,7 +1103,7 @@ bool ParseConfigToml(const std::string& content, Config& cfg, std::string* errOu
                             SetError(errOut, lineNum, "expected boolean for settings.enabled");
                             return false;
                         }
-                        cfg.settings.enabled = b;
+                        tmp.settings.enabled = b;
                     } else if (key == "language") {
                         std::string s;
                         if (!ParseTomlString(val, s)) {
@@ -648,9 +1112,9 @@ bool ParseConfigToml(const std::string& content, Config& cfg, std::string* errOu
                         }
                         std::string lower = ToLowerAscii(Trim(s));
                         if (lower == "auto" || lower == "en" || lower == "ru") {
-                            cfg.settings.language = std::move(lower);
+                            tmp.settings.language = std::move(lower);
                         } else {
-                            cfg.settings.language = "auto";
+                            tmp.settings.language = "auto";
                         }
                     } else if (key == "price_multiplier") {
                         double d = 0.0;
@@ -659,9 +1123,9 @@ bool ParseConfigToml(const std::string& content, Config& cfg, std::string* errOu
                             return false;
                         }
                         if (!std::isfinite(d) || d <= 0.0) {
-                            cfg.settings.price_multiplier = 1.0;
+                            tmp.settings.price_multiplier = 1.0;
                         } else {
-                            cfg.settings.price_multiplier = d;
+                            tmp.settings.price_multiplier = std::clamp(d, kMinMultiplier, kMaxMultiplier);
                         }
                     } else if (key == "auto_price_unlisted") {
                         bool b = false;
@@ -669,51 +1133,49 @@ bool ParseConfigToml(const std::string& content, Config& cfg, std::string* errOu
                             SetError(errOut, lineNum, "expected boolean for settings.auto_price_unlisted");
                             return false;
                         }
-                        cfg.settings.auto_price_unlisted = b;
+                        tmp.settings.auto_price_unlisted = b;
                     } else if (key == "default_vehicle_price") {
                         double d = 0.0;
                         if (!ParseTomlDouble(val, d)) {
                             SetError(errOut, lineNum, "expected number for settings.default_vehicle_price");
                             return false;
                         }
-                        if (std::isfinite(d) && d >= 0.0) {
-                            cfg.settings.default_vehicle_price = d;
-                        }
+                        tmp.settings.default_vehicle_price = std::clamp(d, 0.0, kMaxShopPrice);
                     } else if (key == "default_trailer_price") {
                         double d = 0.0;
                         if (!ParseTomlDouble(val, d)) {
                             SetError(errOut, lineNum, "expected number for settings.default_trailer_price");
                             return false;
                         }
-                        if (std::isfinite(d) && d >= 0.0) {
-                            cfg.settings.default_trailer_price = d;
-                        }
+                        tmp.settings.default_trailer_price = std::clamp(d, 0.0, kMaxShopPrice);
                     } else if (key == "default_attachment_price") {
                         double d = 0.0;
                         if (!ParseTomlDouble(val, d)) {
                             SetError(errOut, lineNum, "expected number for settings.default_attachment_price");
                             return false;
                         }
-                        if (std::isfinite(d) && d >= 0.0) {
-                            cfg.settings.default_attachment_price = d;
-                        }
+                        tmp.settings.default_attachment_price = std::clamp(d, 0.0, kMaxShopPrice);
                     } else if (key == "debug_log") {
                         bool b = false;
                         if (!ParseTomlBool(val, b)) {
                             SetError(errOut, lineNum, "expected boolean for settings.debug_log");
                             return false;
                         }
-                        cfg.settings.debug_log = b;
+                        tmp.settings.debug_log = b;
                     }
                 } else if (section == SectionKind::Item) {
-                    ItemPriceRule& rule = cfg.items[currentItemId];
+                    ItemPriceRule& rule = tmp.items[currentItemId];
                     if (key == "price") {
                         double d = 0.0;
-                        if (!ParseTomlDouble(val, d)) {
+                        if (!ParseTomlDouble(val, d) || !std::isfinite(d)) {
                             SetError(errOut, lineNum, "expected number for price");
                             return false;
                         }
+                        if (d > kMaxShopPrice) {
+                            d = kMaxShopPrice;
+                        }
                         rule.price = d;
+                        rule.has_price = true;
                         if (!currentItemSawFreeTrue) {
                             rule.free = false;
                         }
@@ -755,9 +1217,22 @@ bool ParseConfigToml(const std::string& content, Config& cfg, std::string* errOu
         pos = nl + 1;
     }
 
-    if (!std::isfinite(cfg.settings.price_multiplier) || cfg.settings.price_multiplier <= 0.0) {
-        cfg.settings.price_multiplier = 1.0;
+    if (!std::isfinite(tmp.settings.price_multiplier) || tmp.settings.price_multiplier <= 0.0) {
+        tmp.settings.price_multiplier = 1.0;
+    } else {
+        tmp.settings.price_multiplier = std::clamp(tmp.settings.price_multiplier, kMinMultiplier, kMaxMultiplier);
     }
+    tmp.settings.default_vehicle_price = std::isfinite(tmp.settings.default_vehicle_price)
+        ? std::clamp(tmp.settings.default_vehicle_price, 0.0, kMaxShopPrice)
+        : 180000.0;
+    tmp.settings.default_trailer_price = std::isfinite(tmp.settings.default_trailer_price)
+        ? std::clamp(tmp.settings.default_trailer_price, 0.0, kMaxShopPrice)
+        : 35000.0;
+    tmp.settings.default_attachment_price = std::isfinite(tmp.settings.default_attachment_price)
+        ? std::clamp(tmp.settings.default_attachment_price, 0.0, kMaxShopPrice)
+        : 12000.0;
+
+    cfg = std::move(tmp);
     return true;
 }
 
@@ -808,19 +1283,18 @@ bool ShouldUseRussian(const Settings& settings) {
     std::wstring appData;
     if (GetEnvVarW(L"APPDATA", appData)) {
         const std::wstring dtRoot = JoinPath(appData, L"Dirt Town");
-        const std::vector<std::wstring> profileDirs = ListSubdirectories(dtRoot);
-        for (const std::wstring& profileDir : profileDirs) {
-            const std::wstring machineToml = JoinPath(profileDir, L"settings.machine.toml");
+        const std::vector<ProfileEntry> profiles = ListSortedProfiles(dtRoot);
+        if (!profiles.empty() && profiles.front().hasMachineSettings) {
+            const std::wstring machineToml = JoinPath(profiles.front().dir, L"settings.machine.toml");
             std::string content;
-            if (!ReadFileUtf8(machineToml, kMaxSettingsBytes, content)) {
-                continue;
-            }
-            const std::string machineLang = ExtractLanguageFromMachineSettings(content);
-            if (machineLang == "ru") {
-                return true;
-            }
-            if (machineLang == "en") {
-                return false;
+            if (ReadFileUtf8(machineToml, kMaxSettingsBytes, content)) {
+                const std::string machineLang = ExtractLanguageFromMachineSettings(content);
+                if (machineLang == "ru") {
+                    return true;
+                }
+                if (machineLang == "en") {
+                    return false;
+                }
             }
         }
     }
@@ -832,28 +1306,37 @@ double RoundBalancedPrice(double raw) {
     if (!std::isfinite(raw) || raw < 250.0) {
         return 250.0;
     }
+    if (raw >= kMaxShopPrice) {
+        return kMaxShopPrice;
+    }
+    double rounded = 0.0;
     if (raw < 1000.0) {
-        double rounded = std::round(raw / 50.0) * 50.0;
-        return rounded < 250.0 ? 250.0 : rounded;
+        rounded = std::round(raw / 50.0) * 50.0;
+        if (rounded < 250.0) {
+            rounded = 250.0;
+        }
+    } else if (raw < 25000.0) {
+        rounded = std::round(raw / 500.0) * 500.0;
+    } else if (raw < 100000.0) {
+        rounded = std::round(raw / 1000.0) * 1000.0;
+    } else {
+        rounded = std::round(raw / 5000.0) * 5000.0;
     }
-    if (raw < 25000.0) {
-        return std::round(raw / 500.0) * 500.0;
-    }
-    if (raw < 100000.0) {
-        return std::round(raw / 1000.0) * 1000.0;
-    }
-    return std::round(raw / 5000.0) * 5000.0;
+    return (std::min)(rounded, kMaxShopPrice);
 }
 
 double EstimatePriceFromItemToml(const std::string& itemTomlText, uint8_t cat, const Settings& settings) {
     if (itemTomlText.empty()) {
+        double defPrice = settings.default_vehicle_price;
         if (cat == 1) {
-            return RoundBalancedPrice(settings.default_attachment_price);
+            defPrice = settings.default_attachment_price;
+        } else if (cat == 2) {
+            defPrice = settings.default_trailer_price;
         }
-        if (cat == 2) {
-            return RoundBalancedPrice(settings.default_trailer_price);
+        if (!std::isfinite(defPrice) || defPrice <= 0.0) {
+            return 0.0;
         }
-        return RoundBalancedPrice(settings.default_vehicle_price);
+        return RoundBalancedPrice(defPrice);
     }
 
     std::string_view view(itemTomlText);
@@ -871,6 +1354,10 @@ double EstimatePriceFromItemToml(const std::string& itemTomlText, uint8_t cat, c
     size_t ramCount = 0;
 
     std::string currentSection;
+    TomlScanState scanState;
+    bool inInlineEngine = false;
+    int inlineEngineDepth = 0;
+
     size_t pos = 0;
     while (pos <= view.size()) {
         size_t nl = view.find('\n', pos);
@@ -878,8 +1365,27 @@ double EstimatePriceFromItemToml(const std::string& itemTomlText, uint8_t cat, c
             ? view.substr(pos)
             : view.substr(pos, nl - pos);
 
-        std::string line = Trim(StripInlineComment(rawLine));
-        if (!line.empty()) {
+        const TomlMultilineMode prevMultiline = scanState.multiline;
+        const int prevBracketDepth = scanState.bracketDepth;
+        const int prevBraceDepth = scanState.braceDepth;
+        const bool startedInsideValue = (prevMultiline != TomlMultilineMode::None) ||
+                                        (prevBracketDepth > 0) ||
+                                        (prevBraceDepth > 0);
+
+        std::string line = ScanTomlLine(rawLine, scanState);
+        if (startedInsideValue) {
+            if (inInlineEngine &&
+                prevMultiline == TomlMultilineMode::None &&
+                prevBracketDepth == 0 &&
+                prevBraceDepth == inlineEngineDepth &&
+                !line.empty()) {
+                ExtractPowerFromInlineTable(line, false, maxPowerW);
+            }
+            if (inInlineEngine && scanState.braceDepth < inlineEngineDepth) {
+                inInlineEngine = false;
+                inlineEngineDepth = 0;
+            }
+        } else if (!line.empty()) {
             if (line.front() == '[') {
                 std::string secName;
                 if (line.size() >= 4 && line[1] == '[' && line[line.size() - 2] == ']' && line.back() == ']') {
@@ -914,6 +1420,12 @@ double EstimatePriceFromItemToml(const std::string& itemTomlText, uint8_t cat, c
                     } else if ((currentSection == "engine" && keyLower == "power") || keyLower == "engine.power") {
                         if (ParseTomlDouble(val, num) && num > maxPowerW) {
                             maxPowerW = num;
+                        }
+                    } else if (keyLower == "engine" && !val.empty() && val.front() == '{') {
+                        ExtractPowerFromInlineTable(val, true, maxPowerW);
+                        if (scanState.braceDepth > 0) {
+                            inInlineEngine = true;
+                            inlineEngineDepth = scanState.braceDepth;
                         }
                     } else if (keyLower == "engine_torque") {
                         if (ParseTomlDouble(val, num) && num > maxTorque) {
@@ -970,14 +1482,33 @@ std::unordered_map<std::string, std::string> ScanUnlistedModItemTomls(const std:
         return result;
     }
 
-    const std::wstring dtRoot = JoinPath(appData, L"Dirt Town");
-    const std::vector<std::wstring> profileDirs = ListSubdirectories(dtRoot);
+    struct ModItemCandidate {
+        size_t profileRank = 0;
+        bool isLocalMod = false;
+        std::string version;
+        std::wstring itemPath;
+    };
 
-    for (const std::wstring& profileDir : profileDirs) {
-        const wchar_t* subRoots[2] = {L"mods", L"workshop-mods"};
-        for (const wchar_t* subRoot : subRoots) {
-            const std::wstring modsRoot = JoinPath(profileDir, subRoot);
-            const std::vector<std::wstring> modDirs = ListSubdirectories(modsRoot);
+    std::unordered_map<std::string, std::vector<ModItemCandidate>> candidates;
+
+    const std::wstring dtRoot = JoinPath(appData, L"Dirt Town");
+    const std::vector<ProfileEntry> profiles = ListSortedProfiles(dtRoot);
+
+    for (size_t profileRank = 0; profileRank < profiles.size(); ++profileRank) {
+        const std::wstring& profileDir = profiles[profileRank].dir;
+        struct SubRootSpec {
+            const wchar_t* name;
+            bool isLocal;
+        };
+        const SubRootSpec subRoots[2] = {
+            {L"mods", true},
+            {L"workshop-mods", false},
+        };
+
+        for (const SubRootSpec& subRoot : subRoots) {
+            const std::wstring modsRoot = JoinPath(profileDir, subRoot.name);
+            std::vector<std::wstring> modDirs = ListSubdirectories(modsRoot);
+            std::sort(modDirs.begin(), modDirs.end());
 
             for (const std::wstring& modDir : modDirs) {
                 const std::wstring modTomlPath = JoinPath(modDir, L"mod.toml");
@@ -989,9 +1520,12 @@ std::unordered_map<std::string, std::string> ScanUnlistedModItemTomls(const std:
                 std::string_view view(modToml);
                 StripUtf8Bom(view);
 
+                bool inTopLevel = true;
                 bool inItem = false;
+                std::string modVersion;
                 std::string itemId;
                 std::string itemFile;
+                TomlScanState scanState;
 
                 auto flushItem = [&]() {
                     if (!inItem) {
@@ -999,17 +1533,17 @@ std::unordered_map<std::string, std::string> ScanUnlistedModItemTomls(const std:
                     }
                     if (!itemId.empty() && !itemFile.empty() &&
                         wanted.find(itemId) != wanted.end() &&
-                        result.find(itemId) == result.end() &&
                         IsSafeRelativeFilePath(itemFile)) {
                         std::string normalized = itemFile;
                         std::replace(normalized.begin(), normalized.end(), '/', '\\');
                         std::wstring wideRel;
                         if (Utf8ToWide(normalized, wideRel)) {
-                            const std::wstring itemPath = JoinPath(modDir, wideRel);
-                            std::string itemText;
-                            if (ReadFileUtf8(itemPath, kMaxModFileBytes, itemText)) {
-                                result.emplace(itemId, std::move(itemText));
-                            }
+                            ModItemCandidate cand;
+                            cand.profileRank = profileRank;
+                            cand.isLocalMod = subRoot.isLocal;
+                            cand.version = modVersion;
+                            cand.itemPath = JoinPath(modDir, wideRel);
+                            candidates[itemId].push_back(std::move(cand));
                         }
                     }
                     itemId.clear();
@@ -1023,15 +1557,37 @@ std::unordered_map<std::string, std::string> ScanUnlistedModItemTomls(const std:
                         ? view.substr(pos)
                         : view.substr(pos, nl - pos);
 
-                    std::string line = Trim(StripInlineComment(rawLine));
-                    if (!line.empty()) {
+                    const bool startedInsideValue = (scanState.multiline != TomlMultilineMode::None) ||
+                                                    (scanState.bracketDepth > 0) ||
+                                                    (scanState.braceDepth > 0);
+                    std::string line = ScanTomlLine(rawLine, scanState);
+                    if (!startedInsideValue && !line.empty()) {
                         if (line.front() == '[') {
                             flushItem();
+                            inTopLevel = false;
                             if (line.size() >= 4 && line[1] == '[' && line[line.size() - 2] == ']' && line.back() == ']') {
                                 std::string sec = ToLowerAscii(Trim(std::string_view(line).substr(2, line.size() - 4)));
                                 inItem = (sec == "item");
                             } else {
                                 inItem = false;
+                            }
+                        } else if (inTopLevel) {
+                            std::string key;
+                            std::string val;
+                            if (SplitKeyValue(line, key, val) && ToLowerAscii(key) == "version") {
+                                std::string parsedStr;
+                                if (ParseTomlString(val, parsedStr)) {
+                                    modVersion = Trim(parsedStr);
+                                } else {
+                                    std::string cleaned;
+                                    cleaned.reserve(val.size());
+                                    for (char ch : val) {
+                                        if (ch != '_') {
+                                            cleaned.push_back(ch);
+                                        }
+                                    }
+                                    modVersion = Trim(cleaned);
+                                }
                             }
                         } else if (inItem) {
                             std::string key;
@@ -1059,10 +1615,31 @@ std::unordered_map<std::string, std::string> ScanUnlistedModItemTomls(const std:
                     pos = nl + 1;
                 }
                 flushItem();
+            }
+        }
+    }
 
-                if (result.size() == wanted.size()) {
-                    return result;
-                }
+    for (auto& kv : candidates) {
+        auto& list = kv.second;
+        std::sort(list.begin(), list.end(), [](const ModItemCandidate& a, const ModItemCandidate& b) {
+            if (a.profileRank != b.profileRank) {
+                return a.profileRank < b.profileRank;
+            }
+            if (a.isLocalMod != b.isLocalMod) {
+                return a.isLocalMod;
+            }
+            const int verCmp = CompareVersions(a.version, b.version);
+            if (verCmp != 0) {
+                return verCmp > 0;
+            }
+            return a.itemPath < b.itemPath;
+        });
+
+        for (const ModItemCandidate& cand : list) {
+            std::string itemText;
+            if (ReadFileUtf8(cand.itemPath, kMaxModFileBytes, itemText)) {
+                result.emplace(kv.first, std::move(itemText));
+                break;
             }
         }
     }
@@ -1078,7 +1655,7 @@ BuiltShopAppend BuildModShopToml(
 ) {
     BuiltShopAppend out;
     const double mult = (std::isfinite(cfg.settings.price_multiplier) && cfg.settings.price_multiplier > 0.0)
-        ? cfg.settings.price_multiplier
+        ? std::clamp(cfg.settings.price_multiplier, kMinMultiplier, kMaxMultiplier)
         : 1.0;
 
     for (const StationItemInfo& item : modItems) {
@@ -1090,20 +1667,42 @@ BuiltShopAppend BuildModShopToml(
         std::string tagline;
 
         auto it = cfg.items.find(item.id);
-        if (it != cfg.items.end()) {
-            const ItemPriceRule& rule = it->second;
-            if (rule.free || rule.price <= 0.0) {
+        const ItemPriceRule* rulePtr = (it != cfg.items.end()) ? &it->second : nullptr;
+
+        if (rulePtr && rulePtr->free) {
+            ++out.skipped_free_count;
+            continue;
+        }
+
+        if (rulePtr && rulePtr->has_price) {
+            if (!std::isfinite(rulePtr->price) || rulePtr->price <= 0.0) {
                 ++out.skipped_free_count;
                 continue;
             }
-            finalPrice = (mult != 1.0) ? RoundBalancedPrice(rule.price * mult) : rule.price;
-            if (!std::isfinite(finalPrice) || finalPrice < 1.0) {
-                finalPrice = 1.0;
+            const double raw = rulePtr->price * mult;
+            if (mult != 1.0) {
+                if (!std::isfinite(raw)) {
+                    finalPrice = kMaxShopPrice;
+                } else if (raw < 250.0) {
+                    finalPrice = std::round(raw / 50.0) * 50.0;
+                    if (finalPrice < 1.0) {
+                        finalPrice = 1.0;
+                    }
+                } else {
+                    finalPrice = RoundBalancedPrice(raw);
+                }
+            } else {
+                finalPrice = rulePtr->price;
             }
-            if (useRussian && !rule.tagline_ru.empty()) {
-                tagline = rule.tagline_ru;
-            } else if (!rule.tagline_en.empty()) {
-                tagline = rule.tagline_en;
+            if (!std::isfinite(finalPrice)) {
+                finalPrice = kMaxShopPrice;
+            }
+            finalPrice = std::clamp(finalPrice, 1.0, kMaxShopPrice);
+
+            if (useRussian && !rulePtr->tagline_ru.empty()) {
+                tagline = rulePtr->tagline_ru;
+            } else if (!rulePtr->tagline_en.empty()) {
+                tagline = rulePtr->tagline_en;
             } else {
                 tagline = item.display_name;
             }
@@ -1120,11 +1719,21 @@ BuiltShopAppend BuildModShopToml(
                 }
             }
             const double basePrice = EstimatePriceFromItemToml(itemToml, item.cat, cfg.settings);
-            finalPrice = RoundBalancedPrice(basePrice * mult);
-            if (!std::isfinite(finalPrice) || finalPrice < 1.0) {
-                finalPrice = 1.0;
+            if (!std::isfinite(basePrice) || basePrice <= 0.0) {
+                ++out.skipped_free_count;
+                continue;
             }
-            if (item.cat == 1) {
+            finalPrice = RoundBalancedPrice(basePrice * mult);
+            if (!std::isfinite(finalPrice)) {
+                finalPrice = kMaxShopPrice;
+            }
+            finalPrice = std::clamp(finalPrice, 1.0, kMaxShopPrice);
+
+            if (rulePtr && useRussian && !rulePtr->tagline_ru.empty()) {
+                tagline = rulePtr->tagline_ru;
+            } else if (rulePtr && !rulePtr->tagline_en.empty()) {
+                tagline = rulePtr->tagline_en;
+            } else if (item.cat == 1) {
                 tagline = useRussian ? "Модовое навесное (автоцена)." : "Modded attachment (auto-priced).";
             } else if (item.cat == 2) {
                 tagline = useRussian ? "Модовый прицеп (автоцена)." : "Modded trailer (auto-priced).";

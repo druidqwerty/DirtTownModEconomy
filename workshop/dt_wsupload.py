@@ -13,7 +13,11 @@ CREATE_ITEM_RESULT = 3403         # CreateItemResult_t::k_iCallback
 SUBMIT_ITEM_UPDATE_RESULT = 3404  # SubmitItemUpdateResult_t::k_iCallback
 ADD_UGC_DEPENDENCY_RESULT = 3412  # AddUGCDependencyResult_t::k_iCallback
 VISIBILITY = {"public": 0, "friendsOnly": 1, "private": 2, "unlisted": 3}
-FORBIDDEN_EXTS = {".dll", ".exe", ".bat", ".cmd", ".ps1", ".vbs", ".scr", ".com"}
+FORBIDDEN_EXTS = {
+    ".dll", ".exe", ".bat", ".cmd", ".ps1", ".vbs", ".scr", ".com",
+    ".msi", ".hta", ".js", ".jse", ".wsf", ".wsh", ".lnk", ".pif",
+    ".sys", ".drv", ".ocx", ".cpl", ".reg", ".jar", ".pyz",
+}
 
 
 class CreateItemResult(C.Structure):
@@ -150,7 +154,8 @@ def main():
 
     wid = None
     if os.path.isfile(id_file):
-        txt = open(id_file, encoding="utf-8").read().strip()
+        with open(id_file, encoding="utf-8") as f:
+            txt = f.read().strip()
         if txt.isdigit():
             wid = int(txt)
 
@@ -162,38 +167,58 @@ def main():
         if wid is None:
             print("Creating new Steam Workshop item for Dirt Town (AppID 5275590)...", flush=True)
             call = api.SteamAPI_ISteamUGC_CreateItem(ugc, APP_ID, 0)
+            if not call:
+                fail("CreateItem returned 0 (invalid SteamAPICall_t)")
             res = wait_call(api, utils, call, CreateItemResult, CREATE_ITEM_RESULT, "CreateItem")
             if res.result != 1:
                 fail(f"CreateItem failed with EResult={res.result}")
+            if res.legal:
+                print("WARNING: Steam reports user must accept the Workshop Legal Agreement (res.legal=True)!", flush=True)
             wid = int(res.item)
             with open(id_file, "w", encoding="utf-8") as f:
                 f.write(str(wid) + "\n")
             print(f"Created Workshop ID: {wid}", flush=True)
 
+        def require_ok(ok, label):
+            if not ok:
+                fail(f"{label} returned False")
+
         # 1. English (+ content + preview unless --desc-only)
         upd = api.SteamAPI_ISteamUGC_StartItemUpdate(ugc, APP_ID, wid)
-        api.SteamAPI_ISteamUGC_SetItemUpdateLanguage(ugc, upd, b"english")
-        api.SteamAPI_ISteamUGC_SetItemTitle(ugc, upd, en_page["title"].encode("utf-8"))
-        api.SteamAPI_ISteamUGC_SetItemDescription(ugc, upd, en_page["description"].encode("utf-8"))
+        if not upd:
+            fail("StartItemUpdate(EN) returned 0 (invalid UGCUpdateHandle_t)")
+        require_ok(api.SteamAPI_ISteamUGC_SetItemUpdateLanguage(ugc, upd, b"english"), "SetItemUpdateLanguage(EN)")
+        require_ok(api.SteamAPI_ISteamUGC_SetItemTitle(ugc, upd, en_page["title"].encode("utf-8")), "SetItemTitle(EN)")
+        require_ok(api.SteamAPI_ISteamUGC_SetItemDescription(ugc, upd, en_page["description"].encode("utf-8")), "SetItemDescription(EN)")
         if not desc_only:
-            api.SteamAPI_ISteamUGC_SetItemVisibility(ugc, upd, VISIBILITY.get(en_page["visibility"], 0))
-            api.SteamAPI_ISteamUGC_SetItemContent(ugc, upd, content_dir.encode("utf-8"))
-            api.SteamAPI_ISteamUGC_SetItemPreview(ugc, upd, preview_path.encode("utf-8"))
+            require_ok(api.SteamAPI_ISteamUGC_SetItemVisibility(ugc, upd, VISIBILITY.get(en_page["visibility"], 0)), "SetItemVisibility(EN)")
+            require_ok(api.SteamAPI_ISteamUGC_SetItemContent(ugc, upd, content_dir.encode("utf-8")), "SetItemContent(EN)")
+            require_ok(api.SteamAPI_ISteamUGC_SetItemPreview(ugc, upd, preview_path.encode("utf-8")), "SetItemPreview(EN)")
         call = api.SteamAPI_ISteamUGC_SubmitItemUpdate(ugc, upd, (b"" if desc_only else change_note.encode("utf-8")))
+        if not call:
+            fail("SubmitItemUpdate(EN) returned 0 (invalid SteamAPICall_t)")
         res = wait_call(api, utils, call, SubmitItemUpdateResult, SUBMIT_ITEM_UPDATE_RESULT, "SubmitItemUpdate(EN)")
         if res.result != 1:
             fail(f"SubmitItemUpdate(EN) failed with EResult={res.result}")
+        if res.legal:
+            print("WARNING: Steam reports user must accept the Workshop Legal Agreement (res.legal=True)!", flush=True)
         print(f"EN {'description-only' if desc_only else 'update + content + preview'} uploaded OK (WID={wid})", flush=True)
 
         # 2. Russian localized title & description
         upd_ru = api.SteamAPI_ISteamUGC_StartItemUpdate(ugc, APP_ID, wid)
-        api.SteamAPI_ISteamUGC_SetItemUpdateLanguage(ugc, upd_ru, b"russian")
-        api.SteamAPI_ISteamUGC_SetItemTitle(ugc, upd_ru, ru_page["title"].encode("utf-8"))
-        api.SteamAPI_ISteamUGC_SetItemDescription(ugc, upd_ru, ru_page["description"].encode("utf-8"))
+        if not upd_ru:
+            fail("StartItemUpdate(RU) returned 0 (invalid UGCUpdateHandle_t)")
+        require_ok(api.SteamAPI_ISteamUGC_SetItemUpdateLanguage(ugc, upd_ru, b"russian"), "SetItemUpdateLanguage(RU)")
+        require_ok(api.SteamAPI_ISteamUGC_SetItemTitle(ugc, upd_ru, ru_page["title"].encode("utf-8")), "SetItemTitle(RU)")
+        require_ok(api.SteamAPI_ISteamUGC_SetItemDescription(ugc, upd_ru, ru_page["description"].encode("utf-8")), "SetItemDescription(RU)")
         call_ru = api.SteamAPI_ISteamUGC_SubmitItemUpdate(ugc, upd_ru, b"" if desc_only else b"Add Russian localization")
+        if not call_ru:
+            fail("SubmitItemUpdate(RU) returned 0 (invalid SteamAPICall_t)")
         res_ru = wait_call(api, utils, call_ru, SubmitItemUpdateResult, SUBMIT_ITEM_UPDATE_RESULT, "SubmitItemUpdate(RU)")
         if res_ru.result != 1:
             fail(f"SubmitItemUpdate(RU) failed with EResult={res_ru.result}")
+        if res_ru.legal:
+            print("WARNING: Steam reports user must accept the Workshop Legal Agreement (res_ru.legal=True)!", flush=True)
         print(f"RU localization uploaded OK (WID={wid})", flush=True)
         print(f"ALL DONE: https://steamcommunity.com/sharedfiles/filedetails/?id={wid}", flush=True)
     finally:

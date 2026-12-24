@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -126,24 +127,100 @@ bool RvaToFileOffset(
     size_t& outOffset
 ) {
     const WORD n = nt->FileHeader.NumberOfSections;
+    const uint64_t rva64 = static_cast<uint64_t>(rva);
     for (WORD i = 0; i < n; ++i) {
-        const DWORD secStart = sections[i].VirtualAddress;
-        const DWORD secSpan = (std::max)(sections[i].Misc.VirtualSize, sections[i].SizeOfRawData);
-        if (rva >= secStart && rva < secStart + secSpan) {
-            const size_t delta = static_cast<size_t>(rva - secStart);
-            if (delta >= sections[i].SizeOfRawData) {
+        const uint64_t secStart = static_cast<uint64_t>(sections[i].VirtualAddress);
+        const uint64_t secSpan = static_cast<uint64_t>((std::max)(sections[i].Misc.VirtualSize, sections[i].SizeOfRawData));
+        if (rva64 >= secStart && rva64 < secStart + secSpan) {
+            const uint64_t delta = rva64 - secStart;
+            if (delta >= static_cast<uint64_t>(sections[i].SizeOfRawData)) {
                 return false;
             }
-            const size_t off = static_cast<size_t>(sections[i].PointerToRawData) + delta;
-            if (off >= fileSize) {
+            const uint64_t off = static_cast<uint64_t>(sections[i].PointerToRawData) + delta;
+            if (off >= static_cast<uint64_t>(fileSize)) {
                 return false;
             }
-            outOffset = off;
+            outOffset = static_cast<size_t>(off);
             return true;
         }
     }
     return false;
 }
+
+bool IsValidUtf8(const std::string& s) {
+    const size_t len = s.size();
+    size_t i = 0;
+    while (i < len) {
+        const unsigned char b0 = static_cast<unsigned char>(s[i]);
+        if (b0 <= 0x7Fu) {
+            ++i;
+            continue;
+        }
+        if (b0 >= 0xC2u && b0 <= 0xDFu) {
+            if (i + 1 >= len) {
+                return false;
+            }
+            const unsigned char b1 = static_cast<unsigned char>(s[i + 1]);
+            if ((b1 & 0xC0u) != 0x80u) {
+                return false;
+            }
+            i += 2;
+            continue;
+        }
+        if (b0 >= 0xE0u && b0 <= 0xEFu) {
+            if (i + 2 >= len) {
+                return false;
+            }
+            const unsigned char b1 = static_cast<unsigned char>(s[i + 1]);
+            const unsigned char b2 = static_cast<unsigned char>(s[i + 2]);
+            if ((b1 & 0xC0u) != 0x80u || (b2 & 0xC0u) != 0x80u) {
+                return false;
+            }
+            if (b0 == 0xE0u && b1 < 0xA0u) {
+                return false; // overlong
+            }
+            if (b0 == 0xEDu && b1 >= 0xA0u) {
+                return false; // UTF-16 surrogate U+D800..U+DFFF
+            }
+            i += 3;
+            continue;
+        }
+        if (b0 >= 0xF0u && b0 <= 0xF4u) {
+            if (i + 3 >= len) {
+                return false;
+            }
+            const unsigned char b1 = static_cast<unsigned char>(s[i + 1]);
+            const unsigned char b2 = static_cast<unsigned char>(s[i + 2]);
+            const unsigned char b3 = static_cast<unsigned char>(s[i + 3]);
+            if ((b1 & 0xC0u) != 0x80u || (b2 & 0xC0u) != 0x80u || (b3 & 0xC0u) != 0x80u) {
+                return false;
+            }
+            if (b0 == 0xF0u && b1 < 0x90u) {
+                return false; // overlong
+            }
+            if (b0 == 0xF4u && b1 > 0x8Fu) {
+                return false; // > U+10FFFF
+            }
+            i += 4;
+            continue;
+        }
+        return false;
+    }
+    return true;
+}
+
+struct TempDirCleanup {
+    std::wstring dir;
+    std::vector<std::wstring> files;
+    ~TempDirCleanup() {
+        for (const std::wstring& f : files) {
+            DeleteFileW(f.c_str());
+        }
+        if (!dir.empty()) {
+            RemoveDirectoryW(dir.c_str());
+        }
+    }
+};
 
 bool ReadCStringAtRva(
     const std::vector<uint8_t>& img,
@@ -218,15 +295,13 @@ bool Test1_ConfigParsingAndOverrides() {
     const std::wstring primaryPath = testDir + L"\\mod_shop_prices.toml";
     const std::wstring localPath   = testDir + L"\\mod_shop_prices.local.toml";
 
+    TempDirCleanup cleanup{ testDir, { primaryPath, localPath } };
+
     EXPECT_TRUE(WriteWholeFile(primaryPath, primaryToml), "write primary toml");
     EXPECT_TRUE(WriteWholeFile(localPath, localToml), "write local toml");
 
     dtme::Config cfg{};
     const bool loaded = dtme::LoadConfigFromDir(testDir, cfg);
-
-    DeleteFileW(primaryPath.c_str());
-    DeleteFileW(localPath.c_str());
-    RemoveDirectoryW(testDir.c_str());
 
     EXPECT_TRUE(loaded && cfg.loaded_from_file, "LoadConfigFromDir should succeed");
     EXPECT_TRUE(cfg.settings.enabled, "enabled should stay true");
@@ -240,6 +315,7 @@ bool Test1_ConfigParsingAndOverrides() {
 
     auto itDozer = cfg.items.find("gh_large_dozer");
     EXPECT_TRUE(itDozer != cfg.items.end(), "gh_large_dozer missing");
+    EXPECT_TRUE(itDozer->second.has_price, "gh_large_dozer must have has_price=true");
     EXPECT_NEAR(itDozer->second.price, 400000.0, 1e-6, "gh_large_dozer price overridden");
     EXPECT_TRUE(!itDozer->second.free, "gh_large_dozer not free");
     EXPECT_TRUE(itDozer->second.tagline_en == "Heavy \"GradeMaster\" dozer #1", "gh_large_dozer tagline_en preserved");
@@ -247,11 +323,13 @@ bool Test1_ConfigParsingAndOverrides() {
 
     auto itFlag = cfg.items.find("free_by_flag");
     EXPECT_TRUE(itFlag != cfg.items.end(), "free_by_flag missing");
+    EXPECT_TRUE(itFlag->second.has_price, "free_by_flag must have has_price=true");
     EXPECT_NEAR(itFlag->second.price, 42000.0, 1e-6, "free_by_flag overridden price");
     EXPECT_TRUE(!itFlag->second.free, "local price override must clear free=true");
 
     auto itZero = cfg.items.find("free_by_zero");
     EXPECT_TRUE(itZero != cfg.items.end(), "free_by_zero missing");
+    EXPECT_TRUE(itZero->second.has_price, "free_by_zero must have has_price=true");
     EXPECT_NEAR(itZero->second.price, 0.0, 1e-6, "free_by_zero price == 0");
 
     auto itQuoted = cfg.items.find("quoted_item");
@@ -334,17 +412,20 @@ bool Test3_BuildModShopToml() {
 
     dtme::ItemPriceRule rDozer{};
     rDozer.price = 350000.0;
+    rDozer.has_price = true;
     rDozer.tagline_en = "Heavy \"Crawler\" Dozer";
     rDozer.tagline_ru = "Тяжёлый бульдозер";
     cfg.items["gh_large_dozer"] = rDozer;
 
     dtme::ItemPriceRule rFree{};
     rFree.price = 10000.0;
+    rFree.has_price = true;
     rFree.free = true;
     cfg.items["kept_free_item"] = rFree;
 
     dtme::ItemPriceRule rZero{};
     rZero.price = 0.0;
+    rZero.has_price = true;
     cfg.items["zero_price_item"] = rZero;
 
     std::vector<dtme::StationItemInfo> modItems = {
@@ -396,14 +477,53 @@ bool Test3_BuildModShopToml() {
     return true;
 }
 
-// Test 4: Real dirttown.exe PE .text extraction + ResolveTargetsFromText asserting all 13 targets
+// Test 4: AOB module/PE validation + real dirttown.exe PE .text extraction asserting all 13 targets
 bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
-    // Negative sanity check first: empty buffer must fail cleanly
+    // Negative sanity checks on ResolveTargetsFromText & ResolveTargetsFromModule
     {
         dtme::ResolvedTargets bad{};
         std::string diag;
         EXPECT_TRUE(!dtme::ResolveTargetsFromText(nullptr, 0, 0x140001000ULL, bad, &diag), "empty buffer must fail");
         EXPECT_TRUE(!diag.empty(), "diagnostic must be populated on failure");
+
+        EXPECT_TRUE(!dtme::ResolveTargetsFromModule(0, bad, &diag), "null moduleBase must fail");
+        EXPECT_TRUE(!diag.empty(), "null moduleBase diag");
+
+        // Synthetic PE validation cases (all run even in CI without dirttown.exe)
+        std::vector<uint8_t> synth(0x4000, 0);
+        auto* sDos = reinterpret_cast<IMAGE_DOS_HEADER*>(synth.data());
+        const uintptr_t synthBase = reinterpret_cast<uintptr_t>(synth.data());
+
+        // 1) Invalid DOS magic
+        EXPECT_TRUE(!dtme::ResolveTargetsFromModule(synthBase, bad, &diag), "bad DOS magic must fail");
+
+        // 2) e_lfanew too small / too large
+        sDos->e_magic = IMAGE_DOS_SIGNATURE;
+        sDos->e_lfanew = 0x10;
+        EXPECT_TRUE(!dtme::ResolveTargetsFromModule(synthBase, bad, &diag), "e_lfanew < sizeof(DOS) must fail");
+        sDos->e_lfanew = 0x20000;
+        EXPECT_TRUE(!dtme::ResolveTargetsFromModule(synthBase, bad, &diag), "e_lfanew > 0x10000 must fail");
+
+        // 3) Valid DOS + NT, but SizeOfImage < sizeof(IMAGE_NT_HEADERS64)
+        sDos->e_lfanew = 0x80;
+        auto* sNt = reinterpret_cast<IMAGE_NT_HEADERS64*>(synth.data() + sDos->e_lfanew);
+        sNt->Signature = IMAGE_NT_SIGNATURE;
+        sNt->FileHeader.NumberOfSections = 1;
+        sNt->FileHeader.SizeOfOptionalHeader = sizeof(IMAGE_OPTIONAL_HEADER64);
+        sNt->OptionalHeader.Magic = IMAGE_NT_OPTIONAL_HDR64_MAGIC;
+        sNt->OptionalHeader.SizeOfImage = 0x40;
+        EXPECT_TRUE(!dtme::ResolveTargetsFromModule(synthBase, bad, &diag), "tiny SizeOfImage must fail");
+
+        // 4) .text section exceeds SizeOfImage (and overflow check)
+        sNt->OptionalHeader.SizeOfImage = 0x3000;
+        auto* sSec = IMAGE_FIRST_SECTION(sNt);
+        std::memcpy(sSec[0].Name, ".text", 5);
+        sSec[0].VirtualAddress = 0x1000;
+        sSec[0].Misc.VirtualSize = 0x3000; // 0x1000 + 0x3000 > 0x3000
+        EXPECT_TRUE(!dtme::ResolveTargetsFromModule(synthBase, bad, &diag), ".text past SizeOfImage must fail");
+        sSec[0].VirtualAddress = 0xFFFFF000u;
+        sSec[0].Misc.VirtualSize = 0x2000;
+        EXPECT_TRUE(!dtme::ResolveTargetsFromModule(synthBase, bad, &diag), ".text RVA overflow must fail");
     }
 
     std::vector<uint8_t> exeBytes;
@@ -411,7 +531,7 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
         wchar_t ciEnv[16]{};
         const DWORD ciLen = GetEnvironmentVariableW(L"CI", ciEnv, 16);
         if (exePath == L"--skip-game-exe" || (ciLen > 0 && ciLen < 16)) {
-            std::printf("SKIP: Test 4 (dirttown.exe not present in CI environment)\n");
+            std::printf("SKIP: Test 4 live dirttown.exe check (not present in CI environment; synthetic AOB checks passed)\n");
             return true;
         }
         std::fprintf(stderr, "FAIL: Could not read dirttown.exe at %ls\n", exePath.c_str());
@@ -422,11 +542,18 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
     EXPECT_TRUE(exeBytes.size() > sizeof(IMAGE_DOS_HEADER), "exe too small");
     const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(exeBytes.data());
     EXPECT_TRUE(dos->e_magic == IMAGE_DOS_SIGNATURE, "invalid DOS magic");
+    EXPECT_TRUE(dos->e_lfanew >= static_cast<LONG>(sizeof(IMAGE_DOS_HEADER)) && dos->e_lfanew <= 0x10000,
+                "invalid e_lfanew range");
     EXPECT_TRUE(static_cast<size_t>(dos->e_lfanew) + sizeof(IMAGE_NT_HEADERS64) <= exeBytes.size(), "invalid e_lfanew");
 
     const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(exeBytes.data() + dos->e_lfanew);
     EXPECT_TRUE(nt->Signature == IMAGE_NT_SIGNATURE, "invalid NT signature");
     EXPECT_TRUE(nt->OptionalHeader.Magic == IMAGE_NT_OPTIONAL_HDR64_MAGIC, "not PE64");
+    const size_t secTableOff = static_cast<size_t>(dos->e_lfanew) + offsetof(IMAGE_NT_HEADERS64, OptionalHeader) +
+                               static_cast<size_t>(nt->FileHeader.SizeOfOptionalHeader);
+    const size_t secTableBytes = static_cast<size_t>(nt->FileHeader.NumberOfSections) * sizeof(IMAGE_SECTION_HEADER);
+    EXPECT_TRUE(secTableOff <= exeBytes.size() && secTableBytes <= exeBytes.size() - secTableOff,
+                "exe section table out of bounds");
 
     const IMAGE_SECTION_HEADER* sections = IMAGE_FIRST_SECTION(nt);
     const IMAGE_SECTION_HEADER* textSec = nullptr;
@@ -444,7 +571,7 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
     const size_t textSize = textSec->Misc.VirtualSize > 0
         ? (std::min)(static_cast<size_t>(textSec->Misc.VirtualSize), static_cast<size_t>(textSec->SizeOfRawData))
         : static_cast<size_t>(textSec->SizeOfRawData);
-    EXPECT_TRUE(rawOff + textSize <= exeBytes.size(), ".text exceeds file size");
+    EXPECT_TRUE(rawOff <= exeBytes.size() && textSize <= exeBytes.size() - rawOff, ".text exceeds file size");
 
     const uintptr_t textVA = static_cast<uintptr_t>(nt->OptionalHeader.ImageBase) +
                              static_cast<uintptr_t>(textSec->VirtualAddress);
@@ -471,6 +598,57 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
     EXPECT_EQ_U64(t.find_mod_item,     0x140493e50ULL, "find_mod_item");
     EXPECT_EQ_U64(t.get_mod_gen,       0x140494130ULL, "get_mod_gen");
 
+    // Verify ResolveTargetsFromModule with mapped headers + .text:
+    // (a) SizeOfImage too small for .bss singleton/guard MUST fail and zero `out`
+    // (b) Real SizeOfImage MUST succeed and match all 13 RVAs
+    {
+        const size_t textRva = static_cast<size_t>(textSec->VirtualAddress);
+        const size_t mappedTextSize = (std::max)(textSize, static_cast<size_t>(textSec->Misc.VirtualSize));
+        const size_t headerBytes = (std::min)(static_cast<size_t>(nt->OptionalHeader.SizeOfHeaders), exeBytes.size());
+        EXPECT_TRUE(headerBytes <= textRva, "headers fit before .text");
+
+        std::vector<uint8_t> mapped(textRva + mappedTextSize, 0);
+        std::memcpy(mapped.data(), exeBytes.data(), headerBytes);
+        std::memcpy(mapped.data() + textRva, exeBytes.data() + rawOff, textSize);
+
+        auto* mDos = reinterpret_cast<IMAGE_DOS_HEADER*>(mapped.data());
+        auto* mNt = reinterpret_cast<IMAGE_NT_HEADERS64*>(mapped.data() + mDos->e_lfanew);
+        const uintptr_t mappedBase = reinterpret_cast<uintptr_t>(mapped.data());
+
+        // (a) Shrink SizeOfImage to exclude .bss (shop_singleton / shop_once_guard)
+        const DWORD realSizeOfImage = mNt->OptionalHeader.SizeOfImage;
+        mNt->OptionalHeader.SizeOfImage = static_cast<DWORD>(textRva + mappedTextSize);
+        dtme::ResolvedTargets outSmall{};
+        std::string smallDiag;
+        EXPECT_TRUE(!dtme::ResolveTargetsFromModule(mappedBase, outSmall, &smallDiag),
+                    "ResolveTargetsFromModule must reject shop_singleton/shop_once_guard outside SizeOfImage");
+        EXPECT_EQ_U64(outSmall.is_owned, 0, "cleared out.is_owned on bounds failure");
+        EXPECT_EQ_U64(outSmall.shop_singleton, 0, "cleared out.shop_singleton on bounds failure");
+        EXPECT_EQ_U64(outSmall.shop_once_guard, 0, "cleared out.shop_once_guard on bounds failure");
+        EXPECT_TRUE(!smallDiag.empty(), "bounds failure diagnostic must be populated");
+
+        // (b) Restore real SizeOfImage -> must resolve all 13 targets cleanly
+        mNt->OptionalHeader.SizeOfImage = realSizeOfImage;
+        dtme::ResolvedTargets outOk{};
+        std::string okDiag;
+        EXPECT_TRUE(dtme::ResolveTargetsFromModule(mappedBase, outOk, &okDiag),
+                    "ResolveTargetsFromModule should succeed on mapped dirttown.exe .text");
+        const uintptr_t imgBase = static_cast<uintptr_t>(nt->OptionalHeader.ImageBase);
+        EXPECT_EQ_U64(outOk.is_owned - mappedBase,          t.is_owned - imgBase,          "mod is_owned RVA");
+        EXPECT_EQ_U64(outOk.is_owned_mod_tail - mappedBase, t.is_owned_mod_tail - imgBase, "mod is_owned_mod_tail RVA");
+        EXPECT_EQ_U64(outOk.jmp_rel8,                       t.jmp_rel8,                    "mod jmp_rel8");
+        EXPECT_EQ_U64(outOk.find_shop_entry - mappedBase,   t.find_shop_entry - imgBase,   "mod find_shop_entry RVA");
+        EXPECT_EQ_U64(outOk.load_shop - mappedBase,         t.load_shop - imgBase,         "mod load_shop RVA");
+        EXPECT_EQ_U64(outOk.parse_shop - mappedBase,        t.parse_shop - imgBase,        "mod parse_shop RVA");
+        EXPECT_EQ_U64(outOk.shop_singleton - mappedBase,    t.shop_singleton - imgBase,    "mod shop_singleton RVA");
+        EXPECT_EQ_U64(outOk.shop_once_guard - mappedBase,   t.shop_once_guard - imgBase,   "mod shop_once_guard RVA");
+        EXPECT_EQ_U64(outOk.shop_dtor - mappedBase,         t.shop_dtor - imgBase,         "mod shop_dtor RVA");
+        EXPECT_EQ_U64(outOk.station_items - mappedBase,     t.station_items - imgBase,     "mod station_items RVA");
+        EXPECT_EQ_U64(outOk.get_mod_registry - mappedBase,  t.get_mod_registry - imgBase,  "mod get_mod_registry RVA");
+        EXPECT_EQ_U64(outOk.find_mod_item - mappedBase,     t.find_mod_item - imgBase,     "mod find_mod_item RVA");
+        EXPECT_EQ_U64(outOk.get_mod_gen - mappedBase,       t.get_mod_gen - imgBase,       "mod get_mod_gen RVA");
+    }
+
     // Ambiguity guard test: duplicate buffer must fail with ambiguous diagnostic!
     {
         std::vector<uint8_t> dupBuf(textSize * 2);
@@ -484,7 +662,7 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
                     "duplicated .text diagnostic must mention ambiguous");
     }
 
-    std::printf("PASS: Test 4 (All 13 AOB targets verified against real dirttown.exe + uniqueness guard)\n");
+    std::printf("PASS: Test 4 (AOB PE validation + all 13 targets verified against real dirttown.exe + uniqueness guard)\n");
     return true;
 }
 
@@ -520,23 +698,57 @@ bool Test5_VersionDllPeVerification(const std::wstring& dllPath) {
     EXPECT_TRUE(img.size() > sizeof(IMAGE_DOS_HEADER), "dll too small");
     const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(img.data());
     EXPECT_TRUE(dos->e_magic == IMAGE_DOS_SIGNATURE, "dll DOS magic");
+    EXPECT_TRUE(dos->e_lfanew >= static_cast<LONG>(sizeof(IMAGE_DOS_HEADER)) && dos->e_lfanew <= 0x10000,
+                "dll e_lfanew range");
+    const size_t ntOff = static_cast<size_t>(dos->e_lfanew);
+    EXPECT_TRUE(ntOff <= img.size() && sizeof(IMAGE_NT_HEADERS64) <= img.size() - ntOff,
+                "dll NT headers within file bounds");
 
-    const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(img.data() + dos->e_lfanew);
+    const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(img.data() + ntOff);
     EXPECT_TRUE(nt->Signature == IMAGE_NT_SIGNATURE && nt->OptionalHeader.Magic == IMAGE_NT_OPTIONAL_HDR64_MAGIC,
                 "dll PE64 headers");
+    EXPECT_TRUE(nt->OptionalHeader.SizeOfImage >= sizeof(IMAGE_NT_HEADERS64), "dll SizeOfImage valid");
+    EXPECT_TRUE(nt->FileHeader.NumberOfSections > 0, "dll must have >=1 section");
+    EXPECT_TRUE(nt->FileHeader.SizeOfOptionalHeader >= sizeof(IMAGE_OPTIONAL_HEADER64),
+                "dll SizeOfOptionalHeader valid");
+    EXPECT_TRUE(nt->OptionalHeader.NumberOfRvaAndSizes > IMAGE_DIRECTORY_ENTRY_DELAY_IMPORT,
+                "dll data directory count");
+
+    const size_t secTableOff = ntOff + offsetof(IMAGE_NT_HEADERS64, OptionalHeader) +
+                               static_cast<size_t>(nt->FileHeader.SizeOfOptionalHeader);
+    const size_t secTableBytes = static_cast<size_t>(nt->FileHeader.NumberOfSections) * sizeof(IMAGE_SECTION_HEADER);
+    EXPECT_TRUE(secTableOff <= img.size() && secTableBytes <= img.size() - secTableOff,
+                "dll section table within file bounds");
     const IMAGE_SECTION_HEADER* sections = IMAGE_FIRST_SECTION(nt);
+
+    for (WORD i = 0; i < nt->FileHeader.NumberOfSections; ++i) {
+        const size_t rawPtr = static_cast<size_t>(sections[i].PointerToRawData);
+        const size_t rawSize = static_cast<size_t>(sections[i].SizeOfRawData);
+        if (rawSize > 0) {
+            EXPECT_TRUE(rawPtr <= img.size() && rawSize <= img.size() - rawPtr,
+                        "dll section raw range within file");
+        }
+        EXPECT_TRUE(static_cast<size_t>(sections[i].VirtualAddress) <= static_cast<size_t>(nt->OptionalHeader.SizeOfImage),
+                    "dll section VirtualAddress within SizeOfImage");
+    }
 
     // 1. Verify strictly KERNEL32.dll-only imports
     const IMAGE_DATA_DIRECTORY& impDir = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
     EXPECT_TRUE(impDir.VirtualAddress != 0 && impDir.Size >= sizeof(IMAGE_IMPORT_DESCRIPTOR),
                 "missing import directory");
+    EXPECT_TRUE(static_cast<uint64_t>(impDir.VirtualAddress) + static_cast<uint64_t>(impDir.Size) <=
+                static_cast<uint64_t>(nt->OptionalHeader.SizeOfImage),
+                "import directory within SizeOfImage");
 
     size_t impOff = 0;
     EXPECT_TRUE(RvaToFileOffset(nt, sections, impDir.VirtualAddress, img.size(), impOff),
                 "import directory RVA lookup");
+    EXPECT_TRUE(impOff <= img.size() && sizeof(IMAGE_IMPORT_DESCRIPTOR) <= img.size() - impOff,
+                "import descriptor table fits in file");
 
+    const size_t impEnd = (std::min)(img.size(), impOff + static_cast<size_t>(impDir.Size));
     size_t importCount = 0;
-    for (size_t pos = impOff; pos + sizeof(IMAGE_IMPORT_DESCRIPTOR) <= img.size(); pos += sizeof(IMAGE_IMPORT_DESCRIPTOR)) {
+    for (size_t pos = impOff; pos + sizeof(IMAGE_IMPORT_DESCRIPTOR) <= impEnd; pos += sizeof(IMAGE_IMPORT_DESCRIPTOR)) {
         IMAGE_IMPORT_DESCRIPTOR desc{};
         std::memcpy(&desc, img.data() + pos, sizeof(desc));
         if (desc.Name == 0 && desc.FirstThunk == 0 && desc.OriginalFirstThunk == 0) {
@@ -560,10 +772,16 @@ bool Test5_VersionDllPeVerification(const std::wstring& dllPath) {
     const IMAGE_DATA_DIRECTORY& expDir = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT];
     EXPECT_TRUE(expDir.VirtualAddress != 0 && expDir.Size >= sizeof(IMAGE_EXPORT_DIRECTORY),
                 "missing export directory");
+    const uint64_t expDirStart = static_cast<uint64_t>(expDir.VirtualAddress);
+    const uint64_t expDirEnd = expDirStart + static_cast<uint64_t>(expDir.Size);
+    EXPECT_TRUE(expDirEnd <= static_cast<uint64_t>(nt->OptionalHeader.SizeOfImage),
+                "export directory within SizeOfImage");
 
     size_t expOff = 0;
     EXPECT_TRUE(RvaToFileOffset(nt, sections, expDir.VirtualAddress, img.size(), expOff),
                 "export directory RVA lookup");
+    EXPECT_TRUE(expOff <= img.size() && sizeof(IMAGE_EXPORT_DIRECTORY) <= img.size() - expOff,
+                "export directory struct fits in file");
 
     IMAGE_EXPORT_DIRECTORY ed{};
     std::memcpy(&ed, img.data() + expOff, sizeof(ed));
@@ -576,6 +794,12 @@ bool Test5_VersionDllPeVerification(const std::wstring& dllPath) {
     EXPECT_TRUE(RvaToFileOffset(nt, sections, ed.AddressOfFunctions, img.size(), funcsOff), "AddressOfFunctions");
     EXPECT_TRUE(RvaToFileOffset(nt, sections, ed.AddressOfNames, img.size(), namesOff), "AddressOfNames");
     EXPECT_TRUE(RvaToFileOffset(nt, sections, ed.AddressOfNameOrdinals, img.size(), ordsOff), "AddressOfNameOrdinals");
+    EXPECT_TRUE(funcsOff <= img.size() && static_cast<size_t>(ed.NumberOfFunctions) * sizeof(DWORD) <= img.size() - funcsOff,
+                "AddressOfFunctions table within file bounds");
+    EXPECT_TRUE(namesOff <= img.size() && static_cast<size_t>(ed.NumberOfNames) * sizeof(DWORD) <= img.size() - namesOff,
+                "AddressOfNames table within file bounds");
+    EXPECT_TRUE(ordsOff <= img.size() && static_cast<size_t>(ed.NumberOfNames) * sizeof(WORD) <= img.size() - ordsOff,
+                "AddressOfNameOrdinals table within file bounds");
 
     bool seen[17]{};
     for (DWORD i = 0; i < ed.NumberOfNames; ++i) {
@@ -589,7 +813,7 @@ bool Test5_VersionDllPeVerification(const std::wstring& dllPath) {
         std::memcpy(&funcRva, img.data() + funcsOff + static_cast<size_t>(ordIdx) * sizeof(DWORD), sizeof(DWORD));
 
         // Forwarded export must point inside the export directory range
-        EXPECT_TRUE(funcRva >= expDir.VirtualAddress && funcRva < expDir.VirtualAddress + expDir.Size,
+        EXPECT_TRUE(static_cast<uint64_t>(funcRva) >= expDirStart && static_cast<uint64_t>(funcRva) < expDirEnd,
                     "export is not a PE forwarder");
 
         std::string expName;
@@ -634,6 +858,266 @@ bool Test5_VersionDllPeVerification(const std::wstring& dllPath) {
     return true;
 }
 
+// Test 6: EscapeTomlString UTF-8 validation (CP1251, truncated, overlong, surrogates, >U+10FFFF -> U+FFFD)
+bool Test6_EscapeTomlStringUtf8() {
+    const std::string kRepl = "\xEF\xBF\xBD"; // U+FFFD
+
+    // Valid UTF-8 (ASCII + Cyrillic + 4-byte emoji + control/quote escapes)
+    const std::string validInput = "Ok \"Бульдозер\" \xF0\x9F\x9A\x9C\n\t\x01";
+    const std::string validOut = dtme::EscapeTomlString(validInput);
+    EXPECT_TRUE(IsValidUtf8(validOut), "valid UTF-8 output must remain valid UTF-8");
+    EXPECT_TRUE(validOut == "Ok \\\"Бульдозер\\\" \xF0\x9F\x9A\x9C\\n\\t\\u0001", "valid UTF-8 & escapes preserved");
+
+    // CP1251 bytes ("Привет" in Windows-1251)
+    const std::string cp1251Out = dtme::EscapeTomlString("CP:\xCF\xF0\xE8\xE2\xE5\xF2" "!");
+    EXPECT_TRUE(IsValidUtf8(cp1251Out), "CP1251 output must be valid UTF-8");
+    EXPECT_TRUE(cp1251Out.rfind("CP:", 0) == 0 && cp1251Out.back() == '!', "CP1251 surrounding ASCII preserved");
+    EXPECT_TRUE(cp1251Out.find(kRepl) != std::string::npos, "CP1251 must contain U+FFFD replacement");
+
+    // Single stray continuation byte & 0xFF
+    const std::string strayOut = dtme::EscapeTomlString("A\x80" "B\xFF" "C");
+    EXPECT_TRUE(strayOut == "A" + kRepl + "B" + kRepl + "C", "stray 0x80 / 0xFF replaced with U+FFFD");
+
+    // Truncated 2-byte and 3-byte UTF-8 sequences at end-of-string
+    const std::string trunc2Out = dtme::EscapeTomlString("T2:\xD0");
+    EXPECT_TRUE(IsValidUtf8(trunc2Out), "truncated 2-byte must produce valid UTF-8");
+    EXPECT_TRUE(trunc2Out == "T2:" + kRepl, "truncated 2-byte replaced with U+FFFD");
+
+    const std::string trunc3Out = dtme::EscapeTomlString("T3:\xE2\x82");
+    EXPECT_TRUE(IsValidUtf8(trunc3Out), "truncated 3-byte must produce valid UTF-8");
+    EXPECT_TRUE(trunc3Out.rfind("T3:", 0) == 0 && trunc3Out.find(kRepl) != std::string::npos,
+                "truncated 3-byte replaced with U+FFFD");
+
+    // Overlong encoding of '/' (U+002F = 0xC0 0xAF) and 3-byte overlong (0xE0 0x80 0xAF)
+    const std::string overlong2Out = dtme::EscapeTomlString("O2:\xC0\xAF" ":end");
+    EXPECT_TRUE(IsValidUtf8(overlong2Out), "overlong 2-byte must produce valid UTF-8");
+    EXPECT_TRUE(overlong2Out.find('/') == std::string::npos, "overlong 2-byte must not decode to '/'");
+    EXPECT_TRUE(overlong2Out.find(kRepl) != std::string::npos, "overlong 2-byte replaced with U+FFFD");
+    EXPECT_TRUE(overlong2Out.rfind("O2:", 0) == 0 && overlong2Out.size() >= 7 &&
+                overlong2Out.substr(overlong2Out.size() - 4) == ":end", "overlong 2-byte framing");
+
+    const std::string overlong3Out = dtme::EscapeTomlString("O3:\xE0\x80\xAF" ":end");
+    EXPECT_TRUE(IsValidUtf8(overlong3Out), "overlong 3-byte must produce valid UTF-8");
+    EXPECT_TRUE(overlong3Out.find(kRepl) != std::string::npos, "overlong 3-byte replaced with U+FFFD");
+
+    // UTF-16 surrogate U+D800 (0xED 0xA0 0x80) and > U+10FFFF (0xF4 0x90 0x80 0x80)
+    const std::string surrOut = dtme::EscapeTomlString("S:\xED\xA0\x80" ":end");
+    EXPECT_TRUE(IsValidUtf8(surrOut), "surrogate must produce valid UTF-8");
+    EXPECT_TRUE(surrOut.find(kRepl) != std::string::npos, "surrogate replaced with U+FFFD");
+    EXPECT_TRUE(surrOut.rfind("S:", 0) == 0 && surrOut.size() >= 6 &&
+                surrOut.substr(surrOut.size() - 4) == ":end", "surrogate framing");
+
+    const std::string highOut = dtme::EscapeTomlString("H:\xF4\x90\x80\x80" ":end");
+    EXPECT_TRUE(IsValidUtf8(highOut), ">U+10FFFF must produce valid UTF-8");
+    EXPECT_TRUE(highOut.find(kRepl) != std::string::npos, ">U+10FFFF replaced with U+FFFD");
+    EXPECT_TRUE(highOut.rfind("H:", 0) == 0 && highOut.size() >= 6 &&
+                highOut.substr(highOut.size() - 4) == ":end", ">U+10FFFF framing");
+
+    std::printf("PASS: Test 6 (EscapeTomlString UTF-8 validation: CP1251, truncated, overlong, surrogates -> U+FFFD)\n");
+    return true;
+}
+
+// Test 7: Transactional ParseConfigToml, clamping, low manual price, default=0 free, tagline-only fallthrough
+bool Test7_TransactionalConfigAndClamping() {
+    // 1. Transactional ParseConfigToml: mid-file parse error must leave previous Config untouched
+    {
+        dtme::Config cfg{};
+        cfg.settings.language = "ru";
+        cfg.settings.price_multiplier = 2.0;
+        dtme::ItemPriceRule origRule{};
+        origRule.price = 12345.0;
+        origRule.has_price = true;
+        origRule.tagline_en = "Keep original";
+        cfg.items["existing_item"] = origRule;
+
+        const std::string brokenToml =
+            "[settings]\n"
+            "language = \"en\"\n"
+            "price_multiplier = 0.5\n"
+            "\n"
+            "[existing_item]\n"
+            "price = 99999.0\n"
+            "\n"
+            "[new_partial_item]\n"
+            "price = 5000.0\n"
+            "\n"
+            "[broken_item]\n"
+            "price = not_a_number\n";
+
+        std::string err;
+        EXPECT_TRUE(!dtme::ParseConfigToml(brokenToml, cfg, &err), "broken TOML must fail");
+        EXPECT_TRUE(!err.empty(), "broken TOML must populate error");
+        EXPECT_TRUE(cfg.settings.language == "ru", "transactional rollback: language preserved");
+        EXPECT_NEAR(cfg.settings.price_multiplier, 2.0, 1e-6, "transactional rollback: multiplier preserved");
+        EXPECT_EQ_U64(cfg.items.size(), 1, "transactional rollback: no partial items inserted");
+        auto it = cfg.items.find("existing_item");
+        EXPECT_TRUE(it != cfg.items.end(), "transactional rollback: existing item preserved");
+        EXPECT_NEAR(it->second.price, 12345.0, 1e-6, "transactional rollback: existing item price preserved");
+        EXPECT_TRUE(it->second.tagline_en == "Keep original", "transactional rollback: existing tagline preserved");
+    }
+
+    // 2. Clamping price_multiplier to [0.01, 1000.0] and prices to [0.0, 100_000_000.0]
+    {
+        dtme::Config lowMult{};
+        std::string err;
+        EXPECT_TRUE(dtme::ParseConfigToml("[settings]\nprice_multiplier = 0.0001\n", lowMult, &err), "parse low mult");
+        EXPECT_NEAR(lowMult.settings.price_multiplier, 0.01, 1e-9, "price_multiplier clamped up to 0.01");
+
+        dtme::Config highMult{};
+        EXPECT_TRUE(dtme::ParseConfigToml(
+            "[settings]\n"
+            "price_multiplier = 5000.0\n"
+            "default_vehicle_price = 9999999999.0\n"
+            "[mega_dozer]\n"
+            "price = 500000000.0\n",
+            highMult,
+            &err
+        ), "parse high mult and huge prices");
+        EXPECT_NEAR(highMult.settings.price_multiplier, 1000.0, 1e-6, "price_multiplier clamped down to 1000.0");
+        EXPECT_NEAR(highMult.settings.default_vehicle_price, 100000000.0, 1e-6, "default_vehicle_price clamped to 100M");
+        EXPECT_NEAR(highMult.items["mega_dozer"].price, 100000000.0, 1e-6, "rule.price clamped to 100M");
+        EXPECT_NEAR(dtme::RoundBalancedPrice(500000000.0), 100000000.0, 1e-6, "RoundBalancedPrice clamped to 100M");
+
+        // Multiplier * price in BuildModShopToml also clamped to 100M
+        std::vector<dtme::StationItemInfo> items = { { "mega_dozer", "Mega Dozer", 0 } };
+        const dtme::BuiltShopAppend builtMax = dtme::BuildModShopToml(highMult, items, false, nullptr);
+        EXPECT_TRUE(builtMax.toml_text.find("price = 100000000.0\n") != std::string::npos,
+                    "BuildModShopToml price clamped to 100M");
+    }
+
+    // 3. Low manual price < 250 with mult < 1.0 must NOT be bumped up to 250
+    {
+        dtme::Config cfg{};
+        std::string err;
+        EXPECT_TRUE(dtme::ParseConfigToml(
+            "[settings]\n"
+            "price_multiplier = 0.5\n"
+            "[cheap_part]\n"
+            "price = 100.0\n"
+            "tagline = \"Cheap part\"\n",
+            cfg,
+            &err
+        ), "parse low manual price");
+        std::vector<dtme::StationItemInfo> items = { { "cheap_part", "Cheap Part", 1 } };
+        const dtme::BuiltShopAppend built = dtme::BuildModShopToml(cfg, items, false, nullptr);
+        EXPECT_EQ_U64(built.explicit_count, 1, "cheap manual explicit_count");
+        EXPECT_TRUE(built.toml_text.find("price = 50.0\n") != std::string::npos,
+                    "low manual price (100 * 0.5) must stay 50.0, not bump to 250.0");
+    }
+
+    // 4. default_*_price = 0.0 makes unlisted items with empty TOML free
+    {
+        dtme::Config cfg{};
+        cfg.settings.auto_price_unlisted = true;
+        cfg.settings.default_vehicle_price = 0.0;
+        cfg.settings.default_trailer_price = 0.0;
+        cfg.settings.default_attachment_price = 0.0;
+
+        EXPECT_NEAR(dtme::EstimatePriceFromItemToml("", 0, cfg.settings), 0.0, 1e-6, "default_vehicle_price=0 returns 0");
+        EXPECT_NEAR(dtme::EstimatePriceFromItemToml("", 1, cfg.settings), 0.0, 1e-6, "default_attachment_price=0 returns 0");
+        EXPECT_NEAR(dtme::EstimatePriceFromItemToml("", 2, cfg.settings), 0.0, 1e-6, "default_trailer_price=0 returns 0");
+
+        std::vector<dtme::StationItemInfo> items = {
+            { "free_unlisted_veh", "Free Veh", 0 },
+            { "free_unlisted_att", "Free Att", 1 },
+            { "free_unlisted_trl", "Free Trl", 2 }
+        };
+        const dtme::BuiltShopAppend built = dtme::BuildModShopToml(cfg, items, false, nullptr);
+        EXPECT_EQ_U64(built.auto_priced_count, 0, "default=0 should not emit auto-priced entries");
+        EXPECT_EQ_U64(built.skipped_free_count, 3, "default=0 should count as skipped_free");
+        EXPECT_TRUE(built.toml_text.empty(), "default=0 should emit empty TOML");
+    }
+
+    // 5. Tagline-only rule (has_price == false) in .local.toml falls through to auto-pricing with custom tagline
+    {
+        wchar_t tempRoot[MAX_PATH]{};
+        const DWORD n = GetTempPathW(MAX_PATH, tempRoot);
+        EXPECT_TRUE(n > 0 && n < MAX_PATH, "GetTempPathW failed for local tagline test");
+
+        const std::wstring localTestDir = std::wstring(tempRoot) + L"dtme_test_local_tag_" + std::to_wstring(GetCurrentProcessId());
+        CreateDirectoryW(localTestDir.c_str(), nullptr);
+        const std::wstring primaryPath = localTestDir + L"\\mod_shop_prices.toml";
+        const std::wstring localPath   = localTestDir + L"\\mod_shop_prices.local.toml";
+        TempDirCleanup cleanup{ localTestDir, { primaryPath, localPath } };
+
+        EXPECT_TRUE(WriteWholeFile(primaryPath, "[settings]\nauto_price_unlisted = true\n"),
+                    "write primary config for local tagline test");
+        EXPECT_TRUE(WriteWholeFile(
+            localPath,
+            "[unlisted_tagline_only]\n"
+            "tagline_en = \"Custom EN description\"\n"
+            "tagline_ru = \"Своё RU описание\"\n"
+        ), "write local tagline-only override");
+
+        dtme::Config cfg{};
+        EXPECT_TRUE(dtme::LoadConfigFromDir(localTestDir, cfg), "load config with local tagline-only override");
+
+        auto it = cfg.items.find("unlisted_tagline_only");
+        EXPECT_TRUE(it != cfg.items.end(), "tagline-only rule present");
+        EXPECT_TRUE(!it->second.has_price, "tagline-only rule must have has_price=false");
+        EXPECT_TRUE(!it->second.free, "tagline-only rule must have free=false");
+
+        std::vector<dtme::StationItemInfo> items = { { "unlisted_tagline_only", "Fallback Name", 0 } };
+        std::unordered_map<std::string, std::string> tomls;
+        tomls["unlisted_tagline_only"] = "[[body]]\nmass = 30000.0\n[engine]\npower = 200000.0\n";
+
+        const dtme::BuiltShopAppend builtEn = dtme::BuildModShopToml(cfg, items, false, &tomls);
+        EXPECT_EQ_U64(builtEn.explicit_count, 0, "tagline-only must not count as explicit");
+        EXPECT_EQ_U64(builtEn.auto_priced_count, 1, "tagline-only must fall through to auto-pricing");
+        EXPECT_TRUE(builtEn.toml_text.find("price = 200000.0\n") != std::string::npos,
+                    "tagline-only auto-price calculated from item TOML");
+        EXPECT_TRUE(builtEn.toml_text.find("tagline = \"Custom EN description\"\n") != std::string::npos,
+                    "tagline-only preserves custom EN tagline");
+
+        const dtme::BuiltShopAppend builtRu = dtme::BuildModShopToml(cfg, items, true, &tomls);
+        EXPECT_TRUE(builtRu.toml_text.find("tagline = \"Своё RU описание\"\n") != std::string::npos,
+                    "tagline-only preserves custom RU tagline");
+
+        // When auto_price_unlisted = false, tagline-only rule is skipped (stays free)
+        cfg.settings.auto_price_unlisted = false;
+        const dtme::BuiltShopAppend builtDisabled = dtme::BuildModShopToml(cfg, items, false, &tomls);
+        EXPECT_EQ_U64(builtDisabled.explicit_count, 0, "tagline-only skipped when auto_price_unlisted=false");
+        EXPECT_EQ_U64(builtDisabled.auto_priced_count, 0, "tagline-only not auto-priced when disabled");
+        EXPECT_TRUE(builtDisabled.toml_text.empty(), "tagline-only emits nothing when auto_price_unlisted=false");
+    }
+
+    std::printf("PASS: Test 7 (Transactional config, clamping, low manual price, default=0 free, tagline-only fallthrough)\n");
+    return true;
+}
+
+// Test 8: Multiline arrays `[1, 650.0, 68.0],` inside `[[body]]` and inline `engine = { power = 200000 }`
+bool Test8_MultilineArraysAndInlineEngine() {
+    dtme::Settings s{};
+
+    const std::string baselineToml =
+        "[[body]]\n"
+        "mass = 30000.0\n"
+        "[engine]\n"
+        "power = 200000.0\n";
+
+    const std::string multilineAndInlineToml =
+        "[[body]]\n"
+        "description = \"\"\"\n"
+        "[not_a_section]\n"
+        "\"\"\"\n"
+        "torque_curve = [\n"
+        "    [1, 650.0, 68.0],\n"
+        "    [2, 900.0, 80.0],\n"
+        "]\n"
+        "mass = 30000.0\n"
+        "engine = { rpm = 2200, power = 200000 }\n";
+
+    const double baselinePrice = dtme::EstimatePriceFromItemToml(baselineToml, 0, s);
+    const double complexPrice  = dtme::EstimatePriceFromItemToml(multilineAndInlineToml, 0, s);
+
+    EXPECT_NEAR(baselinePrice, 200000.0, 1e-6, "baseline body(30t)+engine(200kW) price");
+    EXPECT_NEAR(complexPrice, baselinePrice, 1e-6,
+                "multiline array inside [[body]] + inline engine={power=200000} must match baseline");
+
+    std::printf("PASS: Test 8 (Multiline arrays inside [[body]] and inline engine table in EstimatePriceFromItemToml)\n");
+    return true;
+}
+
 } // namespace
 
 int wmain(int argc, wchar_t** argv) {
@@ -659,6 +1143,10 @@ int wmain(int argc, wchar_t** argv) {
     } else {
         std::printf("SKIP: Test 5 (pass path to VERSION.dll as argv[1] to verify PE imports/exports)\n");
     }
+
+    Test6_EscapeTomlStringUtf8();
+    Test7_TransactionalConfigAndClamping();
+    Test8_MultilineArraysAndInlineEngine();
 
     if (g_failures > 0) {
         std::fprintf(stderr, "\nTOTAL FAILURES: %d\n", g_failures);

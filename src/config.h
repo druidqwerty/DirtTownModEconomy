@@ -8,6 +8,7 @@ namespace dtme {
 
 struct ItemPriceRule {
     double price = 0.0;       // <= 0.0 or free==true means keep free
+    bool has_price = false;
     bool free = false;
     std::string tagline_en;
     std::string tagline_ru;

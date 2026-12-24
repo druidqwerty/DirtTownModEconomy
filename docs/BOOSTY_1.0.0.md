@@ -6,7 +6,7 @@ Title / Заголовок: Dirt Town: Mod Economy — Paid Mod Shop (125+ Vehic
 
 Free and open source. The code is written by an AI; the direction, the testing and the time are mine. If the mod made your game better: [support on Boosty](https://boosty.to/lrgpp).
 
-**Dirt Town: Mod Economy (`v1.0.0`)** fixes one of the biggest progression issues in modded **Dirt Town**: in the base game, every vehicle and attachment from Steam Workshop spawns completely **free**.
+**Dirt Town: Mod Economy (`v1.0.1`)** fixes one of the biggest progression issues in modded **Dirt Town**: in the base game, every vehicle and attachment from Steam Workshop spawns completely **free**.
 
 This addon moves all modded machinery into the in-game **Forward Station Shop** (`MACHINES` and `ATTACHMENTS` tabs) with native mod thumbnails, persistent purchases saved in `player/owned.toml`, and balanced prices calibrated against vanilla Dirt Town!
 
@@ -17,11 +17,12 @@ This addon moves all modded machinery into the in-game **Forward Station Shop** 
 - **Customizable & Bilingual (`EN` / `RU`):** edit `mod_shop_prices.toml` (or `mod_shop_prices.local.toml`) to adjust `price_multiplier`, switch taglines (`auto`/`en`/`ru`), or mark any item `free = true` / `price = 0`.
 - **Minimal & Open Source:** `VERSION.dll` proxy importing strictly `KERNEL32.dll` only — no overlays, no DirectX hooks, no network code.
 
-### Save-Guard & Compatibility
+### Save-Guard & Co-op Compatibility
 - **Safe to add** to existing saves and **safe to remove** at any time (just delete `VERSION.dll` and `mod_shop_prices.toml`; vanilla Dirt Town cleanly ignores mod IDs in `player/owned.toml`).
+- **Co-op / Multiplayer:** Works in memory without modifying `data.pack` (no join conflicts); since ownership is client-side in Dirt Town, all co-op players who want paid mod progression should install the addon.
 
 ### Quick Install
-Download **`DirtTownModEconomy-v1.0.0-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) and extract `VERSION.dll` + `mod_shop_prices.toml` into your Dirt Town folder next to `dirttown.exe`.
+Download **`DirtTownModEconomy-v1.0.1-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) and extract `VERSION.dll` + `mod_shop_prices.toml` into your Dirt Town folder next to `dirttown.exe`.
 
 - **GitHub (source, full price table & config):** https://github.com/druidqwerty/DirtTownModEconomy
 - **Steam Workshop (install guide):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
@@ -35,7 +36,7 @@ Copyright (c) 2026 druidqwerty. MIT License.
 
 Бесплатно, исходники открыты. Код пишет нейросеть, а с меня — постановка задач, тесты и время. Если мод сделал игру лучше: [поддержать на Boosty](https://boosty.to/lrgpp).
 
-**Dirt Town: Mod Economy (`v1.0.0`)** решает главную проблему модов в **Dirt Town**: в базовой игре вся техника и навесное оборудование из Steam Workshop выдаются **бесплатно**, ломая карьерную прогрессию.
+**Dirt Town: Mod Economy (`v1.0.1`)** решает главную проблему модов в **Dirt Town**: в базовой игре вся техника и навесное оборудование из Steam Workshop выдаются **бесплатно**, ломая карьерную прогрессию.
 
 Аддон переносит всю модовую технику в **магазин передовой станции** (вкладки «Машины» и «Навесное») с родными превью, постоянным сохранением покупок в `player/owned.toml` и сбалансированными ценами под экономику игры!
 
@@ -46,11 +47,12 @@ Copyright (c) 2026 druidqwerty. MIT License.
 - **Гибкая настройка и RU/EN описания:** через `mod_shop_prices.toml` (или `mod_shop_prices.local.toml`) можно менять общий множитель цен `price_multiplier`, язык описаний (`auto`/`en`/`ru`) и возвращать бесплатность отдельным позициям (`price = 0` / `free = true`).
 - **Минимализм и открытый код:** прокси `VERSION.dll`, импортирующий строго только `KERNEL32.dll` — без оверлеев, перехвата DirectX и сети.
 
-### Save-Guard и совместимость
+### Save-Guard, кооп и совместимость
 - **Безопасно добавлять** в существующее сохранение и **безопасно удалять** в любой момент (достаточно удалить `VERSION.dll` и `mod_shop_prices.toml`; ванильная игра без ошибок игнорирует сохранённые ID в `player/owned.toml`).
+- **Кооп / мультиплеер:** работает только в памяти и не меняет `data.pack` (конфликтов подключения нет); т.к. владение в Dirt Town клиентское, для единой экономики аддон стоит поставить всем участникам сессии.
 
 ### Быстрая установка
-Скачайте **`DirtTownModEconomy-v1.0.0-win64.zip`** с [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) и распакуйте `VERSION.dll` + `mod_shop_prices.toml` в папку Dirt Town рядом с `dirttown.exe`.
+Скачайте **`DirtTownModEconomy-v1.0.1-win64.zip`** с [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) и распакуйте `VERSION.dll` + `mod_shop_prices.toml` в папку Dirt Town рядом с `dirttown.exe`.
 
 - **GitHub (исходный код, таблица цен и настройки):** https://github.com/druidqwerty/DirtTownModEconomy
 - **Steam Workshop (страница с инструкцией):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526

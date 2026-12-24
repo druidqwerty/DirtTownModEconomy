@@ -9,6 +9,7 @@
 #endif
 #include <Windows.h>
 
+#include <atomic>
 #include <cstdint>
 #include <cwchar>
 #include <string>
@@ -16,6 +17,7 @@
 namespace {
 
 bool g_started = false;
+std::atomic<bool> g_stopping{false};
 
 bool IsTargetGameProcess() {
     wchar_t exePath[1024]{};
@@ -58,14 +60,22 @@ std::wstring GetModuleDirectory(HMODULE hModule) {
 }
 
 DWORD WINAPI WorkerProc(LPVOID param) {
+    if (g_stopping.load(std::memory_order_acquire)) {
+        return 0;
+    }
+
     HMODULE selfMod = reinterpret_cast<HMODULE>(param);
     const std::wstring dllDir = GetModuleDirectory(selfMod);
-    if (dllDir.empty()) {
+    if (dllDir.empty() || g_stopping.load(std::memory_order_acquire)) {
         return 0;
     }
 
     dtme::log::Init(dllDir + L"\\dirttown_mod_economy.log");
     dtme::log::Info("Dirt Town Mod Economy proxy initialized");
+
+    if (g_stopping.load(std::memory_order_acquire)) {
+        return 0;
+    }
 
     const uintptr_t moduleBase = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
     dtme::hooks::Install(moduleBase, dllDir);
@@ -79,6 +89,15 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ulReason, LPVOID lpReserved) {
     case DLL_PROCESS_ATTACH:
         DisableThreadLibraryCalls(hModule);
         if (IsTargetGameProcess()) {
+            HMODULE pinnedMod = nullptr;
+            (void)GetModuleHandleExW(
+                GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
+                reinterpret_cast<LPCWSTR>(&DllMain),
+                &pinnedMod
+            );
+            (void)pinnedMod;
+
+            g_stopping.store(false, std::memory_order_release);
             g_started = true;
             HANDLE hThread = CreateThread(nullptr, 0, WorkerProc, hModule, 0, nullptr);
             if (hThread) {
@@ -89,6 +108,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ulReason, LPVOID lpReserved) {
         }
         break;
     case DLL_PROCESS_DETACH:
+        g_stopping.store(true, std::memory_order_release);
         if (g_started) {
             const bool processTerminating = (lpReserved != nullptr);
             dtme::hooks::Shutdown(processTerminating);

@@ -1,4 +1,4 @@
-# Dirt Town: Mod Economy (`v1.0.0`)
+# Dirt Town: Mod Economy (`v1.0.1`)
 
 [![Build, Test & Attest Release](https://github.com/druidqwerty/DirtTownModEconomy/actions/workflows/release.yml/badge.svg)](https://github.com/druidqwerty/DirtTownModEconomy/actions/workflows/release.yml)
 [![Support on Boosty](https://raw.githubusercontent.com/druidqwerty/DirtTownModEconomy/1272b7e5d932eeaf730ded8424778f5606591219/docs/banner.png)](https://boosty.to/lrgpp)
@@ -6,7 +6,7 @@
 > Free and open source. The code is written by an AI; the direction, the testing and the time are mine. If the mod made your game better: [support on Boosty](https://boosty.to/lrgpp).
 
 - **Steam Workshop (Manual Install Guide):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
-- **GitHub Releases (`v1.0.0`):** https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.0.0
+- **GitHub Releases (`v1.0.1`):** https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.0.1
 
 ![Dirt Town: Mod Economy Cover](docs/cover.jpg)
 
@@ -26,7 +26,7 @@ In Dirt Town (`0.2.0`, build `20263572033`), `Game::is_owned()` unconditionally 
 
 ## Installation (3 Steps)
 
-1. Download **`DirtTownModEconomy-v1.0.0-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest).
+1. Download **`DirtTownModEconomy-v1.0.1-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest).
 2. In Steam, right-click **Dirt Town** → **Manage** → **Browse local files**.
 3. Extract **`VERSION.dll`** and **`mod_shop_prices.toml`** into the game root folder next to `dirttown.exe`.
 
@@ -56,16 +56,22 @@ debug_log = false
 | Tier | Range (cr) | Representative Modded Equipment |
 |---|---:|---|
 | Attachments, Tools & Rigging | `750 – 48,000` | Mini Scooter Blade (`750`), S70 Tool Pack (`2.9k – 38k`), RL586 / L350H / KAT 895 / HX-90 buckets & claws (`6k – 48k`), LTM ballasts/racks/slings/spreaders (`3.5k – 45k`), Modular Bridges (`18k – 42k`) |
-| Compact & Early-Mid Fleet | `8,500 – 250,000` | Midpanic Scooter (`8.5k`), RAM 1500 TRX / Tracked (`82k / 98k`), KAT R75 Roller (`92k`), KAT T450 (`95k`), Kestrel S6 (`115k`), HD Stacker F (`135k`), 379 Dump (`148k`), Tatra 813 8×8 (`168k`), MST-4000 Ramp (`165k`), KAT G160 (`175k`), Flowmaster V4.2 (`175k`), Maz L30D–L40D (`185k – 235k`), KAT D6 (`215k`), Vertex JC1813 Classic (`230k`), JK K6 (`235k`), CAT 160M Road (`240k`) |
-| Heavy Quarry & Mid-Late Fleet | `255,000 – 595,000` | Rock Claw Loader (`255k`), BW TC16 Crane (`255k`), CAT 160M Snow (`265k`), GH RL586 (`265k`), Velvo FH16 (`270k`), Liebherr TA 210 (`275k`), Maz L50D–L60D (`280k – 330k`), Scoop Rouge (`285k`), Vertex JC1813X (`310k`), South Sucker 8×4 (`315k`), Long Reach Excavator (`335k`), BL8 Swing Conveyor (`340k`), GH BD776 GradeMaster / PAT (`350k / 380k`), Volvo A60 (`355k`), Volvo L350H (`385k`), PC700LC-11 (`415k`), TA 230 (`415k`), KAT 755 Mammoth (`450k`), KAT 990 Ironclad (`460k`), Basalto TR-300 (`485k`), JK K8 (`495k`), LTM 11200 5t (`520k – 585k`), Volvo R100 (`540k`), GH EarthMover (`540k`), KAT 895 Bedrock Plain/Thumb (`560k / 595k`), TA 250 (`590k`) |
+| Compact & Early-Mid Fleet | `8,500 – 250,000` | Midpanic Scooter (`8.5k`), RAM 1500 TRX / Tracked (`82k / 98k`), KAT R75 Roller (`92k`), Flowmaster V4.2 (`95k`), KAT T450 (`95k`), Kestrel S6 (`115k`), HD Stacker F (`115k`), Maz L30D–L50D (`145k – 245k`), 379 Dump (`148k`), MST-4000 Ramp (`165k`), Tatra 813 8×8 (`168k`), KAT G160 (`175k`), KAT D6 (`215k`), Vertex JC1813 Classic (`230k`), JK K6 (`235k`), CAT 160M Road (`240k`) |
+| Heavy Quarry & Mid-Late Fleet | `255,000 – 595,000` | Rock Claw Loader (`255k`), BW TC16 Crane (`255k`), CAT 160M Snow (`265k`), GH RL586 (`265k`), Velvo FH16 (`270k`), Liebherr TA 210 (`275k`), Scoop Rouge (`285k`), Maz L60D (`305k`), Vertex JC1813X (`310k`), South Sucker 8×4 (`315k`), Long Reach Excavator (`335k`), BL8 Bucket-Ladder Excavator (`340k`), GH BD776 GradeMaster / PAT (`350k / 380k`), Volvo A60 (`355k`), Basalto TR-300 (`375k`), Volvo L350H (`385k`), PC700LC-11 (`415k`), TA 230 (`415k`), Volvo R100 (`430k`), KAT 755 Mammoth (`450k`), KAT 990 Ironclad (`460k`), JK K8 (`495k`), LTM 11200 5t (`520k – 585k`), GH EarthMover (`540k`), KAT 895 Bedrock Plain/Thumb (`560k / 595k`), TA 250 (`590k`) |
 | Endgame Megamachines & OP Yield | `780,000 – 1,850,000` | Hexcavator HX-90 (`780k`), TA 270 (`820k`), Vertex JC1813 High-Yield 6× (`880k`), KAT 1120 Rampart (`890k`), LTM 11200 210t (`920k`), Rivet BW-50 Bucket Wheel (`980k`), TA 290 (`1.10M`), Grabenfraese GF 68 (`1.15M`), MASSFORGE L250 (`1.18M`), LTM 11200 392t (`1.18M – 1.24M`), CAT 8200 Dragline (`1.25M`), Vertex JC1813X High-Yield 8× (`1.28M`), Boeschungsfraese BF 45 (`1.35M`), Liebherr R 9800 HD (`1.45M`), MASSFORGE H400 Colossus 178 m³ (`1.85M`) |
 
 *(Full 125-item schedule: see [`config/mod_shop_prices.toml`](config/mod_shop_prices.toml).)*
 
-## Save-Guard & Compatibility
+## Save-Guard & Multiplayer Compatibility
 
 - **Safe to add** to existing saves — already-placed site vehicles stay untouched; unpurchased modded classes move from `YOURS` to `SHOP`.
 - **Safe to remove** at any time — delete `VERSION.dll` and `mod_shop_prices.toml`; Dirt Town's `player/owned.toml` reader cleanly tolerates any saved mod IDs without errors, and modded items return to vanilla free behavior.
+- **Multiplayer / Co-op:**
+  - **Zero handshake/join conflicts:** `VERSION.dll` patches the shop strictly in memory and never modifies `data.pack` or game files on disk (data stamps match vanilla clients).
+  - **Host + Client both with addon:** Fully compatible; each player buys modded machines into their own local `player/owned.toml`.
+  - **Host without addon + Client with addon:** Fully compatible; the client buys mods locally and spawns them on the host normally.
+  - **Host with addon + Client without addon:** Safe (no crashes or desync), though Dirt Town's ownership check is client-authoritative — a guest without `VERSION.dll` can still spawn modded vehicles for free. For uniform co-op progression, install the addon on all participating players.
+  - **Driving a teammate's modded vehicle:** Allowed normally without granting a free shop unlock.
 - **Minimal & Auditable:** Built with MSVC `/MT` (zero external runtime DLLs), imports strictly `KERNEL32.dll` only — no DirectX hooks, no overlays, no network calls.
 - **Tested on:** Dirt Town `0.2.0` (build `20263572033`, `staging4`).
 
@@ -80,14 +86,12 @@ cmake --build build
 python tools\verify_prices.py
 ```
 
-## Security, VirusTotal & Checksums (`v1.0.0`)
+## Security, VirusTotal & Checksums (`v1.0.1`)
 
-- **Transparent GitHub Actions CI & Build Provenance:** Every commit and release tag is built publicly on GitHub's `windows-latest` runners via [`.github/workflows/release.yml`](.github/workflows/release.yml), verified by automated unit/PE tests (`KERNEL32.dll`-only + 17 exports), and signed with cryptographic SLSA Build Provenance (`actions/attest-build-provenance`).
-- **VirusTotal scan (`v1.0.0` release ZIP):** [1/65 — 64/65 Undetected](https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e)
+- **Transparent GitHub Actions CI & Build Provenance:** Every commit and release tag is built publicly on GitHub's `windows-latest` runners via [`.github/workflows/release.yml`](.github/workflows/release.yml), verified by 8 automated unit/PE test suites (`KERNEL32.dll`-only + 17 exports), and signed with cryptographic SLSA Build Provenance (`actions/attest-build-provenance`).
+- **Exact release checksums:** See `SHA256SUMS.txt` attached to each [GitHub Release](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) (CI-built `mod_shop_prices.toml` `v1.0.1` `SHA-256 = 83C4621A86CE99F6FF45841A3A25F2C2E168AC1225D39C7E945BD3BDC3BCD0AC`).
+- **VirusTotal reference scan (`v1.0.0` release ZIP):** [1/65 — 64/65 Undetected](https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e)
   - **Why 1/65 (`Tamiza: Heur.Win32.DllSideload.ProxyHijack`)?** That single generic heuristic triggers on unsigned Windows proxy DLLs named `VERSION.dll` that forward exports to `C:\Windows\System32\version.dll` — the exact same loading mechanism used by BepInEx, UE4SS, ReShade, and other game mod loaders. You can inspect the entire 17-line proxy forwarder in [`src/version_proxy.cpp`](src/version_proxy.cpp) or build from source yourself.
-- `VERSION.dll` (`293,376` B): `SHA-256 = E6E84B3FBBD25B1F3EFD0C3FE15CCA4105902B2A1041E2AD963E672183BE64E5`
-- `mod_shop_prices.toml` (`47,896` B): `SHA-256 = 3F0B0F5A4EFB5C881B31A5E483DB88A3EF81E03F4EDD919EEC8B802F5E90AA3E`
-- `DirtTownModEconomy-v1.0.0-win64.zip` (`160,754` B): `SHA-256 = 8D9162C2B1A37113E06B10C01DA865D2702B66E3BD124B0E46196C4DD1BAEF5E`
 
 ---
 

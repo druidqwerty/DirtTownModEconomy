@@ -250,10 +250,10 @@ def scan_workshop(workshop_dir: Path) -> Tuple[List[Path], Dict[str, str], List[
         txt = mod_path.read_text(encoding="utf-8-sig", errors="replace")
         for m in re.finditer(r"(?m)^\[\[item\]\]\s*\n(.*?)(?=^\[\[|^\[|\Z)", txt, re.S):
             blk = m.group(1)
-            mi = re.search(r'(?m)^id\s*=\s*"([^"]*)"', blk)
+            mi = re.search(r"(?m)^\s*id\s*=\s*(?:\"([^\"]*)\"|'([^']*)')", blk)
             if not mi:
                 continue
-            item_id = mi.group(1).strip()
+            item_id = (mi.group(1) if mi.group(1) is not None else mi.group(2)).strip()
             if item_id in items:
                 dups.append(f"{item_id} (in {items[item_id]} and {wid})")
             else:
@@ -412,10 +412,19 @@ def main() -> int:
     check_eq("LTM wing_l == wing_r", ["wing_l", "wing_r"])
     check_eq("LTM sling kits equal", ["sling_red_kit", "sling_green_kit"])
     check_eq("LTM slings equal", ["sling_red", "sling_green"])
-    check_lt("LTM spreader_kit < spreader12..30", [
-        "spreader_kit", "spreader12", "spreader15", "spreader18",
+    check_lt("LTM spreader12..30", [
+        "spreader12", "spreader15", "spreader18",
         "spreader21", "spreader24", "spreader27", "spreader30"
     ])
+    if "spreader_kit" not in prices or "spreader18" not in prices:
+        errors.append("Invariant check spreader_kit >= spreader18 skipped: missing IDs")
+    elif not (prices["spreader_kit"] >= prices["spreader18"]):
+        errors.append(
+            f"Invariant FAIL (spreader_kit >= spreader18): "
+            f"spreader_kit={prices['spreader_kit']} is not >= spreader18={prices['spreader18']}"
+        )
+    check_lt("Volvo R100 < KAT Mammoth", ["fo_volvo_r100", "kat_mammoth"])
+    check_lt("Iron Ridge Flowmaster < HD Stacker F", ["iron_ridge_flowmaster", "stackerhdf"])
     check_lt("Bridge pack br5 12 < 16 < 18 < 36", [
         "br5_whole12a", "br5_whole16a", "br5_whole18a", "br5_flat36a"
     ])

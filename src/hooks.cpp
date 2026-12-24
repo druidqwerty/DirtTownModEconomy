@@ -12,11 +12,14 @@
 #define NOMINMAX
 #endif
 #include <Windows.h>
+#include <TlHelp32.h>
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <string>
 #include <string_view>
@@ -68,6 +71,17 @@ struct Shop {
 };
 static_assert(sizeof(Shop) == 24, "Shop must be 24 bytes");
 
+struct ShopEntry {
+    LibstdcxxString id;       // +0x00 (32 B)
+    LibstdcxxString tagline;  // +0x20 (32 B)
+    float price;              // +0x40 (4 B)
+    uint32_t _pad;            // +0x44 (4 B)
+};
+static_assert(sizeof(ShopEntry) == 0x48, "ShopEntry must be 72 bytes");
+static_assert(offsetof(ShopEntry, id) == 0x00, "ShopEntry::id offset");
+static_assert(offsetof(ShopEntry, tagline) == 0x20, "ShopEntry::tagline offset");
+static_assert(offsetof(ShopEntry, price) == 0x40, "ShopEntry::price offset");
+
 using FnIsOwned        = bool(__fastcall*)(void* self, const LibstdcxxStringView* id);
 using FnFindShopEntry  = const void*(__fastcall*)(const LibstdcxxStringView* id);
 using FnLoadShop       = Shop*(__fastcall*)();
@@ -78,7 +92,27 @@ using FnGetModRegistry = void*(__fastcall*)();
 using FnFindModItem    = const void*(__fastcall*)(void* reg, const LibstdcxxStringView* id);
 using FnGetModGen      = uint64_t(__fastcall*)();
 
-SRWLOCK g_shopLock = SRWLOCK_INIT;
+INIT_ONCE g_shopLockOnce = INIT_ONCE_STATIC_INIT;
+CRITICAL_SECTION g_shopLock{};
+
+BOOL CALLBACK InitShopLockOnce(PINIT_ONCE /*initOnce*/, PVOID /*param*/, PVOID* /*context*/) {
+    InitializeCriticalSection(&g_shopLock);
+    return TRUE;
+}
+
+CRITICAL_SECTION* GetShopLock() {
+    InitOnceExecuteOnce(&g_shopLockOnce, InitShopLockOnce, nullptr, nullptr);
+    return &g_shopLock;
+}
+
+struct ShopLockGuard {
+    CRITICAL_SECTION* cs;
+    ShopLockGuard() : cs(GetShopLock()) { EnterCriticalSection(cs); }
+    ~ShopLockGuard() { LeaveCriticalSection(cs); }
+    ShopLockGuard(const ShopLockGuard&) = delete;
+    ShopLockGuard& operator=(const ShopLockGuard&) = delete;
+};
+
 std::atomic<bool> g_shopInitialized{false};
 std::atomic<uint64_t> g_lastModGen{0};
 
@@ -107,6 +141,7 @@ bool g_mhInitialized = false;
 bool g_installed = false;
 
 thread_local bool t_captureVanilla = false;
+thread_local bool t_inRebuildShop = false;
 
 std::string_view TrimAsciiView(std::string_view sv) {
     size_t start = 0;
@@ -209,6 +244,171 @@ std::string_view StripTomlLineComment(std::string_view line) {
     return line;
 }
 
+bool IsBareTomlKey(std::string_view sv) {
+    if (sv.empty()) {
+        return false;
+    }
+    for (char c : sv) {
+        const bool ok = (c >= 'a' && c <= 'z') ||
+                        (c >= 'A' && c <= 'Z') ||
+                        (c >= '0' && c <= '9') ||
+                        c == '_' || c == '-';
+        if (!ok) {
+            return false;
+        }
+    }
+    return true;
+}
+
+std::string FormatRecoveredPrice(float price) {
+    const double d = (price == 0.0f) ? 0.0 : static_cast<double>(price);
+    char buf[96]{};
+    const double rounded = std::round(d);
+    if (std::fabs(d - rounded) < 1e-4) {
+        _snprintf_s(buf, sizeof(buf), _TRUNCATE, "%.1f", rounded);
+    } else {
+        _snprintf_s(buf, sizeof(buf), _TRUNCATE, "%.2f", d);
+    }
+    return std::string(buf);
+}
+
+struct TomlScanState {
+    bool inMultilineBasic = false;
+    bool inMultilineLiteral = false;
+    int bracketDepth = 0;
+    int braceDepth = 0;
+};
+
+void AdvanceTomlValueState(std::string_view sv, TomlScanState& st) {
+    bool inBasic = false;
+    bool inLiteral = false;
+    bool escaped = false;
+
+    size_t i = 0;
+    while (i < sv.size()) {
+        const char c = sv[i];
+        if (st.inMultilineBasic) {
+            if (c == '\\') {
+                i += (i + 1 < sv.size()) ? 2 : 1;
+                continue;
+            }
+            if (c == '"' && i + 2 < sv.size() && sv[i + 1] == '"' && sv[i + 2] == '"') {
+                size_t run = 3;
+                while (run < 5 && i + run < sv.size() && sv[i + run] == '"') {
+                    ++run;
+                }
+                st.inMultilineBasic = false;
+                i += run;
+                continue;
+            }
+            ++i;
+            continue;
+        }
+        if (st.inMultilineLiteral) {
+            if (c == '\'' && i + 2 < sv.size() && sv[i + 1] == '\'' && sv[i + 2] == '\'') {
+                size_t run = 3;
+                while (run < 5 && i + run < sv.size() && sv[i + run] == '\'') {
+                    ++run;
+                }
+                st.inMultilineLiteral = false;
+                i += run;
+                continue;
+            }
+            ++i;
+            continue;
+        }
+        if (inBasic) {
+            if (escaped) {
+                escaped = false;
+            } else if (c == '\\') {
+                escaped = true;
+            } else if (c == '"') {
+                inBasic = false;
+            }
+            ++i;
+            continue;
+        }
+        if (inLiteral) {
+            if (c == '\'') {
+                inLiteral = false;
+            }
+            ++i;
+            continue;
+        }
+
+        if (c == '#') {
+            break;
+        }
+        if (c == '"') {
+            if (i + 2 < sv.size() && sv[i + 1] == '"' && sv[i + 2] == '"') {
+                st.inMultilineBasic = true;
+                i += 3;
+                continue;
+            }
+            inBasic = true;
+            ++i;
+            continue;
+        }
+        if (c == '\'') {
+            if (i + 2 < sv.size() && sv[i + 1] == '\'' && sv[i + 2] == '\'') {
+                st.inMultilineLiteral = true;
+                i += 3;
+                continue;
+            }
+            inLiteral = true;
+            ++i;
+            continue;
+        }
+        if (c == '[') {
+            ++st.bracketDepth;
+        } else if (c == ']') {
+            if (st.bracketDepth > 0) {
+                --st.bracketDepth;
+            }
+        } else if (c == '{') {
+            ++st.braceDepth;
+        } else if (c == '}') {
+            if (st.braceDepth > 0) {
+                --st.braceDepth;
+            }
+        }
+        ++i;
+    }
+}
+
+size_t FindTomlEqualsOutsideQuotes(std::string_view sv) {
+    bool inBasic = false;
+    bool inLiteral = false;
+    bool escaped = false;
+    for (size_t i = 0; i < sv.size(); ++i) {
+        const char c = sv[i];
+        if (inBasic) {
+            if (escaped) {
+                escaped = false;
+            } else if (c == '\\') {
+                escaped = true;
+            } else if (c == '"') {
+                inBasic = false;
+            }
+        } else if (inLiteral) {
+            if (c == '\'') {
+                inLiteral = false;
+            }
+        } else {
+            if (c == '"') {
+                inBasic = true;
+            } else if (c == '\'') {
+                inLiteral = true;
+            } else if (c == '#') {
+                return std::string_view::npos;
+            } else if (c == '=') {
+                return i;
+            }
+        }
+    }
+    return std::string_view::npos;
+}
+
 void ExtractRootTomlSections(const std::string& tomlText, std::unordered_set<std::string>& outSections) {
     outSections.clear();
     std::string_view view(tomlText);
@@ -220,6 +420,7 @@ void ExtractRootTomlSections(const std::string& tomlText, std::unordered_set<std
     }
 
     bool inRootTable = true;
+    TomlScanState scanState{};
     size_t pos = 0;
     while (pos <= view.size()) {
         const size_t nl = view.find('\n', pos);
@@ -227,26 +428,42 @@ void ExtractRootTomlSections(const std::string& tomlText, std::unordered_set<std
             ? view.substr(pos)
             : view.substr(pos, nl - pos);
 
-        const std::string_view line = TrimAsciiView(StripTomlLineComment(rawLine));
-        if (!line.empty()) {
-            if (line.front() == '[') {
-                inRootTable = false;
-                std::string_view inner;
-                if (line.size() >= 4 && line[1] == '[' && line[line.size() - 2] == ']' && line.back() == ']') {
-                    inner = line.substr(2, line.size() - 4);
-                } else if (line.size() >= 3 && line.back() == ']') {
-                    inner = line.substr(1, line.size() - 2);
-                }
-                std::string rootName;
-                if (!inner.empty() && ParseFirstTomlKeySegment(inner, rootName)) {
-                    outSections.insert(std::move(rootName));
-                }
-            } else if (inRootTable) {
-                const size_t eq = line.find('=');
-                if (eq != std::string_view::npos && eq > 0) {
-                    std::string rootKey;
-                    if (ParseFirstTomlKeySegment(line.substr(0, eq), rootKey)) {
-                        outSections.insert(std::move(rootKey));
+        const bool atStatementStart = !scanState.inMultilineBasic &&
+                                      !scanState.inMultilineLiteral &&
+                                      scanState.bracketDepth == 0 &&
+                                      scanState.braceDepth == 0;
+
+        if (!atStatementStart) {
+            AdvanceTomlValueState(rawLine, scanState);
+        } else {
+            const std::string_view trimmedRaw = TrimAsciiView(rawLine);
+            if (!trimmedRaw.empty() && trimmedRaw.front() != '#') {
+                if (trimmedRaw.front() == '[') {
+                    const std::string_view headerLine = TrimAsciiView(StripTomlLineComment(trimmedRaw));
+                    inRootTable = false;
+                    std::string_view inner;
+                    if (headerLine.size() >= 4 && headerLine[1] == '[' &&
+                        headerLine[headerLine.size() - 2] == ']' && headerLine.back() == ']') {
+                        inner = headerLine.substr(2, headerLine.size() - 4);
+                    } else if (headerLine.size() >= 3 && headerLine.back() == ']') {
+                        inner = headerLine.substr(1, headerLine.size() - 2);
+                    }
+                    std::string rootName;
+                    if (!inner.empty() && ParseFirstTomlKeySegment(inner, rootName)) {
+                        outSections.insert(std::move(rootName));
+                    }
+                } else {
+                    const size_t eq = FindTomlEqualsOutsideQuotes(trimmedRaw);
+                    if (eq != std::string_view::npos && eq > 0) {
+                        if (inRootTable) {
+                            std::string rootKey;
+                            if (ParseFirstTomlKeySegment(trimmedRaw.substr(0, eq), rootKey)) {
+                                outSections.insert(std::move(rootKey));
+                            }
+                        }
+                        AdvanceTomlValueState(trimmedRaw.substr(eq + 1), scanState);
+                    } else {
+                        AdvanceTomlValueState(trimmedRaw, scanState);
                     }
                 }
             }
@@ -348,7 +565,13 @@ BuiltShopAppend BuildCurrentModShopTomlLocked(const Config& cfg) {
     std::vector<std::string> unlistedIds;
     if (cfg.settings.auto_price_unlisted) {
         for (const StationItemInfo& m : modItems) {
-            if (IsValidItemId(m.id) && cfg.items.find(m.id) == cfg.items.end()) {
+            if (!IsValidItemId(m.id)) {
+                continue;
+            }
+            const auto it = cfg.items.find(m.id);
+            const bool needsAutoPrice = (it == cfg.items.end()) ||
+                                        (!it->second.free && !it->second.has_price);
+            if (needsAutoPrice) {
                 unlistedIds.push_back(m.id);
             }
         }
@@ -377,6 +600,147 @@ BuiltShopAppend BuildCurrentModShopTomlLocked(const Config& cfg) {
     );
 }
 
+bool RecoverVanillaShopFromSingletonLocked(const Shop* s) {
+    if (!s || !s->data || s->count == 0 || s->count > 4096) {
+        return false;
+    }
+
+    const auto* entries = static_cast<const ShopEntry*>(s->data);
+    std::string rebuilt;
+    rebuilt.reserve(s->count * 96);
+    std::unordered_set<std::string> sections;
+    sections.reserve(s->count);
+
+    for (size_t i = 0; i < s->count; ++i) {
+        const ShopEntry& e = entries[i];
+        if (!e.id._M_p || e.id._M_len == 0 || e.id._M_len > 256) {
+            dtme::log::Warn(
+                "RecoverVanillaShop: invalid entry[%zu] id (ptr=%p, len=%zu)",
+                i,
+                static_cast<const void*>(e.id._M_p),
+                e.id._M_len
+            );
+            return false;
+        }
+        if (!e.tagline._M_p || e.tagline._M_len > 4096) {
+            dtme::log::Warn(
+                "RecoverVanillaShop: invalid entry[%zu] tagline (ptr=%p, len=%zu)",
+                i,
+                static_cast<const void*>(e.tagline._M_p),
+                e.tagline._M_len
+            );
+            return false;
+        }
+        if (!std::isfinite(e.price) || e.price < 0.0f) {
+            dtme::log::Warn(
+                "RecoverVanillaShop: invalid entry[%zu] price (%.3f)",
+                i,
+                static_cast<double>(e.price)
+            );
+            return false;
+        }
+
+        std::string idStr(e.id._M_p, e.id._M_len);
+        std::string tagStr(e.tagline._M_p, e.tagline._M_len);
+
+        if (!rebuilt.empty()) {
+            rebuilt.push_back('\n');
+        }
+        if (IsBareTomlKey(idStr)) {
+            rebuilt.push_back('[');
+            rebuilt.append(idStr);
+            rebuilt.append("]\n");
+        } else {
+            rebuilt.append("[\"");
+            rebuilt.append(EscapeTomlString(idStr));
+            rebuilt.append("\"]\n");
+        }
+        rebuilt.append("price = ");
+        rebuilt.append(FormatRecoveredPrice(e.price));
+        rebuilt.append("\ntagline = \"");
+        rebuilt.append(EscapeTomlString(tagStr));
+        rebuilt.append("\"\n");
+
+        sections.insert(std::move(idStr));
+    }
+
+    g_vanillaShopToml = std::move(rebuilt);
+    g_vanillaShopSections = std::move(sections);
+    dtme::log::Debug("Indexed %zu recovered vanilla shop sections", g_vanillaShopSections.size());
+    return true;
+}
+
+void RebuildShopLocked(uint64_t gen, bool reloadConfig) {
+    if (!g_shopSingleton || !g_origParseShop || !g_shopDtor) {
+        return;
+    }
+
+    struct RebuildGuard {
+        bool prev;
+        RebuildGuard() : prev(t_inRebuildShop) { t_inRebuildShop = true; }
+        ~RebuildGuard() { t_inRebuildShop = prev; }
+    } rebuildGuard;
+
+    if (reloadConfig) {
+        Config freshCfg{};
+        LoadConfigFromDir(g_dllDir, freshCfg);
+        dtme::log::SetDebugEnabled(freshCfg.settings.debug_log);
+        g_config = std::move(freshCfg);
+    }
+
+    BuiltShopAppend built{};
+    if (g_config.settings.enabled) {
+        built = BuildCurrentModShopTomlLocked(g_config);
+    } else if (reloadConfig) {
+        dtme::log::Info("Config reloaded with enabled=false; keeping vanilla shop only");
+    }
+
+    std::string combined;
+    BuildCombinedShopToml(g_vanillaShopToml, built.toml_text, combined);
+    LibstdcxxString facade = MakeLibstdcxxFacade(combined);
+
+    // Non-destructive parse into a local Shop first (parse_shop is pure wrt sretOut).
+    Shop tempShop{};
+    g_origParseShop(&tempShop, &facade);
+
+    bool usedVanillaFallback = false;
+    if (tempShop.count == 0 && !g_vanillaShopToml.empty()) {
+        dtme::log::Error(
+            "RebuildShop: parse_shop returned 0 entries for combined TOML (vanilla=%zu B, append=%zu B); "
+            "falling back to clean vanilla shop.toml",
+            g_vanillaShopToml.size(),
+            built.toml_text.size()
+        );
+        std::string vanillaCopy = g_vanillaShopToml;
+        LibstdcxxString vanillaFacade = MakeLibstdcxxFacade(vanillaCopy);
+        tempShop = Shop{};
+        g_origParseShop(&tempShop, &vanillaFacade);
+        usedVanillaFallback = true;
+    }
+
+    if (tempShop.count > 0 && tempShop.data != nullptr) {
+        g_shopDtor();
+        std::memcpy(g_shopSingleton, &tempShop, sizeof(Shop));
+        dtme::log::Info(
+            "Shop rebuilt (%s): mod_gen=%llu, explicit=%zu, auto_priced=%zu, skipped_free=%zu, fallback=%d, total entries=%zu",
+            reloadConfig ? "mod reload" : "late-attach recovery",
+            static_cast<unsigned long long>(gen),
+            usedVanillaFallback ? static_cast<size_t>(0) : built.explicit_count,
+            usedVanillaFallback ? static_cast<size_t>(0) : built.auto_priced_count,
+            usedVanillaFallback ? static_cast<size_t>(0) : built.skipped_free_count,
+            usedVanillaFallback ? 1 : 0,
+            g_shopSingleton->count
+        );
+    } else {
+        dtme::log::Error(
+            "RebuildShop failed: parse_shop produced 0 entries even after vanilla fallback (mod_gen=%llu); "
+            "preserving existing Shop singleton (entries=%zu)",
+            static_cast<unsigned long long>(gen),
+            g_shopSingleton->count
+        );
+    }
+}
+
 Shop* __fastcall Hook_parse_shop(Shop* out, const LibstdcxxString* text) {
     if (t_captureVanilla && text && text->_M_p) {
         t_captureVanilla = false;
@@ -395,14 +759,31 @@ Shop* __fastcall Hook_parse_shop(Shop* out, const LibstdcxxString* text) {
         LibstdcxxString facade = MakeLibstdcxxFacade(combined);
 
         Shop* res = g_origParseShop(out, &facade);
-        const size_t totalEntries = res ? res->count : (out ? out->count : 0);
+        Shop* target = res ? res : out;
+        bool usedVanillaFallback = false;
+        if (target && target->count == 0 && !g_vanillaShopToml.empty()) {
+            dtme::log::Error(
+                "Initial parse_shop returned 0 entries for combined TOML (vanilla=%zu B, append=%zu B); "
+                "retrying with clean vanilla shop.toml",
+                g_vanillaShopToml.size(),
+                built.toml_text.size()
+            );
+            std::string vanillaCopy = g_vanillaShopToml;
+            LibstdcxxString vanillaFacade = MakeLibstdcxxFacade(vanillaCopy);
+            res = g_origParseShop(out, &vanillaFacade);
+            target = res ? res : out;
+            usedVanillaFallback = true;
+        }
+
+        const size_t totalEntries = target ? target->count : 0;
         dtme::log::Info(
-            "Shop parsed: vanilla=%zu B, explicit=%zu, auto_priced=%zu, skipped_free=%zu, append=%zu B, total Shop entries=%zu",
+            "Shop parsed: vanilla=%zu B, explicit=%zu, auto_priced=%zu, skipped_free=%zu, append=%zu B, fallback=%d, total Shop entries=%zu",
             g_vanillaShopToml.size(),
-            built.explicit_count,
-            built.auto_priced_count,
-            built.skipped_free_count,
-            built.toml_text.size(),
+            usedVanillaFallback ? static_cast<size_t>(0) : built.explicit_count,
+            usedVanillaFallback ? static_cast<size_t>(0) : built.auto_priced_count,
+            usedVanillaFallback ? static_cast<size_t>(0) : built.skipped_free_count,
+            usedVanillaFallback ? static_cast<size_t>(0) : built.toml_text.size(),
+            usedVanillaFallback ? 1 : 0,
             totalEntries
         );
         return res;
@@ -420,11 +801,10 @@ Shop* __fastcall Hook_load_shop() {
         }
     }
 
-    struct SrwExclusiveGuard {
-        SRWLOCK* lock;
-        explicit SrwExclusiveGuard(SRWLOCK* l) : lock(l) { AcquireSRWLockExclusive(lock); }
-        ~SrwExclusiveGuard() { ReleaseSRWLockExclusive(lock); }
-    } shopLockGuard(&g_shopLock);
+    ShopLockGuard shopLockGuard;
+    if (t_inRebuildShop) {
+        return g_shopSingleton;
+    }
 
     if (!g_shopInitialized.load(std::memory_order_relaxed)) {
         struct CaptureGuard {
@@ -434,14 +814,21 @@ Shop* __fastcall Hook_load_shop() {
 
         Shop* s = g_origLoadShop();
         const uint64_t gen = g_getModGen();
-        g_lastModGen.store(gen, std::memory_order_release);
-        g_shopInitialized.store(true, std::memory_order_release);
 
         if (!g_capturedVanilla) {
-            dtme::log::Warn(
-                "load_shop returned without triggering parse_shop (already initialized before hook attach? entries=%zu)",
-                s ? s->count : 0
-            );
+            if (RecoverVanillaShopFromSingletonLocked(s)) {
+                g_capturedVanilla = true;
+                dtme::log::Info(
+                    "Recovered vanilla shop from pre-initialized Shop singleton (entries=%zu)",
+                    s ? s->count : 0
+                );
+                RebuildShopLocked(gen, /*reloadConfig=*/false);
+            } else {
+                dtme::log::Warn(
+                    "load_shop returned without triggering parse_shop and singleton recovery failed (entries=%zu)",
+                    s ? s->count : 0
+                );
+            }
         } else {
             dtme::log::Info(
                 "Shop initialized (mod_gen=%llu, entries=%zu)",
@@ -450,7 +837,9 @@ Shop* __fastcall Hook_load_shop() {
             );
         }
 
-        return s;
+        g_lastModGen.store(gen, std::memory_order_release);
+        g_shopInitialized.store(true, std::memory_order_release);
+        return s ? s : g_shopSingleton;
     }
 
     const uint64_t gen = g_getModGen();
@@ -463,38 +852,8 @@ Shop* __fastcall Hook_load_shop() {
         return g_shopSingleton;
     }
 
-    // Mods were reloaded in menu: destroy old singleton, zero it, reload config, and re-parse.
-    g_shopDtor();
-    std::memset(g_shopSingleton, 0, sizeof(Shop));
-
-    Config freshCfg{};
-    LoadConfigFromDir(g_dllDir, freshCfg);
-    dtme::log::SetDebugEnabled(freshCfg.settings.debug_log);
-    g_config = std::move(freshCfg);
-
-    BuiltShopAppend built{};
-    if (g_config.settings.enabled) {
-        built = BuildCurrentModShopTomlLocked(g_config);
-    } else {
-        dtme::log::Info("Config reloaded with enabled=false; keeping vanilla shop only");
-    }
-
-    std::string combined;
-    BuildCombinedShopToml(g_vanillaShopToml, built.toml_text, combined);
-    LibstdcxxString facade = MakeLibstdcxxFacade(combined);
-
-    g_origParseShop(g_shopSingleton, &facade);
+    RebuildShopLocked(gen, /*reloadConfig=*/true);
     g_lastModGen.store(gen, std::memory_order_release);
-
-    dtme::log::Info(
-        "Shop rebuilt on mod reload: mod_gen=%llu, explicit=%zu, auto_priced=%zu, skipped_free=%zu, total entries=%zu",
-        static_cast<unsigned long long>(gen),
-        built.explicit_count,
-        built.auto_priced_count,
-        built.skipped_free_count,
-        g_shopSingleton->count
-    );
-
     return g_shopSingleton;
 }
 
@@ -503,7 +862,7 @@ bool __fastcall Hook_is_owned(void* self, const LibstdcxxStringView* id) {
     if (g_origIsOwned(self, id)) {
         return true;
     }
-    if (!id || !id->ptr || id->len == 0 || id->len > 256) {
+    if (!id || !id->ptr || id->len == 0) {
         return false;
     }
 
@@ -513,33 +872,161 @@ bool __fastcall Hook_is_owned(void* self, const LibstdcxxStringView* id) {
         return false;
     }
 
+    // Mod items with overly long IDs (>256 B) are never emitted to shop.toml;
+    // keep them free rather than permanently locking them out.
+    if (id->len > 256) {
+        return true;
+    }
+
     // Unowned mod item: sold in shop => false (must purchase); not in shop => true (free).
     const bool inShop = (g_findShopEntry(id) != nullptr);
     return !inShop;
 }
 
-bool ApplyTailPatch(uintptr_t addr, uint8_t jmpRel8) {
+struct SuspendedThread {
+    HANDLE handle;
+};
+
+void ResumeAndCloseSuspended(SuspendedThread* list, size_t count) {
+    for (size_t i = 0; i < count; ++i) {
+        if (list[i].handle) {
+            ResumeThread(list[i].handle);
+            CloseHandle(list[i].handle);
+            list[i].handle = nullptr;
+        }
+    }
+}
+
+bool WriteCode4BytesSafe(uintptr_t addr, const uint8_t newBytes[4], uint8_t* savedOrigOut, const char* opName) {
     auto* ptr = reinterpret_cast<uint8_t*>(addr);
-    std::memcpy(g_origTailBytes, ptr, sizeof(g_origTailBytes));
 
     DWORD oldProt = 0;
     if (!VirtualProtect(ptr, 4, PAGE_EXECUTE_READWRITE, &oldProt)) {
         dtme::log::Error(
-            "VirtualProtect(RWX) failed at is_owned_mod_tail 0x%llx (err=%lu)",
+            "%s: VirtualProtect(RWX) failed at 0x%llx (err=%lu)",
+            opName,
             static_cast<unsigned long long>(addr),
             static_cast<unsigned long>(GetLastError())
         );
         return false;
     }
 
-    const uint8_t patchBytes[4] = { 0x31, 0xC0, 0xEB, jmpRel8 };
-    uint32_t patchWord = 0;
-    std::memcpy(&patchWord, patchBytes, sizeof(patchWord));
-    *reinterpret_cast<volatile uint32_t*>(ptr) = patchWord;
+    constexpr int kMaxAttempts = 8;
+    constexpr size_t kMaxSuspendedThreads = 1024;
+    const DWORD myPid = GetCurrentProcessId();
+    const DWORD myTid = GetCurrentThreadId();
+
+    bool patched = false;
+    DWORD lastSnapErr = 0;
+    bool hadRipConflict = false;
+    bool hitThreadCap = false;
+
+    // Stack-allocated handle array avoids touching the process heap while other threads are suspended.
+    SuspendedThread suspended[kMaxSuspendedThreads]{};
+
+    for (int attempt = 0; attempt < kMaxAttempts; ++attempt) {
+        size_t suspendedCount = 0;
+        bool snapFailed = false;
+        hitThreadCap = false;
+
+        HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+        if (snap == INVALID_HANDLE_VALUE) {
+            lastSnapErr = GetLastError();
+            snapFailed = true;
+        } else {
+            THREADENTRY32 te{};
+            te.dwSize = sizeof(te);
+            if (Thread32First(snap, &te)) {
+                do {
+                    if (te.dwSize >= offsetof(THREADENTRY32, th32OwnerProcessID) + sizeof(te.th32OwnerProcessID) &&
+                        te.th32OwnerProcessID == myPid &&
+                        te.th32ThreadID != myTid) {
+                        if (suspendedCount >= kMaxSuspendedThreads) {
+                            hitThreadCap = true;
+                            break;
+                        }
+                        HANDLE hThread = OpenThread(
+                            THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT,
+                            FALSE,
+                            te.th32ThreadID
+                        );
+                        if (hThread) {
+                            if (SuspendThread(hThread) != static_cast<DWORD>(-1)) {
+                                suspended[suspendedCount++].handle = hThread;
+                            } else {
+                                CloseHandle(hThread);
+                            }
+                        }
+                    }
+                    te.dwSize = sizeof(te);
+                } while (Thread32Next(snap, &te));
+            }
+            CloseHandle(snap);
+        }
+
+        if (snapFailed || hitThreadCap) {
+            ResumeAndCloseSuspended(suspended, suspendedCount);
+            if (snapFailed) {
+                break;
+            }
+            Sleep(1);
+            continue;
+        }
+
+        bool ripConflict = false;
+        for (size_t i = 0; i < suspendedCount; ++i) {
+            alignas(16) CONTEXT ctx{};
+            ctx.ContextFlags = CONTEXT_CONTROL;
+            if (!GetThreadContext(suspended[i].handle, &ctx)) {
+                ripConflict = true;
+                break;
+            }
+            if (ctx.Rip >= addr && ctx.Rip < addr + 4) {
+                ripConflict = true;
+                break;
+            }
+        }
+
+        if (!ripConflict) {
+            if (savedOrigOut) {
+                std::memcpy(savedOrigOut, ptr, 4);
+            }
+            uint32_t patchWord = 0;
+            std::memcpy(&patchWord, newBytes, sizeof(patchWord));
+            *reinterpret_cast<volatile uint32_t*>(ptr) = patchWord;
+            MemoryBarrier();
+            FlushInstructionCache(GetCurrentProcess(), ptr, 4);
+            patched = true;
+            ResumeAndCloseSuspended(suspended, suspendedCount);
+            break;
+        }
+
+        hadRipConflict = true;
+        ResumeAndCloseSuspended(suspended, suspendedCount);
+        Sleep(1);
+    }
 
     DWORD dummyProt = 0;
     VirtualProtect(ptr, 4, oldProt, &dummyProt);
-    FlushInstructionCache(GetCurrentProcess(), ptr, 4);
+
+    if (!patched) {
+        dtme::log::Error(
+            "%s: failed to patch 4 bytes safely at 0x%llx (ripConflict=%d, threadCap=%d, snapErr=%lu)",
+            opName,
+            static_cast<unsigned long long>(addr),
+            hadRipConflict ? 1 : 0,
+            hitThreadCap ? 1 : 0,
+            static_cast<unsigned long>(lastSnapErr)
+        );
+    }
+    return patched;
+}
+
+bool ApplyTailPatch(uintptr_t addr, uint8_t jmpRel8) {
+    const uint8_t patchBytes[4] = { 0x31, 0xC0, 0xEB, jmpRel8 };
+    if (!WriteCode4BytesSafe(addr, patchBytes, g_origTailBytes, "ApplyTailPatch")) {
+        return false;
+    }
     g_tailPatched = true;
     return true;
 }
@@ -548,27 +1035,18 @@ void RevertTailPatch() {
     if (!g_tailPatched || g_targets.is_owned_mod_tail == 0) {
         return;
     }
-    auto* ptr = reinterpret_cast<uint8_t*>(g_targets.is_owned_mod_tail);
-    DWORD oldProt = 0;
-    if (VirtualProtect(ptr, 4, PAGE_EXECUTE_READWRITE, &oldProt)) {
-        uint32_t origWord = 0;
-        std::memcpy(&origWord, g_origTailBytes, sizeof(origWord));
-        *reinterpret_cast<volatile uint32_t*>(ptr) = origWord;
-
-        DWORD dummyProt = 0;
-        VirtualProtect(ptr, 4, oldProt, &dummyProt);
-        FlushInstructionCache(GetCurrentProcess(), ptr, 4);
+    if (WriteCode4BytesSafe(g_targets.is_owned_mod_tail, g_origTailBytes, nullptr, "RevertTailPatch")) {
+        g_tailPatched = false;
     }
-    g_tailPatched = false;
 }
 
 void RollbackInstall() {
-    RevertTailPatch();
     if (g_mhInitialized) {
         MH_DisableHook(MH_ALL_HOOKS);
         MH_Uninitialize();
         g_mhInitialized = false;
     }
+    RevertTailPatch();
     g_origIsOwned = nullptr;
     g_origLoadShop = nullptr;
     g_origParseShop = nullptr;
@@ -679,6 +1157,11 @@ bool Install(uintptr_t moduleBase, const std::wstring& dllDir) {
         return false;
     }
 
+    if (!ApplyTailPatch(targets.is_owned_mod_tail, targets.jmp_rel8)) {
+        RollbackInstall();
+        return false;
+    }
+
     st = MH_EnableHook(MH_ALL_HOOKS);
     if (st != MH_OK) {
         dtme::log::Error("MH_EnableHook failed: %s", MH_StatusToString(st));
@@ -686,12 +1169,13 @@ bool Install(uintptr_t moduleBase, const std::wstring& dllDir) {
         return false;
     }
 
-    if (!ApplyTailPatch(targets.is_owned_mod_tail, targets.jmp_rel8)) {
-        RollbackInstall();
-        return false;
-    }
-
     g_installed = true;
+    if (*reinterpret_cast<const volatile uint8_t*>(targets.shop_once_guard) != 0) {
+        dtme::log::Warn(
+            "shop_once_guard is already non-zero at hook install (late attach); "
+            "vanilla shop will be recovered from Shop singleton on first load_shop call"
+        );
+    }
     dtme::log::Info("All 3 hooks + 4-byte is_owned_mod_tail patch installed successfully");
     return true;
 }

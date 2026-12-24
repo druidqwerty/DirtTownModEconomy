@@ -31,12 +31,16 @@ jobs:
       - name: Configure & Build Release (MSVC /MT, /W4 /WX)
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build
 
       - name: Run Offline Unit Tests & PE Verification (KERNEL32-only + 17 exports)
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
           .\build\test_mod_economy.exe .\build\VERSION.dll --skip-game-exe
           python tools/verify_prices.py --ci
 
@@ -44,29 +48,38 @@ jobs:
         id: pkg
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
           $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { "ci-$($env:GITHUB_SHA.Substring(0, 8))" }
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           $zipPath = "dist/DirtTownModEconomy-$tag-win64.zip"
-          python -c @"
-          import hashlib, zipfile
-          with zipfile.ZipFile(r'$zipPath', 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
-              zf.write('build/VERSION.dll', 'VERSION.dll')
-              zf.write('config/mod_shop_prices.toml', 'mod_shop_prices.toml')
-              zf.write('INSTALL.txt', 'INSTALL.txt')
-              zf.write('LICENSE', 'LICENSE')
+          $env:ZIP_PATH = $zipPath
+          $env:TAG = $tag
+          @'
+          import hashlib, os, zipfile
+
+          zip_path = os.environ["ZIP_PATH"]
+          tag = os.environ["TAG"]
+          with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+              zf.write("build/VERSION.dll", "VERSION.dll")
+              zf.write("config/mod_shop_prices.toml", "mod_shop_prices.toml")
+              zf.write("INSTALL.txt", "INSTALL.txt")
+              zf.write("LICENSE", "LICENSE")
           lines = []
           for p, label in [
-              ('build/VERSION.dll', 'VERSION.dll'),
-              ('config/mod_shop_prices.toml', 'mod_shop_prices.toml'),
-              (r'$zipPath', r'DirtTownModEconomy-$tag-win64.zip'),
+              ("build/VERSION.dll", "VERSION.dll"),
+              ("config/mod_shop_prices.toml", "mod_shop_prices.toml"),
+              (zip_path, f"DirtTownModEconomy-{tag}-win64.zip"),
           ]:
-              h = hashlib.sha256(open(p, 'rb').read()).hexdigest().upper()
-              lines.append(f'{h}  {label}')
-          open('dist/SHA256SUMS.txt', 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
-          print('\n'.join(lines))
-          "@
-          "zip_path=$zipPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+              with open(p, "rb") as f:
+                  h = hashlib.sha256(f.read()).hexdigest().upper()
+              lines.append(f"{h}  {label}")
+          with open("dist/SHA256SUMS.txt", "w", encoding="utf-8", newline="\n") as f:
+              f.write("\n".join(lines) + "\n")
+          print("\n".join(lines))
+          '@ | python -
+          "zip_path=$zipPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8NoBOM
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8NoBOM
 
       - name: Generate Cryptographic Build Provenance Attestation
         if: github.event_name != 'pull_request'
@@ -91,10 +104,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
           $tag = "${{ steps.pkg.outputs.tag }}"
           $zip = "${{ steps.pkg.outputs.zip_path }}"
           $notesFile = "docs/RELEASE_$tag.md"
-          if (gh release view $tag 2>$null) {
+          $PSNativeCommandUseErrorActionPreference = $false
+          gh release view $tag *> $null
+          $releaseExists = ($LASTEXITCODE -eq 0)
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($releaseExists) {
             gh release upload $tag $zip dist/SHA256SUMS.txt --clobber
           } elseif (Test-Path $notesFile) {
             gh release create $tag $zip dist/SHA256SUMS.txt --title "Dirt Town: Mod Economy $tag" --notes-file $notesFile

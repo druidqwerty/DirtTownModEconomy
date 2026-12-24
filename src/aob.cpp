@@ -9,8 +9,11 @@
 #include <Windows.h>
 
 #include <algorithm>
+#include <cstdarg>
+#include <cstddef>
 #include <cstdio>
 #include <cstring>
+#include <limits>
 #include <string>
 
 namespace dtme {
@@ -436,31 +439,88 @@ bool ResolveTargetsFromModule(
     }
 
     const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(moduleBase);
-    if (dos->e_magic != IMAGE_DOS_SIGNATURE || dos->e_lfanew < static_cast<LONG>(sizeof(IMAGE_DOS_HEADER))) {
+    if (dos->e_magic != IMAGE_DOS_SIGNATURE ||
+        dos->e_lfanew < static_cast<LONG>(sizeof(IMAGE_DOS_HEADER)) ||
+        dos->e_lfanew > 0x10000) {
         SetDiag(diagOut, "invalid DOS header");
         return false;
     }
 
-    const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(
-        moduleBase + static_cast<uintptr_t>(dos->e_lfanew)
-    );
+    const size_t ntOffset = static_cast<size_t>(dos->e_lfanew);
+    const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(moduleBase + ntOffset);
     if (nt->Signature != IMAGE_NT_SIGNATURE || nt->OptionalHeader.Magic != IMAGE_NT_OPTIONAL_HDR64_MAGIC) {
         SetDiag(diagOut, "invalid PE64 NT headers");
         return false;
     }
 
-    const IMAGE_SECTION_HEADER* sec = IMAGE_FIRST_SECTION(nt);
+    const size_t sizeOfImage = static_cast<size_t>(nt->OptionalHeader.SizeOfImage);
+    if (sizeOfImage < sizeof(IMAGE_NT_HEADERS64) ||
+        ntOffset > sizeOfImage - sizeof(IMAGE_NT_HEADERS64) ||
+        sizeOfImage > (std::numeric_limits<uintptr_t>::max)() - moduleBase) {
+        SetDiag(diagOut, "invalid PE64 SizeOfImage");
+        return false;
+    }
+
+    const size_t optHdrOff = ntOffset + offsetof(IMAGE_NT_HEADERS64, OptionalHeader);
+    const size_t optHdrSize = static_cast<size_t>(nt->FileHeader.SizeOfOptionalHeader);
+    if (optHdrSize < sizeof(IMAGE_OPTIONAL_HEADER64) ||
+        optHdrOff > sizeOfImage ||
+        optHdrSize > sizeOfImage - optHdrOff) {
+        SetDiag(diagOut, "PE64 OptionalHeader out of image bounds");
+        return false;
+    }
+
+    const size_t secTableOff = optHdrOff + optHdrSize;
     const WORD numSections = nt->FileHeader.NumberOfSections;
+    const size_t secTableBytes = static_cast<size_t>(numSections) * sizeof(IMAGE_SECTION_HEADER);
+    if (secTableOff > sizeOfImage || secTableBytes > sizeOfImage - secTableOff) {
+        SetDiag(diagOut, "PE64 section table out of image bounds");
+        return false;
+    }
+
+    const IMAGE_SECTION_HEADER* sec = IMAGE_FIRST_SECTION(nt);
     for (WORD i = 0; i < numSections; ++i) {
         char nameBuf[9]{};
         std::memcpy(nameBuf, sec[i].Name, 8);
         if (std::strcmp(nameBuf, ".text") == 0) {
+            const size_t secRva = static_cast<size_t>(sec[i].VirtualAddress);
             const size_t textSize = sec[i].Misc.VirtualSize > 0
                 ? static_cast<size_t>(sec[i].Misc.VirtualSize)
                 : static_cast<size_t>(sec[i].SizeOfRawData);
-            const uintptr_t textVA = moduleBase + static_cast<uintptr_t>(sec[i].VirtualAddress);
+            if (secRva > sizeOfImage || textSize > sizeOfImage - secRva) {
+                SetDiagFmt(diagOut, ".text section out of image bounds (rva=0x%zx, size=0x%zx, image=0x%zx)",
+                           secRva, textSize, sizeOfImage);
+                return false;
+            }
+
+            const uintptr_t textVA = moduleBase + secRva;
             const auto* textBytes = reinterpret_cast<const uint8_t*>(textVA);
-            return ResolveTargetsFromText(textBytes, textSize, textVA, out, diagOut);
+            if (!ResolveTargetsFromText(textBytes, textSize, textVA, out, diagOut)) {
+                return false;
+            }
+
+            auto inImage = [moduleBase, sizeOfImage](uintptr_t va) -> bool {
+                return va >= moduleBase && (va - moduleBase) < sizeOfImage;
+            };
+            if (!inImage(out.shop_singleton)) {
+                const uintptr_t badVa = out.shop_singleton;
+                out = ResolvedTargets{};
+                SetDiagFmt(diagOut, "shop_singleton VA 0x%llx outside image [0x%llx, 0x%llx)",
+                           static_cast<unsigned long long>(badVa),
+                           static_cast<unsigned long long>(moduleBase),
+                           static_cast<unsigned long long>(moduleBase + sizeOfImage));
+                return false;
+            }
+            if (!inImage(out.shop_once_guard)) {
+                const uintptr_t badVa = out.shop_once_guard;
+                out = ResolvedTargets{};
+                SetDiagFmt(diagOut, "shop_once_guard VA 0x%llx outside image [0x%llx, 0x%llx)",
+                           static_cast<unsigned long long>(badVa),
+                           static_cast<unsigned long long>(moduleBase),
+                           static_cast<unsigned long long>(moduleBase + sizeOfImage));
+                return false;
+            }
+            return true;
         }
     }
 

@@ -18,9 +18,19 @@ namespace dtme::log {
 namespace {
 
 CRITICAL_SECTION g_cs{};
-std::atomic<bool> g_csReady{false};
+INIT_ONCE g_csOnce = INIT_ONCE_STATIC_INIT;
+std::atomic<bool> g_acceptingLogs{false};
 std::atomic<bool> g_debugEnabled{false};
 HANDLE g_file = INVALID_HANDLE_VALUE;
+
+BOOL CALLBACK InitCriticalSectionOnce(PINIT_ONCE /*initOnce*/, PVOID /*param*/, PVOID* /*context*/) {
+    InitializeCriticalSection(&g_cs);
+    return TRUE;
+}
+
+void EnsureCriticalSection() {
+    InitOnceExecuteOnce(&g_csOnce, InitCriticalSectionOnce, nullptr, nullptr);
+}
 
 void EnsureParentDirectories(const std::wstring& filePath) {
     size_t lastSep = filePath.find_last_of(L"\\/");
@@ -69,9 +79,11 @@ void WriteAllLocked(const char* data, size_t len) {
 }
 
 void WriteV(const char* level, const char* fmt, va_list args) {
-    if (!g_csReady.load(std::memory_order_acquire) || !fmt) {
+    if (!g_acceptingLogs.load(std::memory_order_acquire) || !fmt) {
         return;
     }
+
+    EnsureCriticalSection();
 
     const char* safeLevel = (level && level[0] != '\0') ? level : "INFO";
 
@@ -96,20 +108,32 @@ void WriteV(const char* level, const char* fmt, va_list args) {
 
     char msg[2048]{};
     int msgLen = _vsnprintf_s(msg, sizeof(msg), _TRUNCATE, fmt, args);
-    if (msgLen < 0) {
+    const bool truncated = (msgLen < 0);
+    if (truncated) {
         msgLen = static_cast<int>(std::strlen(msg));
     }
 
+    static constexpr char kTruncatedMarker[] = "...[truncated]";
+    constexpr size_t kTruncatedMarkerLen = sizeof(kTruncatedMarker) - 1;
+
     std::string line;
-    line.reserve(static_cast<size_t>(hdrLen) + static_cast<size_t>(msgLen) + 2);
+    line.reserve(
+        static_cast<size_t>(hdrLen) +
+        static_cast<size_t>(msgLen) +
+        (truncated ? kTruncatedMarkerLen : 0u) +
+        2u
+    );
     line.append(header, static_cast<size_t>(hdrLen));
     line.append(msg, static_cast<size_t>(msgLen));
+    if (truncated) {
+        line.append(kTruncatedMarker, kTruncatedMarkerLen);
+    }
     line.push_back('\n');
 
-    const bool flushNow = (std::strcmp(safeLevel, "ERROR") == 0);
+    const bool flushNow = (std::strcmp(safeLevel, "DEBUG") != 0);
 
     EnterCriticalSection(&g_cs);
-    if (g_file != INVALID_HANDLE_VALUE) {
+    if (g_acceptingLogs.load(std::memory_order_relaxed) && g_file != INVALID_HANDLE_VALUE) {
         WriteAllLocked(line.data(), line.size());
         if (flushNow) {
             FlushFileBuffers(g_file);
@@ -121,18 +145,7 @@ void WriteV(const char* level, const char* fmt, va_list args) {
 } // namespace
 
 void Init(const std::wstring& logPath) {
-    static LONG s_initGuard = 0;
-    while (!g_csReady.load(std::memory_order_acquire)) {
-        if (InterlockedCompareExchange(&s_initGuard, 1, 0) == 0) {
-            if (!g_csReady.load(std::memory_order_relaxed)) {
-                InitializeCriticalSection(&g_cs);
-                g_csReady.store(true, std::memory_order_release);
-            }
-            InterlockedExchange(&s_initGuard, 0);
-            break;
-        }
-        Sleep(0);
-    }
+    EnsureCriticalSection();
 
     EnterCriticalSection(&g_cs);
     if (g_file != INVALID_HANDLE_VALUE) {
@@ -152,15 +165,13 @@ void Init(const std::wstring& logPath) {
             nullptr
         );
     }
+    const bool ready = (g_file != INVALID_HANDLE_VALUE);
+    g_acceptingLogs.store(ready, std::memory_order_release);
     LeaveCriticalSection(&g_cs);
 
-    Info("Logger initialized (pid=%lu)", static_cast<unsigned long>(GetCurrentProcessId()));
-
-    EnterCriticalSection(&g_cs);
-    if (g_file != INVALID_HANDLE_VALUE) {
-        FlushFileBuffers(g_file);
+    if (ready) {
+        Info("Logger initialized (pid=%lu)", static_cast<unsigned long>(GetCurrentProcessId()));
     }
-    LeaveCriticalSection(&g_cs);
 }
 
 void SetDebugEnabled(bool enabled) {
@@ -218,11 +229,14 @@ void Debug(const char* fmt, ...) {
 }
 
 void Shutdown(bool processTerminating) {
-    if (!g_csReady.load(std::memory_order_acquire)) {
+    if (!g_acceptingLogs.load(std::memory_order_acquire)) {
         return;
     }
 
+    EnsureCriticalSection();
+
     if (processTerminating) {
+        g_acceptingLogs.store(false, std::memory_order_release);
         if (TryEnterCriticalSection(&g_cs)) {
             if (g_file != INVALID_HANDLE_VALUE) {
                 FlushFileBuffers(g_file);
@@ -237,15 +251,13 @@ void Shutdown(bool processTerminating) {
     Info("Logger shutdown");
 
     EnterCriticalSection(&g_cs);
+    g_acceptingLogs.store(false, std::memory_order_release);
     if (g_file != INVALID_HANDLE_VALUE) {
         FlushFileBuffers(g_file);
         CloseHandle(g_file);
         g_file = INVALID_HANDLE_VALUE;
     }
     LeaveCriticalSection(&g_cs);
-
-    g_csReady.store(false, std::memory_order_release);
-    DeleteCriticalSection(&g_cs);
 }
 
 } // namespace dtme::log

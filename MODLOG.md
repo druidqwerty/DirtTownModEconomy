@@ -1,5 +1,40 @@
 # MODLOG — Dirt Town: Mod Economy
 
+## v1.0.1 (2026-12-24)
+
+### Comprehensive Audit (Code/CI, Economy/Taglines, Multiplayer/Shop UI)
+- **Code & CI audit:** Identified and fixed 1 critical late-attach startup race, 9 high-priority concurrency/memory/UTF-8/clamping/multi-account/CI bugs, and 13 medium/low edge cases.
+- **Economy & 17-map income audit:** Verified total map quest+sold income (`12.90M cr` across 2 vanilla + 15 Workshop maps), rebalanced 6 pricing outliers, and corrected 31 factual/semantic tagline inaccuracies across both EN and RU (`21` total `[[body]]` operating weights + `10` technical descriptions).
+- **Multiplayer & Shop UI reverse-engineering (`dirttown.exe` build `20263572033`):**
+  - Verified `OwnedState` (`*(Game + 0xe058)`): `use_alt_state (+0x70)` / `alt_classes (+0x78)` / `alt_credits (+0xa8)` are unused reserved fields; test-drive and Workshop map starting credits work cleanly with our hooks.
+  - Verified data-stamp handshake (`0x1408dbca0`): hashes disk `data.pack` tree only -> zero co-op join incompatibility between modded and unmodded clients.
+  - Verified all 4 co-op scenarios (`buy_exec` `0x140d646d0`, packet `0x19` host handler `0x140bca8f0`, Forward Station check `0x140cd1920`, `record_found` `0x140d61b00`): ownership is client-authoritative (`player/owned.toml`); driving another player's mod vehicle never grants a free unlock; a guest without `VERSION.dll` can spawn mods freely on a modded host (documented).
+  - Verified Shop UI (`0x14130f6a0`) and Dispatch UI (`0x141317cf0`) use dynamic `std::vector` containers (zero fixed-array limits on 129+ items) and confirmed the `ud2` (`0x1413177c4`) invariant requiring every Shop entry to exist in `station_items()`.
+
+### Fixes Implemented
+- **`src/hooks.cpp` / `src/dllmain.cpp` / `src/aob.cpp`:**
+  - Added late-attach self-healing (`RecoverVanillaShopFromSingletonLocked`) reading exact `0x48`-byte `ShopEntry` records without resetting `shop_once_guard` (no double `atexit`).
+  - Non-destructive `RebuildShopLocked` parsing into local `Shop tempShop{}` with automatic clean-vanilla fallback in both `RebuildShopLocked` and `Hook_parse_shop` before destroying the old singleton.
+  - Recursive `CRITICAL_SECTION` (`INIT_ONCE`) + `t_inRebuildShop` guard; stack-allocated thread suspension + `RIP` window check (`WriteCode4BytesSafe`) for 4-byte `ApplyTailPatch`/`RevertTailPatch`; `ApplyTailPatch` applied before `MH_EnableHook(MH_ALL_HOOKS)`.
+  - `GET_MODULE_HANDLE_EX_FLAG_PIN` + `g_stopping` guard in `dllmain.cpp`; overflow-safe PE header/section/`shop_singleton`/`shop_once_guard` image-bounds validation in `aob.cpp`; multiline TOML tracking in `ExtractRootTomlSections`; `Hook_is_owned` keeps `id->len > 256` mod items free.
+- **`src/config.h` / `src/config.cpp` / `src/logger.cpp`:**
+  - Added `ItemPriceRule::has_price`, transactional `ParseConfigToml`, float32/UI-safe clamping (`price_multiplier` `[0.01, 1000.0]`, `kMaxShopPrice = 100M`), strict UTF-8 validation (`U+FFFD` replacement) in `EscapeTomlString`, low manual price `< 250` preservation with `mult < 1.0`, `default_*_price = 0.0` free support, and tagline-only `.local.toml` fallthrough to auto-pricing.
+  - Multi-account `ShouldUseRussian` and `ScanUnlistedModItemTomls` sorted by `settings.machine.toml` `ftLastWriteTime` desc (`mods` > `workshop-mods` > newest `version`), plus multiline `[...]` / `"""` / inline `engine = { power = ... }` TOML scanner.
+  - `logger.cpp`: one-time `INIT_ONCE` `CRITICAL_SECTION` (never deleted), `g_acceptingLogs` shutdown gate, `FlushFileBuffers` on `INFO`/`WARN`/`ERROR`, and `...[truncated]` marker.
+- **`config/mod_shop_prices.toml`, `tools/verify_prices.py`, `.github/workflows/release.yml`, `workshop/dt_wsupload.py`:**
+  - Rebalanced `fo_volvo_r100` (`430k`), `iron_ridge_flowmaster` (`95k`), `stackerhdf` (`115k`), `hauler_l30d..l60d` (`145k/195k/245k/305k`), `basalto_tr300` (`375k`), `spreader_kit` (`26k`) and corrected all 31 EN/RU taglines (byte-synced to `workshop/content/mod_shop_prices.toml`).
+  - Added `$ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $true`, safe `gh release view` check, stdin Python packaging, and `utf8NoBOM` in CI workflow + reusable template; checked all Steamworks return values and expanded `FORBIDDEN_EXTS` in `dt_wsupload.py`.
+
+### Verification Evidence (`v1.0.1`)
+- **Independent Audit (`critic-2`, Neon XHigh):** **VERDICT: PASS** (0 real defects across all 12 modified files).
+- **Offline Unit Tests (`test_mod_economy.exe`):** **8/8 PASS** (normal against real `dirttown.exe` + `--skip-game-exe`; strictly `KERNEL32.dll`-only + 17/17 forwarders).
+- **Price & Combined Shop Validation:** `verify_prices.py` (normal + `--ci`) **100% PASS** (`37` mods, `125` items, `min=750.0`, `max=1850000.0`, `sum=34450050.0`); simulated combined EN+RU `shop.toml` strict parse **PASS** (`126` sections each).
+- **Live Verification (`Dirt Town 0.2.0`, build `20263572033`, Save-Guard 249 files):**
+  - Steam-guarded silent launches (`PID 44260`, `PID 40956`): 13/13 AOB resolved with ASLR, `WriteCode4BytesSafe` + 3 hooks installed in ~100 ms with 0 suspended-thread deadlocks, 116 Workshop mod items loaded into `station_items`, 0 warnings/errors.
+  - Post-test Save-Guard SHA-256 verification: **249/249 files 100% match (`ALL_MATCH=True`)**.
+
+---
+
 ## v1.0.0 (2026-12-24)
 
 ### Reverse Engineering & Root Cause (`Dirt Town 0.2.0`, build `20263572033`)
