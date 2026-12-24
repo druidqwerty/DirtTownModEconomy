@@ -2,6 +2,7 @@
 #include "aob.h"
 #include "config.h"
 #include "logger.h"
+#include "sync_codec.h"
 
 #include <MinHook.h>
 
@@ -21,6 +22,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <limits>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -82,12 +84,36 @@ static_assert(offsetof(ShopEntry, id) == 0x00, "ShopEntry::id offset");
 static_assert(offsetof(ShopEntry, tagline) == 0x20, "ShopEntry::tagline offset");
 static_assert(offsetof(ShopEntry, price) == 0x40, "ShopEntry::price offset");
 
-using FnIsOwned        = bool(__fastcall*)(void* self, const LibstdcxxStringView* id);
-using FnFindShopEntry  = const void*(__fastcall*)(const LibstdcxxStringView* id);
-using FnLoadShop       = Shop*(__fastcall*)();
-using FnParseShop      = Shop*(__fastcall*)(Shop* sretOut, const LibstdcxxString* text);
-using FnShopDtor       = void(__fastcall*)();
-using FnStationItems   = StationItemSpan*(__fastcall*)(StationItemSpan* out);
+struct LibstdcxxByteVec {
+    uint8_t* data;
+    size_t size;
+    size_t cap;
+};
+static_assert(sizeof(LibstdcxxByteVec) == 24, "LibstdcxxByteVec must be 24 bytes");
+static_assert(offsetof(LibstdcxxByteVec, data) == 0x00, "LibstdcxxByteVec::data offset");
+static_assert(offsetof(LibstdcxxByteVec, size) == 0x08, "LibstdcxxByteVec::size offset");
+static_assert(offsetof(LibstdcxxByteVec, cap) == 0x10, "LibstdcxxByteVec::cap offset");
+
+constexpr size_t kNetSessionPeersDataOff  = 0x1460; // void**
+constexpr size_t kNetSessionPeersCountOff = 0x1468; // size_t
+constexpr size_t kNetSessionIsHostOff     = 0x1BBC; // uint8_t
+constexpr size_t kMaxSessionPeersScan     = 64;
+
+constexpr size_t kPeerLinkOff             = 0x00;   // void*
+constexpr size_t kPeerPlayerIdOff         = 0x08;   // int32_t
+constexpr size_t kPeerIsHostPeerOff       = 0x0C;   // uint8_t
+
+constexpr size_t kLinkVtblSendOff         = 0x10;   // void(__fastcall*)(void*, uint8_t, const uint8_t*, uint32_t)
+constexpr size_t kLinkVtblIsOpenOff       = 0x30;   // bool(__fastcall*)(void*)
+static_assert((kLinkVtblSendOff % sizeof(void*)) == 0, "kLinkVtblSendOff must be pointer-aligned");
+static_assert((kLinkVtblIsOpenOff % sizeof(void*)) == 0, "kLinkVtblIsOpenOff must be pointer-aligned");
+
+using FnIsOwned          = bool(__fastcall*)(void* self, const LibstdcxxStringView* id);
+using FnFindShopEntry    = const void*(__fastcall*)(const LibstdcxxStringView* id);
+using FnLoadShop         = Shop*(__fastcall*)();
+using FnParseShop        = Shop*(__fastcall*)(Shop* sretOut, const LibstdcxxString* text);
+using FnShopDtor         = void(__fastcall*)();
+using FnStationItems     = StationItemSpan*(__fastcall*)(StationItemSpan* out);
 using FnGetModRegistry   = void*(__fastcall*)();
 using FnFindModItem      = const void*(__fastcall*)(void* reg, const LibstdcxxStringView* id);
 using FnGetModGen        = uint64_t(__fastcall*)();
@@ -95,6 +121,13 @@ using FnSerializeHello   = void(__fastcall*)(void* msg, void* outBuf);
 using FnDeserializeHello = bool(__fastcall*)(const uint8_t* data, size_t len, void* out);
 using FnCheckDataStamp   = LibstdcxxString*(__fastcall*)(LibstdcxxString* sretOut, uint64_t joinerStamp, uint64_t hostStamp);
 using FnGameOperatorNew  = void*(__fastcall*)(size_t size);
+using FnHandleNetMessage = void(__fastcall*)(void* session, void* world, void* peer, const LibstdcxxByteVec* frame);
+using FnSerializeWelcome = void(__fastcall*)(const void* msg, void* outBuf);
+using FnNetSessionDtor   = void(__fastcall*)(void* session);
+using FnNetSessionLeave  = void(__fastcall*)(void* session, double flushSec);
+using FnNetPeerDrop      = void(__fastcall*)(void* session, void* world, size_t peerIdx);
+using FnLinkSend         = void(__fastcall*)(void* link, uint8_t ch, const uint8_t* data, uint32_t len);
+using FnLinkIsOpen       = bool(__fastcall*)(void* link);
 
 INIT_ONCE g_shopLockOnce = INIT_ONCE_STATIC_INIT;
 CRITICAL_SECTION g_shopLock{};
@@ -119,8 +152,11 @@ struct ShopLockGuard {
 
 std::atomic<bool> g_shopInitialized{false};
 std::atomic<uint64_t> g_lastModGen{0};
-std::atomic<bool> g_economyEnabled{false};
+std::atomic<bool> g_localEconomyEnabled{false};
 std::atomic<bool> g_requireModInCoop{true};
+std::atomic<uint64_t> g_syncConfigGen{0};
+std::atomic<uint64_t> g_lastSyncConfigGen{0};
+std::atomic<bool> g_hasHostSyncActive{false};
 
 constexpr size_t   kHelloTickrateOffset = 0x40;
 constexpr uint16_t kCoopTagMask         = 0xFC00u;
@@ -146,6 +182,8 @@ bool g_capturedVanilla = false;
 std::string g_vanillaShopToml;
 std::unordered_set<std::string> g_vanillaShopSections;
 Config g_config;
+bool g_hasHostSyncConfig = false;
+dtme::sync::HostSyncPayload g_hostSyncPayload{};
 std::wstring g_dllDir;
 
 ResolvedTargets g_targets{};
@@ -164,6 +202,11 @@ FnSerializeHello   g_origSerializeHello   = nullptr;
 FnDeserializeHello g_origDeserializeHello = nullptr;
 FnCheckDataStamp   g_origCheckDataStamp   = nullptr;
 FnGameOperatorNew  g_gameOpNew            = nullptr;
+FnHandleNetMessage g_origHandleNetMessage = nullptr;
+FnSerializeWelcome g_origSerializeWelcome = nullptr;
+FnNetSessionDtor   g_origNetSessionDtor   = nullptr;
+FnNetSessionLeave  g_origNetSessionLeave  = nullptr;
+FnNetPeerDrop      g_origNetPeerDrop      = nullptr;
 
 uint8_t g_origTailBytes[4]{};
 bool g_tailPatched = false;
@@ -173,6 +216,8 @@ bool g_installed = false;
 thread_local bool t_captureVanilla = false;
 thread_local bool t_inRebuildShop = false;
 thread_local bool t_lastJoinerHasMod = false;
+thread_local bool t_joinerHasModForWelcome = false;
+thread_local bool t_welcomeSerialized = false;
 
 std::string_view TrimAsciiView(std::string_view sv) {
     size_t start = 0;
@@ -701,7 +746,39 @@ bool RecoverVanillaShopFromSingletonLocked(const Shop* s) {
     return true;
 }
 
-void RebuildShopLocked(uint64_t gen, bool reloadConfig) {
+Config GetEffectiveConfigLocked() {
+    if (g_hasHostSyncConfig) {
+        return dtme::sync::MergeHostSyncConfig(g_config, g_hostSyncPayload);
+    }
+    return g_config;
+}
+
+void ClearHostSyncConfig(const char* reason) {
+    if (!g_hasHostSyncActive.load(std::memory_order_acquire)) {
+        return;
+    }
+    bool cleared = false;
+    uint64_t newGen = 0;
+    {
+        ShopLockGuard lock;
+        if (g_hasHostSyncConfig) {
+            g_hasHostSyncConfig = false;
+            g_hasHostSyncActive.store(false, std::memory_order_release);
+            g_hostSyncPayload = dtme::sync::HostSyncPayload{};
+            newGen = g_syncConfigGen.fetch_add(1, std::memory_order_release) + 1;
+            cleared = true;
+        }
+    }
+    if (cleared) {
+        dtme::log::Info(
+            "Co-op host sync config cleared (%s, gen=%llu); restoring local economy settings",
+            reason ? reason : "unspecified",
+            static_cast<unsigned long long>(newGen)
+        );
+    }
+}
+
+void RebuildShopLocked(uint64_t gen, bool reloadConfig, const char* reason) {
     if (!g_shopSingleton || !g_origParseShop || !g_shopDtor) {
         return;
     }
@@ -716,16 +793,21 @@ void RebuildShopLocked(uint64_t gen, bool reloadConfig) {
         Config freshCfg{};
         LoadConfigFromDir(g_dllDir, freshCfg);
         dtme::log::SetDebugEnabled(freshCfg.settings.debug_log);
-        g_economyEnabled.store(freshCfg.settings.enabled, std::memory_order_release);
+        g_localEconomyEnabled.store(freshCfg.settings.enabled, std::memory_order_release);
         g_requireModInCoop.store(freshCfg.settings.require_mod_in_coop, std::memory_order_release);
         g_config = std::move(freshCfg);
     }
 
+    const Config effectiveCfg = GetEffectiveConfigLocked();
     BuiltShopAppend built{};
-    if (g_config.settings.enabled) {
-        built = BuildCurrentModShopTomlLocked(g_config);
-    } else if (reloadConfig) {
-        dtme::log::Info("Config reloaded with enabled=false; keeping vanilla shop only");
+    if (effectiveCfg.settings.enabled) {
+        built = BuildCurrentModShopTomlLocked(effectiveCfg);
+    } else if (reloadConfig || g_hasHostSyncConfig) {
+        dtme::log::Info(
+            g_hasHostSyncConfig
+                ? "Effective config has enabled=false (from host sync); keeping vanilla shop only"
+                : "Config reloaded with enabled=false; keeping vanilla shop only"
+        );
     }
 
     std::string combined;
@@ -755,9 +837,10 @@ void RebuildShopLocked(uint64_t gen, bool reloadConfig) {
         g_shopDtor();
         std::memcpy(g_shopSingleton, &tempShop, sizeof(Shop));
         dtme::log::Info(
-            "Shop rebuilt (%s): mod_gen=%llu, explicit=%zu, auto_priced=%zu, skipped_free=%zu, fallback=%d, total entries=%zu",
-            reloadConfig ? "mod reload" : "late-attach recovery",
+            "Shop rebuilt (%s): mod_gen=%llu, host_sync=%d, explicit=%zu, auto_priced=%zu, skipped_free=%zu, fallback=%d, total entries=%zu",
+            reason ? reason : (reloadConfig ? "mod reload" : "late-attach recovery"),
             static_cast<unsigned long long>(gen),
+            g_hasHostSyncConfig ? 1 : 0,
             usedVanillaFallback ? static_cast<size_t>(0) : built.explicit_count,
             usedVanillaFallback ? static_cast<size_t>(0) : built.auto_priced_count,
             usedVanillaFallback ? static_cast<size_t>(0) : built.skipped_free_count,
@@ -782,9 +865,10 @@ Shop* __fastcall Hook_parse_shop(Shop* out, const LibstdcxxString* text) {
         g_capturedVanilla = true;
         dtme::log::Debug("Indexed %zu vanilla shop.toml root sections/keys", g_vanillaShopSections.size());
 
+        const Config effectiveCfg = GetEffectiveConfigLocked();
         BuiltShopAppend built{};
-        if (g_config.settings.enabled) {
-            built = BuildCurrentModShopTomlLocked(g_config);
+        if (effectiveCfg.settings.enabled) {
+            built = BuildCurrentModShopTomlLocked(effectiveCfg);
         }
 
         std::string combined;
@@ -810,8 +894,9 @@ Shop* __fastcall Hook_parse_shop(Shop* out, const LibstdcxxString* text) {
 
         const size_t totalEntries = target ? target->count : 0;
         dtme::log::Info(
-            "Shop parsed: vanilla=%zu B, explicit=%zu, auto_priced=%zu, skipped_free=%zu, append=%zu B, fallback=%d, total Shop entries=%zu",
+            "Shop parsed: vanilla=%zu B, host_sync=%d, explicit=%zu, auto_priced=%zu, skipped_free=%zu, append=%zu B, fallback=%d, total Shop entries=%zu",
             g_vanillaShopToml.size(),
+            g_hasHostSyncConfig ? 1 : 0,
             usedVanillaFallback ? static_cast<size_t>(0) : built.explicit_count,
             usedVanillaFallback ? static_cast<size_t>(0) : built.auto_priced_count,
             usedVanillaFallback ? static_cast<size_t>(0) : built.skipped_free_count,
@@ -826,10 +911,12 @@ Shop* __fastcall Hook_parse_shop(Shop* out, const LibstdcxxString* text) {
 }
 
 Shop* __fastcall Hook_load_shop() {
-    // Lock-free fast path
+    // Lock-free fast path (checks both mod_gen and host sync_gen)
     if (g_shopInitialized.load(std::memory_order_acquire)) {
         const uint64_t gen = g_getModGen();
-        if (gen == g_lastModGen.load(std::memory_order_acquire)) {
+        const uint64_t syncGen = g_syncConfigGen.load(std::memory_order_acquire);
+        if (gen == g_lastModGen.load(std::memory_order_acquire) &&
+            syncGen == g_lastSyncConfigGen.load(std::memory_order_acquire)) {
             return g_shopSingleton;
         }
     }
@@ -845,6 +932,7 @@ Shop* __fastcall Hook_load_shop() {
         } guard;
         t_captureVanilla = true;
 
+        const uint64_t syncGen = g_syncConfigGen.load(std::memory_order_acquire);
         Shop* s = g_origLoadShop();
         const uint64_t gen = g_getModGen();
 
@@ -855,7 +943,7 @@ Shop* __fastcall Hook_load_shop() {
                     "Recovered vanilla shop from pre-initialized Shop singleton (entries=%zu)",
                     s ? s->count : 0
                 );
-                RebuildShopLocked(gen, /*reloadConfig=*/false);
+                RebuildShopLocked(gen, /*reloadConfig=*/false, "late-attach recovery");
             } else {
                 dtme::log::Warn(
                     "load_shop returned without triggering parse_shop and singleton recovery failed (entries=%zu)",
@@ -864,29 +952,46 @@ Shop* __fastcall Hook_load_shop() {
             }
         } else {
             dtme::log::Info(
-                "Shop initialized (mod_gen=%llu, entries=%zu)",
+                "Shop initialized (mod_gen=%llu, host_sync=%d, entries=%zu)",
                 static_cast<unsigned long long>(gen),
+                g_hasHostSyncConfig ? 1 : 0,
                 s ? s->count : 0
             );
         }
 
         g_lastModGen.store(gen, std::memory_order_release);
+        g_lastSyncConfigGen.store(syncGen, std::memory_order_release);
         g_shopInitialized.store(true, std::memory_order_release);
         return s ? s : g_shopSingleton;
     }
 
     const uint64_t gen = g_getModGen();
-    if (gen == g_lastModGen.load(std::memory_order_relaxed)) {
+    const uint64_t syncGen = g_syncConfigGen.load(std::memory_order_acquire);
+    const bool modChanged = (gen != g_lastModGen.load(std::memory_order_relaxed));
+    const bool syncChanged = (syncGen != g_lastSyncConfigGen.load(std::memory_order_relaxed));
+    if (!modChanged && !syncChanged) {
         return g_shopSingleton;
     }
 
     if (!g_capturedVanilla) {
         g_lastModGen.store(gen, std::memory_order_release);
+        g_lastSyncConfigGen.store(syncGen, std::memory_order_release);
         return g_shopSingleton;
     }
 
-    RebuildShopLocked(gen, /*reloadConfig=*/true);
+    const char* reason = nullptr;
+    if (modChanged && syncChanged) {
+        reason = g_hasHostSyncConfig ? "mod reload + host sync" : "mod reload + host sync cleared";
+    } else if (modChanged) {
+        reason = "mod reload";
+    } else {
+        reason = g_hasHostSyncConfig ? "host sync" : "host sync cleared";
+    }
+
+    // Only reload disk config when mod_gen changed; never wipe g_hostSyncPayload on mod reload.
+    RebuildShopLocked(gen, /*reloadConfig=*/modChanged, reason);
     g_lastModGen.store(gen, std::memory_order_release);
+    g_lastSyncConfigGen.store(syncGen, std::memory_order_release);
     return g_shopSingleton;
 }
 
@@ -942,7 +1047,8 @@ void AssignLibstdcxxRejection(LibstdcxxString* str, const char* msg, size_t len)
 }
 
 void __fastcall Hook_serialize_hello(void* msg, void* outBuf) {
-    if (msg && g_economyEnabled.load(std::memory_order_acquire)) {
+    ClearHostSyncConfig("dialing host");
+    if (msg && g_localEconomyEnabled.load(std::memory_order_acquire)) {
         auto* hzPtr = reinterpret_cast<uint16_t*>(static_cast<uint8_t*>(msg) + kHelloTickrateOffset);
         struct TickrateTagGuard {
             uint16_t* ptr;
@@ -964,12 +1070,14 @@ void __fastcall Hook_serialize_hello(void* msg, void* outBuf) {
 
 bool __fastcall Hook_deserialize_hello(const uint8_t* data, size_t len, void* out) {
     t_lastJoinerHasMod = false;
+    t_joinerHasModForWelcome = false;
     const bool ok = g_origDeserializeHello(data, len, out);
     if (ok && out) {
         auto* hzPtr = reinterpret_cast<uint16_t*>(static_cast<uint8_t*>(out) + kHelloTickrateOffset);
         const uint16_t rawHz = *hzPtr;
         if ((rawHz & kCoopTagMask) == kCoopTagValue) {
             t_lastJoinerHasMod = true;
+            t_joinerHasModForWelcome = true;
             *hzPtr = static_cast<uint16_t>(rawHz & kCoopTickrateMask);
         }
     }
@@ -986,13 +1094,15 @@ LibstdcxxString* __fastcall Hook_check_data_stamp(
 
     LibstdcxxString* res = g_origCheckDataStamp(sretOut, joinerStamp, hostStamp);
     if (res && res->_M_len != 0) {
+        t_joinerHasModForWelcome = false;
         return res;
     }
 
     if (res &&
-        g_economyEnabled.load(std::memory_order_acquire) &&
+        g_localEconomyEnabled.load(std::memory_order_acquire) &&
         g_requireModInCoop.load(std::memory_order_acquire)) {
         if (!joinerHasMod) {
+            t_joinerHasModForWelcome = false;
             dtme::log::Info(
                 "Co-op joiner rejected: Dirt Town Mod Economy required by host (require_mod_in_coop = true)"
             );
@@ -1003,6 +1113,213 @@ LibstdcxxString* __fastcall Hook_check_data_stamp(
     }
 
     return res;
+}
+
+void __fastcall Hook_serialize_welcome(const void* msg, void* outBuf) {
+    t_welcomeSerialized = true;
+    g_origSerializeWelcome(msg, outBuf);
+}
+
+void __fastcall Hook_net_session_dtor(void* session) {
+    ClearHostSyncConfig("session destroyed");
+    g_origNetSessionDtor(session);
+}
+
+void __fastcall Hook_net_session_leave(void* session, double flushSec) {
+    ClearHostSyncConfig("session leave");
+    g_origNetSessionLeave(session, flushSec);
+}
+
+void __fastcall Hook_net_peer_drop(void* session, void* world, size_t peerIdx) {
+    if (session && (*(reinterpret_cast<const uint8_t*>(session) + kNetSessionIsHostOff) == 0)) {
+        const auto* sessionBytes = static_cast<const uint8_t*>(session);
+        void* const* peersData = nullptr;
+        size_t peersCount = 0;
+        std::memcpy(&peersData, sessionBytes + kNetSessionPeersDataOff, sizeof(peersData));
+        std::memcpy(&peersCount, sessionBytes + kNetSessionPeersCountOff, sizeof(peersCount));
+        if (peersData != nullptr && peersCount <= kMaxSessionPeersScan && peerIdx < peersCount) {
+            void* peer = peersData[peerIdx];
+            if (peer && (*(reinterpret_cast<const uint8_t*>(peer) + kPeerIsHostPeerOff) != 0)) {
+                ClearHostSyncConfig("host peer disconnected");
+            }
+        }
+    }
+    g_origNetPeerDrop(session, world, peerIdx);
+}
+
+void __fastcall Hook_HandleNetMessage(
+    void* session,
+    void* world,
+    void* peer,
+    const LibstdcxxByteVec* frame
+) {
+    const bool isHost = session &&
+        (*(reinterpret_cast<const uint8_t*>(session) + kNetSessionIsHostOff) != 0);
+
+    // Defense-in-depth: a host must never keep stale host-synced config from a prior client session.
+    if (isHost) {
+        ClearHostSyncConfig("hosting session");
+    }
+
+    // Client receive path: intercept Host -> Client economy sync frame (opcode 0x7E)
+    if (!isHost && frame && frame->data && frame->size > 0 &&
+        frame->data[0] == dtme::sync::kSyncOpcode) {
+        const bool fromHostPeer = peer &&
+            (*(reinterpret_cast<const uint8_t*>(peer) + kPeerIsHostPeerOff) != 0);
+        if (!fromHostPeer) {
+            dtme::log::Warn(
+                "Co-op sync packet (0x%02X, %zu B) ignored: sender is not host peer",
+                static_cast<unsigned>(dtme::sync::kSyncOpcode),
+                frame->size
+            );
+            return;
+        }
+
+        dtme::sync::HostSyncPayload payload{};
+        std::string err;
+        if (!dtme::sync::DecodeHostSyncPacket(frame->data, frame->size, payload, &err)) {
+            dtme::log::Warn(
+                "Co-op sync packet rejected (%zu B): %s",
+                frame->size,
+                err.empty() ? "invalid packet" : err.c_str()
+            );
+            return;
+        }
+
+        const bool hostEnabled = payload.enabled;
+        const bool hostAutoPrice = payload.auto_price_unlisted;
+        const double hostMult = payload.price_multiplier;
+        const double hostVehPct = payload.vehicle_price_percent;
+        const double hostTrlPct = payload.trailer_price_percent;
+        const double hostAttPct = payload.attachment_price_percent;
+        const size_t hostItemCount = payload.items.size();
+
+        uint64_t newSyncGen = 0;
+        {
+            ShopLockGuard lock;
+            g_hostSyncPayload = std::move(payload);
+            g_hasHostSyncConfig = true;
+            g_hasHostSyncActive.store(true, std::memory_order_release);
+            newSyncGen = g_syncConfigGen.fetch_add(1, std::memory_order_release) + 1;
+        }
+
+        dtme::log::Info(
+            "Co-op sync applied from host (gen=%llu): enabled=%d, auto_price=%d, mult=%.3f, veh=%.1f%%, trl=%.1f%%, att=%.1f%%, items=%zu",
+            static_cast<unsigned long long>(newSyncGen),
+            hostEnabled ? 1 : 0,
+            hostAutoPrice ? 1 : 0,
+            hostMult,
+            hostVehPct,
+            hostTrlPct,
+            hostAttPct,
+            hostItemCount
+        );
+        return;
+    }
+
+    // Client receive path: clear host sync immediately if host sends Bye (opcode 0x0F), then forward normally.
+    if (!isHost && frame && frame->data && frame->size > 0 && frame->data[0] == 0x0Fu &&
+        peer && (*(reinterpret_cast<const uint8_t*>(peer) + kPeerIsHostPeerOff) != 0)) {
+        ClearHostSyncConfig("host sent bye");
+    }
+
+    // Host send path: after accepting a modded joiner (Hello opcode 0x01 -> Welcome serialized), push config sync
+    if (isHost && frame && frame->data && frame->size > 0 && frame->data[0] == 0x01u) {
+        struct WelcomeSyncGuard {
+            WelcomeSyncGuard() {
+                t_joinerHasModForWelcome = false;
+                t_welcomeSerialized = false;
+            }
+            ~WelcomeSyncGuard() {
+                t_joinerHasModForWelcome = false;
+                t_welcomeSerialized = false;
+            }
+            WelcomeSyncGuard(const WelcomeSyncGuard&) = delete;
+            WelcomeSyncGuard& operator=(const WelcomeSyncGuard&) = delete;
+        } syncGuard;
+
+        g_origHandleNetMessage(session, world, peer, frame);
+
+        if (t_welcomeSerialized && t_joinerHasModForWelcome && peer) {
+            const auto* sessionBytes = static_cast<const uint8_t*>(session);
+            void* const* peersData = nullptr;
+            size_t peersCount = 0;
+            std::memcpy(&peersData, sessionBytes + kNetSessionPeersDataOff, sizeof(peersData));
+            std::memcpy(&peersCount, sessionBytes + kNetSessionPeersCountOff, sizeof(peersCount));
+
+            bool peerPresent = false;
+            if (peersData != nullptr && peersCount > 0 && peersCount <= kMaxSessionPeersScan) {
+                for (size_t i = 0; i < peersCount; ++i) {
+                    if (peersData[i] == peer) {
+                        peerPresent = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!peerPresent) {
+                dtme::log::Debug(
+                    "Co-op sync skipped: peer no longer in session->peers (count=%zu)",
+                    peersCount
+                );
+                return;
+            }
+
+            void* link = nullptr;
+            std::memcpy(&link, static_cast<const uint8_t*>(peer) + kPeerLinkOff, sizeof(link));
+            if (!link) {
+                dtme::log::Debug("Co-op sync skipped: peer link is null");
+                return;
+            }
+
+            void* const* vtbl = nullptr;
+            std::memcpy(&vtbl, link, sizeof(vtbl));
+            if (!vtbl) {
+                dtme::log::Debug("Co-op sync skipped: peer link vtable is null");
+                return;
+            }
+
+            const auto fnIsOpen = reinterpret_cast<FnLinkIsOpen>(vtbl[kLinkVtblIsOpenOff / sizeof(void*)]);
+            const auto fnSend   = reinterpret_cast<FnLinkSend>(vtbl[kLinkVtblSendOff / sizeof(void*)]);
+            if (!fnIsOpen || !fnSend) {
+                dtme::log::Debug("Co-op sync skipped: peer link vtable entry is null");
+                return;
+            }
+
+            if (!fnIsOpen(link)) {
+                dtme::log::Debug("Co-op sync skipped: peer link is not open");
+                return;
+            }
+
+            std::vector<uint8_t> pkt;
+            size_t ruleCount = 0;
+            {
+                ShopLockGuard lock;
+                pkt = dtme::sync::EncodeHostSyncPacket(g_config);
+                ruleCount = g_config.items.size();
+            }
+
+            if (!pkt.empty() && pkt.size() <= static_cast<size_t>((std::numeric_limits<uint32_t>::max)())) {
+                fnSend(link, 0, pkt.data(), static_cast<uint32_t>(pkt.size()));
+                int32_t peerPlayerId = -1;
+                std::memcpy(&peerPlayerId, static_cast<const uint8_t*>(peer) + kPeerPlayerIdOff, sizeof(peerPlayerId));
+                dtme::log::Info(
+                    "Co-op sync sent to modded joiner (player_id=%d): %zu bytes, %zu item rules",
+                    peerPlayerId,
+                    pkt.size(),
+                    ruleCount
+                );
+            } else {
+                dtme::log::Warn(
+                    "Co-op sync skipped: encoded host sync packet is empty or oversized (%zu B)",
+                    pkt.size()
+                );
+            }
+        }
+        return;
+    }
+
+    g_origHandleNetMessage(session, world, peer, frame);
 }
 
 struct SuspendedThread {
@@ -1176,7 +1493,20 @@ void RollbackInstall() {
     g_origDeserializeHello = nullptr;
     g_origCheckDataStamp = nullptr;
     g_gameOpNew = nullptr;
-    g_economyEnabled.store(false, std::memory_order_release);
+    g_origHandleNetMessage = nullptr;
+    g_origSerializeWelcome = nullptr;
+    g_origNetSessionDtor = nullptr;
+    g_origNetSessionLeave = nullptr;
+    g_origNetPeerDrop = nullptr;
+    {
+        ShopLockGuard lock;
+        g_hasHostSyncConfig = false;
+        g_hasHostSyncActive.store(false, std::memory_order_release);
+        g_hostSyncPayload = dtme::sync::HostSyncPayload{};
+        g_syncConfigGen.store(0, std::memory_order_release);
+        g_lastSyncConfigGen.store(0, std::memory_order_release);
+    }
+    g_localEconomyEnabled.store(false, std::memory_order_release);
     g_installed = false;
 }
 
@@ -1192,16 +1522,19 @@ bool Install(uintptr_t moduleBase, const std::wstring& dllDir) {
     Config cfg{};
     LoadConfigFromDir(dllDir, cfg);
     dtme::log::SetDebugEnabled(cfg.settings.debug_log);
-    g_economyEnabled.store(cfg.settings.enabled, std::memory_order_release);
+    g_localEconomyEnabled.store(cfg.settings.enabled, std::memory_order_release);
     g_requireModInCoop.store(cfg.settings.require_mod_in_coop, std::memory_order_release);
 
     dtme::log::Info(
-        "Config loaded: from_file=%d, enabled=%d, require_coop=%d, lang=%s, mult=%.3f, auto_price=%d, explicit_rules=%zu, debug=%d",
+        "Config loaded: from_file=%d, enabled=%d, require_coop=%d, lang=%s, mult=%.3f, veh=%.1f%%, trl=%.1f%%, att=%.1f%%, auto_price=%d, explicit_rules=%zu, debug=%d",
         cfg.loaded_from_file ? 1 : 0,
         cfg.settings.enabled ? 1 : 0,
         cfg.settings.require_mod_in_coop ? 1 : 0,
         cfg.settings.language.c_str(),
         cfg.settings.price_multiplier,
+        cfg.settings.vehicle_price_percent,
+        cfg.settings.trailer_price_percent,
+        cfg.settings.attachment_price_percent,
         cfg.settings.auto_price_unlisted ? 1 : 0,
         cfg.items.size(),
         cfg.settings.debug_log ? 1 : 0
@@ -1215,7 +1548,7 @@ bool Install(uintptr_t moduleBase, const std::wstring& dllDir) {
     ResolvedTargets targets{};
     std::string diag;
     if (!ResolveTargetsFromModule(moduleBase, targets, &diag)) {
-        g_economyEnabled.store(false, std::memory_order_release);
+        g_localEconomyEnabled.store(false, std::memory_order_release);
         dtme::log::Error("AOB resolution failed (0 patches applied): %s", diag.c_str());
         return false;
     }
@@ -1245,6 +1578,17 @@ bool Install(uintptr_t moduleBase, const std::wstring& dllDir) {
             static_cast<unsigned long long>(targets.deserialize_hello),
             static_cast<unsigned long long>(targets.check_data_stamp),
             static_cast<unsigned long long>(targets.game_operator_new)
+        );
+    }
+
+    if (targets.coop_sync_targets_resolved) {
+        dtme::log::Info(
+            "Co-op sync AOB targets resolved: handle_net_message=0x%llx serialize_welcome=0x%llx net_session_dtor=0x%llx net_session_leave=0x%llx net_peer_drop=0x%llx",
+            static_cast<unsigned long long>(targets.handle_net_message),
+            static_cast<unsigned long long>(targets.serialize_welcome),
+            static_cast<unsigned long long>(targets.net_session_dtor),
+            static_cast<unsigned long long>(targets.net_session_leave),
+            static_cast<unsigned long long>(targets.net_peer_drop)
         );
     }
 
@@ -1343,6 +1687,69 @@ bool Install(uintptr_t moduleBase, const std::wstring& dllDir) {
         );
     }
 
+    bool coopSyncHooksCreated = false;
+    if (coopHooksCreated && targets.coop_sync_targets_resolved) {
+        st = MH_CreateHook(
+            reinterpret_cast<LPVOID>(targets.handle_net_message),
+            reinterpret_cast<LPVOID>(&Hook_HandleNetMessage),
+            reinterpret_cast<LPVOID*>(&g_origHandleNetMessage)
+        );
+        if (st != MH_OK) {
+            dtme::log::Error("MH_CreateHook(handle_net_message) failed: %s", MH_StatusToString(st));
+            RollbackInstall();
+            return false;
+        }
+
+        st = MH_CreateHook(
+            reinterpret_cast<LPVOID>(targets.serialize_welcome),
+            reinterpret_cast<LPVOID>(&Hook_serialize_welcome),
+            reinterpret_cast<LPVOID*>(&g_origSerializeWelcome)
+        );
+        if (st != MH_OK) {
+            dtme::log::Error("MH_CreateHook(serialize_welcome) failed: %s", MH_StatusToString(st));
+            RollbackInstall();
+            return false;
+        }
+
+        st = MH_CreateHook(
+            reinterpret_cast<LPVOID>(targets.net_session_dtor),
+            reinterpret_cast<LPVOID>(&Hook_net_session_dtor),
+            reinterpret_cast<LPVOID*>(&g_origNetSessionDtor)
+        );
+        if (st != MH_OK) {
+            dtme::log::Error("MH_CreateHook(net_session_dtor) failed: %s", MH_StatusToString(st));
+            RollbackInstall();
+            return false;
+        }
+
+        st = MH_CreateHook(
+            reinterpret_cast<LPVOID>(targets.net_session_leave),
+            reinterpret_cast<LPVOID>(&Hook_net_session_leave),
+            reinterpret_cast<LPVOID*>(&g_origNetSessionLeave)
+        );
+        if (st != MH_OK) {
+            dtme::log::Error("MH_CreateHook(net_session_leave) failed: %s", MH_StatusToString(st));
+            RollbackInstall();
+            return false;
+        }
+
+        st = MH_CreateHook(
+            reinterpret_cast<LPVOID>(targets.net_peer_drop),
+            reinterpret_cast<LPVOID>(&Hook_net_peer_drop),
+            reinterpret_cast<LPVOID*>(&g_origNetPeerDrop)
+        );
+        if (st != MH_OK) {
+            dtme::log::Error("MH_CreateHook(net_peer_drop) failed: %s", MH_StatusToString(st));
+            RollbackInstall();
+            return false;
+        }
+        coopSyncHooksCreated = true;
+    } else if (coopHooksCreated) {
+        dtme::log::Warn(
+            "Co-op host->client config sync disabled: sync AOB signatures did not match this build"
+        );
+    }
+
     if (!ApplyTailPatch(targets.is_owned_mod_tail, targets.jmp_rel8)) {
         RollbackInstall();
         return false;
@@ -1362,10 +1769,18 @@ bool Install(uintptr_t moduleBase, const std::wstring& dllDir) {
             "vanilla shop will be recovered from Shop singleton on first load_shop call"
         );
     }
-    if (coopHooksCreated) {
-        dtme::log::Info("All 6 hooks (3 core + 3 co-op) + 4-byte is_owned_mod_tail patch installed successfully");
+    if (coopHooksCreated && coopSyncHooksCreated) {
+        dtme::log::Info(
+            "All 11 hooks (3 core + 3 co-op handshake + 5 co-op sync) + 4-byte is_owned_mod_tail patch installed successfully"
+        );
+    } else if (coopHooksCreated) {
+        dtme::log::Info(
+            "6 hooks (3 core + 3 co-op handshake) + 4-byte is_owned_mod_tail patch installed successfully (co-op config sync disabled)"
+        );
     } else {
-        dtme::log::Info("Core 3 hooks + 4-byte is_owned_mod_tail patch installed successfully (co-op verification disabled)");
+        dtme::log::Info(
+            "Core 3 hooks + 4-byte is_owned_mod_tail patch installed successfully (co-op verification & sync disabled)"
+        );
     }
     return true;
 }

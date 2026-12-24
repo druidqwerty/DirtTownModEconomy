@@ -6,24 +6,24 @@ Title / Заголовок: Dirt Town: Mod Economy — Paid Mod Shop (125+ Vehic
 
 Free and open source. The code is written by an AI; the direction, the testing and the time are mine. If the mod made your game better: [support on Boosty](https://boosty.to/lrgpp).
 
-**Dirt Town: Mod Economy (`v1.0.2`)** fixes one of the biggest progression issues in modded **Dirt Town**: in the base game, every vehicle and attachment from Steam Workshop spawns completely **free**.
+**Dirt Town: Mod Economy (`v1.0.3`)** fixes one of the biggest progression issues in modded **Dirt Town**: in the base game, every vehicle and attachment from Steam Workshop spawns completely **free**.
 
 This addon moves all modded machinery into the in-game **Forward Station Shop** (`MACHINES` and `ATTACHMENTS` tabs) with native mod thumbnails, persistent purchases saved in `player/owned.toml`, and balanced prices calibrated against vanilla Dirt Town!
 
-### Key Features
-- **125 hand-balanced items across 37 popular Workshop packs:** excavators, walking dragline, bucket-wheel excavator, dozers, road/snow graders, wheel loaders, articulated & rigid haulers, jaw crushers, stackers/conveyors, heavy cranes, lowloaders, modular bridges, rigging kits, and S70 / loader tools.
-- **Economy-balanced pricing (`750 cr` → `1,850,000 cr`):** weighted by operating mass, engine kW/torque, hopper volume (m³), crusher yield & throughput, hydraulic complexity, and operator electronics.
-- **Automatic pricing for future mods:** newly subscribed Workshop mods are automatically priced from their real `.toml` specs — no manual update required.
-- **Customizable & Bilingual (`EN` / `RU`):** edit `mod_shop_prices.toml` (or `mod_shop_prices.local.toml`) to adjust `price_multiplier`, switch taglines (`auto`/`en`/`ru`), or mark any item `free = true` / `price = 0`.
-- **Minimal & Open Source:** `VERSION.dll` proxy importing strictly `KERNEL32.dll` only — no overlays, no DirectX hooks, no network code.
+> **Required Game Build (`Staging 4`):** Requires the latest **`staging4`** test branch in Steam: right-click **Dirt Town** → **Properties...** → **Game Versions & Betas** → select **`staging4`** (*"The next build, before everyone gets it"*, no access code needed).
 
-### Save-Guard & Co-op Compatibility
-- **Safe to add** to existing saves and **safe to remove** at any time (just delete `VERSION.dll` and `mod_shop_prices.toml`; vanilla Dirt Town cleanly ignores mod IDs in `player/owned.toml`).
-- **Co-op / Multiplayer & Host Guard:** Works in memory without modifying `data.pack` (modded clients can still join vanilla hosts). On modded hosts, `require_mod_in_coop = true` (default `true`, toggleable in config) automatically requires all joining friends to have the mod active so nobody can spawn modded vehicles for free.
+### Key Features
+- **126 hand-balanced items across 38 popular Workshop packs:** excavators, walking dragline, bucket-wheel excavator, dozers, road/snow graders, wheel loaders, articulated & rigid haulers, SUVs, jaw crushers, stackers/conveyors, heavy cranes, lowloaders, modular bridges, rigging kits, and S70 / loader tools.
+- **Rebalanced economy pricing (`550 cr` → `1,295,000 cr`, `-30%` vehicles / `-25%` attachments in `v1.0.3`):** weighted by operating mass, engine kW/torque, hopper volume (m³), crusher yield & throughput, hydraulic complexity, and operator electronics.
+- **Category percentage settings & full customization (`EN` / `RU`):** edit `mod_shop_prices.toml` (or `mod_shop_prices.local.toml`) to scale categories in plain `%` (`vehicle_price_percent`, `trailer_price_percent`, `attachment_price_percent` — `100` = default, `0` = free category), adjust global `price_multiplier`, switch taglines (`auto`/`en`/`ru`), or mark any item `free = true` / `price = 0`.
+- **Host-authoritative Co-op Sync & Guard:** Modded hosts automatically push their active economy settings (category `%`, global multiplier, auto-pricing, and custom item overrides) to all connected modded friends, and `require_mod_in_coop = true` (default, toggleable) rejects unmodded joiners so nobody spawns modded vehicles for free. Disconnecting restores local settings automatically.
+- **Automatic pricing for future mods:** newly subscribed Workshop mods are automatically priced from their real `.toml` specs — no manual update required.
+- **Minimal & Open Source:** `VERSION.dll` proxy importing strictly `KERNEL32.dll` only — no overlays, no DirectX hooks, no external sockets.
 
 ### Quick Install
+- **Step 0 (Required):** Switch **Dirt Town** to **`staging4`** in Steam (`Properties...` → `Game Versions & Betas` → `staging4`).
 - **Option 1 (Recommended — Steam Workshop):** Subscribe on [Steam Workshop (`3862247526`)](https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526) and copy `VERSION.dll` + `mod_shop_prices.toml` from `...\Steam\steamapps\workshop\content\5275590\3862247526\` into your Dirt Town root folder next to `dirttown.exe`.
-- **Option 2 (Alternative — GitHub Releases):** Download **`DirtTownModEconomy-v1.0.2-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) and extract `VERSION.dll` + `mod_shop_prices.toml` next to `dirttown.exe`.
+- **Option 2 (Alternative — GitHub Releases):** Download **`DirtTownModEconomy-v1.0.3-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) and extract `VERSION.dll` + `mod_shop_prices.toml` next to `dirttown.exe`.
 
 - **Steam Workshop (primary install):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
 - **GitHub (source, alternative install & SLSA Build Provenance):** https://github.com/druidqwerty/DirtTownModEconomy
@@ -37,24 +37,24 @@ Copyright (c) 2026 druidqwerty. MIT License.
 
 Бесплатно, исходники открыты. Код пишет нейросеть, а с меня — постановка задач, тесты и время. Если мод сделал игру лучше: [поддержать на Boosty](https://boosty.to/lrgpp).
 
-**Dirt Town: Mod Economy (`v1.0.2`)** решает главную проблему модов в **Dirt Town**: в базовой игре вся техника и навесное оборудование из Steam Workshop выдаются **бесплатно**, ломая карьерную прогрессию.
+**Dirt Town: Mod Economy (`v1.0.3`)** решает главную проблему модов в **Dirt Town**: в базовой игре вся техника и навесное оборудование из Steam Workshop выдаются **бесплатно**, ломая карьерную прогрессию.
 
 Аддон переносит всю модовую технику в **магазин передовой станции** (вкладки «Машины» и «Навесное») с родными превью, постоянным сохранением покупок в `player/owned.toml` и сбалансированными ценами под экономику игры!
 
-### Основные возможности
-- **125 вручную сбалансированных позиций из 37 популярных модов Workshop:** экскаваторы, шагающий драглайн, роторный экскаватор, бульдозеры, грейдеры, фронтальные погрузчики, самосвалы, щековые дробилки, стакеры/конвейеры, тяжёлые автокраны, тралы, мостовые пролёты, стропы и наборы навесного (S70, RL586, L350H, KAT 895, HX-90).
-- **Цены по реальным ТТХ (`750 кр` → `1 850 000 кр`):** учтены масса, мощность/момент, объём кузова (м³), выход и скорость дробилок, производительность конвейеров, гидравлика и оснащение кабины.
-- **Автоцены для будущих модов:** новые моды из Workshop вне списка автоматически получают расчётную цену по своим `.toml`-характеристикам.
-- **Гибкая настройка и RU/EN описания:** через `mod_shop_prices.toml` (или `mod_shop_prices.local.toml`) можно менять общий множитель цен `price_multiplier`, язык описаний (`auto`/`en`/`ru`) и возвращать бесплатность отдельным позициям (`price = 0` / `free = true`).
-- **Минимализм и открытый код:** прокси `VERSION.dll`, импортирующий строго только `KERNEL32.dll` — без оверлеев, перехвата DirectX и сети.
+> **Обязательный билд игры («Staging 4»):** требуется последняя тестовая ветка **`staging4`** в Steam: ПКМ по **Dirt Town** → **Свойства...** → **Версии и бета-версии** → выбрать **`staging4`** (*«The next build, before everyone gets it»*, код доступа не нужен).
 
-### Save-Guard, кооп и совместимость
-- **Безопасно добавлять** в существующее сохранение и **безопасно удалять** в любой момент (достаточно удалить `VERSION.dll` и `mod_shop_prices.toml`; ванильная игра без ошибок игнорирует сохранённые ID в `player/owned.toml`).
-- **Кооп и защита хоста:** работает в памяти без правки `data.pack` (можно заходить к ванильному хосту). У хоста с модом по умолчанию включён `require_mod_in_coop = true` (переключается в конфиге): друзья без мода отклоняются с подсказкой, чтобы никто не читерил бесплатным спавном.
+### Основные возможности
+- **126 вручную сбалансированных позиций из 38 популярных модов Workshop:** экскаваторы, шагающий драглайн, роторный экскаватор, бульдозеры, грейдеры, фронтальные погрузчики, самосвалы, внедорожники, щековые дробилки, стакеры/конвейеры, тяжёлые автокраны, тралы, мостовые пролёты, стропы и наборы навесного (S70, RL586, L350H, KAT 895, HX-90).
+- **Обновлённые цены (`550 кр` → `1 295 000 кр`, в `v1.0.3` снижены на `-30%` для техники и `-25%` для обвесов):** учтены масса, мощность/момент, объём кузова (м³), выход дробилок, конвейеры, гидравлика и оснащение кабины.
+- **Процентная настройка цен по категориям и RU/EN описания:** в `mod_shop_prices.toml` (или `mod_shop_prices.local.toml`) настраиваются `vehicle_price_percent`, `trailer_price_percent`, `attachment_price_percent` (`100` = стандарт, `75` = -25%, `150` = +50%, `0` = бесплатно), глобальный `price_multiplier`, язык (`auto`/`en`/`ru`) и бесплатность отдельных позиций (`free = true` / `price = 0`).
+- **Синхронизация с хостом и защита коопа:** хост с модом автоматически передаёт свои настройки экономики всем подключившимся друзьям (локальные правки клиента не могут обойти цены хоста, язык сохраняется локальным, при выходе возвращается свой конфиг), а `require_mod_in_coop = true` (по умолчанию вкл., переключается) отклоняет гостей без мода.
+- **Автоцены для будущих модов:** новые моды из Workshop вне списка автоматически получают расчётную цену по своим `.toml`-характеристикам.
+- **Минимализм и открытый код:** прокси `VERSION.dll`, импортирующий строго только `KERNEL32.dll` — без оверлеев, перехвата DirectX и сторонней сети.
 
 ### Быстрая установка
+- **Шаг 0 (обязательно):** переключите **Dirt Town** на ветку **`staging4`** в Steam (`Свойства...` → `Версии и бета-версии` → `staging4`).
 - **Способ 1 (основной — Steam Workshop):** подпишитесь на [странице Steam Workshop (`3862247526`)](https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526) и скопируйте `VERSION.dll` + `mod_shop_prices.toml` из `...\Steam\steamapps\workshop\content\5275590\3862247526\` в корневую папку Dirt Town рядом с `dirttown.exe`.
-- **Способ 2 (альтернативный — GitHub Releases):** скачайте **`DirtTownModEconomy-v1.0.2-win64.zip`** с [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) и распакуйте `VERSION.dll` + `mod_shop_prices.toml` рядом с `dirttown.exe`.
+- **Способ 2 (альтернативный — GitHub Releases):** скачайте **`DirtTownModEconomy-v1.0.3-win64.zip`** с [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) и распакуйте `VERSION.dll` + `mod_shop_prices.toml` рядом с `dirttown.exe`.
 
 - **Steam Workshop (основная установка):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
 - **GitHub (исходный код, альтернативная установка и SLSA Build Provenance):** https://github.com/druidqwerty/DirtTownModEconomy

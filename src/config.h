@@ -18,10 +18,13 @@ struct Settings {
     bool enabled = true;
     std::string language = "auto";  // "auto", "en", "ru"
     double price_multiplier = 1.0;
+    double vehicle_price_percent = 100.0;
+    double trailer_price_percent = 100.0;
+    double attachment_price_percent = 100.0;
     bool auto_price_unlisted = true;
-    double default_vehicle_price = 180000.0;
-    double default_trailer_price = 35000.0;
-    double default_attachment_price = 12000.0;
+    double default_vehicle_price = 125000.0;
+    double default_trailer_price = 24500.0;
+    double default_attachment_price = 9000.0;
     bool require_mod_in_coop = true;
     bool debug_log = false;
 };

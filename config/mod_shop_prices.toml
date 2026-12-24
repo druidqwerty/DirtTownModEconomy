@@ -1,6 +1,6 @@
 # ==============================================================================
 # Dirt Town Mod Economy — Balanced Shop Prices & Taglines
-# Covers all 37 subscribed Steam Workshop mods (125 items) for AppID 5275590.
+# Covers all 38 subscribed Steam Workshop mods (126 items) for AppID 5275590.
 # Place overrides in mod_shop_prices.local.toml (same folder) to customize
 # individual prices or settings without losing defaults on updates.
 # Encoding: UTF-8 without BOM.
@@ -10,10 +10,13 @@
 enabled = true
 language = "auto"                # "auto" (matches game/OS), "en", or "ru"
 price_multiplier = 1.0           # Global scale for all mod prices (e.g. 0.5 = easier, 1.5 = harder)
+vehicle_price_percent = 100.0    # Category % for vehicles/machines (100 = default, 75 = -25%, 150 = +50%, 0 = free)
+trailer_price_percent = 100.0    # Category % for trailers (100 = default, 0 = free)
+attachment_price_percent = 100.0 # Category % for attachments/tools (100 = default, 0 = free)
 auto_price_unlisted = true       # Automatically price any future Workshop mods not listed below
-default_vehicle_price = 180000.0
-default_trailer_price = 35000.0
-default_attachment_price = 12000.0
+default_vehicle_price = 125000.0
+default_trailer_price = 24500.0
+default_attachment_price = 9000.0
 require_mod_in_coop = true       # Require joining co-op players to have Dirt Town: Mod Economy installed; set false to allow friends without the mod
 debug_log = false
 
@@ -22,7 +25,7 @@ debug_log = false
 # ------------------------------------------------------------------------------
 
 [pelle_longue]
-price = 335000.0
+price = 235000.0
 tagline = "51 t long-reach excavator, 458 kW. Built for deep slopes, riverbanks, and wide canal shaping."
 tagline_ru = "Длиннорукий экскаватор 51 т, 458 кВт. Для работы на откосах, берегах и в глубоких каналах."
 
@@ -31,17 +34,17 @@ tagline_ru = "Длиннорукий экскаватор 51 т, 458 кВт. Д�
 # ------------------------------------------------------------------------------
 
 [gh_large_dozer]
-price = 350000.0
+price = 245000.0
 tagline = "45 t heavy crawler dozer, 480 kW. GradeMaster setup for steady bulk earthmoving."
 tagline_ru = "Тяжёлый гусеничный бульдозер 45 т, 480 кВт. Версия GradeMaster для стабильной планировки."
 
 [gh_bd776gm_pat]
-price = 380000.0
+price = 265000.0
 tagline = "45 t heavy dozer with 6-way PAT blade, 480 kW. Precision grading with full blade angle and tilt."
 tagline_ru = "Тяжёлый бульдозер 45 т с 6-ходовым отвалом PAT, 480 кВт. Точная планировка с регулировкой угла и перекоса."
 
 [gh_large_dozer_em]
-price = 540000.0
+price = 380000.0
 tagline = "74.5 t EarthMover crawler dozer, 750 kW. Wide blade mass and thrust for massive cuts."
 tagline_ru = "Сверхтяжёлый бульдозер EarthMover 74.5 т, 750 кВт. Широкий отвал и запас тяги для крупных выемок."
 
@@ -50,22 +53,22 @@ tagline_ru = "Сверхтяжёлый бульдозер EarthMover 74.5 т, 75
 # ------------------------------------------------------------------------------
 
 [hauler_l30d]
-price = 145000.0
+price = 100000.0
 tagline = "Compact articulated hauler, 283 kW. Nimble off-road dump truck for tight early-game sites."
 tagline_ru = "Компактный шарнирно-сочленённый самосвал, 283 кВт. Манёвренный вездеход для тесных площадок."
 
 [hauler_l40d]
-price = 195000.0
+price = 135000.0
 tagline = "Mid-class articulated hauler, 374 kW. Extra payload and torque for steep dirt haul roads."
 tagline_ru = "Средний шарнирно-сочленённый самосвал, 374 кВт. Повышенная грузоподъёмность и тяга на подъёмах."
 
 [hauler_l50d]
-price = 245000.0
+price = 170000.0
 tagline = "Heavy articulated hauler, 422 kW. Strong quarry workhorse built for long high-volume runs."
 tagline_ru = "Тяжёлый шарнирно-сочленённый самосвал, 422 кВт. Надёжная машина для длинных карьерных рейсов."
 
 [hauler_l60d]
-price = 305000.0
+price = 215000.0
 tagline = "Flagship Maz articulated hauler, 517 kW. Big-volume bed for nonstop mass excavation."
 tagline_ru = "Флагманский шарнирный самосвал Maz, 517 кВт. Вместительный кузов для непрерывной вскрыши."
 
@@ -74,7 +77,7 @@ tagline_ru = "Флагманский шарнирный самосвал Maz, 51
 # ------------------------------------------------------------------------------
 
 [jk_k8]
-price = 495000.0
+price = 345000.0
 tagline = "68 t mining dozer, 1600 kW. Brutal pushing power for stripping overburden and hard rock."
 tagline_ru = "Карьерный бульдозер 68 т, 1600 кВт. Колоссальное усилие толкания для вскрыши и скальной породы."
 
@@ -83,72 +86,72 @@ tagline_ru = "Карьерный бульдозер 68 т, 1600 кВт. Коло
 # ------------------------------------------------------------------------------
 
 [kat_t450]
-price = 95000.0
+price = 67000.0
 tagline = "Fast road grading truck, 80 km/h. Light underbody blade keeps haul routes smooth and quick."
 tagline_ru = "Скоростной грузовик-грейдер, 80 км/ч. Компактный отвал для быстрого поддержания карьерных дорог."
 
 [kat_r75]
-price = 92000.0
+price = 64000.0
 tagline = "Articulated static 7.5 t soil roller, 64 kW. Compacts gravel pads, berms, and fresh fill layers."
 tagline_ru = "Шарнирный статический грунтовый каток 7.5 т, 64 кВт. Уплотняет гравийные подушки, насыпи и дорожное основание."
 
 [kestrel_s6]
-price = 115000.0
+price = 81000.0
 tagline = "10.8 t swivel site dumper, 137 kW. Rotating skip drops dirt cleanly in tight spaces."
 tagline_ru = "Поворотный думпер 10.8 т, 137 кВт. Поворотный кузов для точной выгрузки в стеснённых условиях."
 
 [kat_g160]
-price = 175000.0
+price = 120000.0
 tagline = "16 t motor grader with center moldboard. Shapes crisp crowns, ditches, and level pads."
 tagline_ru = "Автогрейдер 16 т с центральным отвалом. Профилирует полотно, кюветы и ровные площадки."
 
 [kat_d6]
-price = 215000.0
+price = 150000.0
 tagline = "22 t all-round crawler dozer, 300 kW. Balanced blade control for medium grading and backfilling."
 tagline_ru = "Универсальный гусеничный бульдозер 22 т, 300 кВт. Сбалансированная машина для планировки и засыпки."
 
 [kat_iron]
-price = 460000.0
+price = 320000.0
 tagline = "65 t heavy wheel loader, 615 kW. High-capacity bucket built to keep big haulers moving."
 tagline_ru = "Тяжёлый фронтальный погрузчик 65 т, 615 кВт. Вместительный ковш для быстрой загрузки самосвалов."
 
 [kat_mammoth]
-price = 450000.0
+price = 315000.0
 tagline = "Heavy articulated mining hauler, 655 kW. Deep reinforced bed hauls ore across rough terrain."
 tagline_ru = "Тяжёлый шарнирный карьерный самосвал, 655 кВт. Усиленный кузов для перевозки породы по бездорожью."
 
 [kat_bedrock_plain]
-price = 560000.0
+price = 390000.0
 tagline = "141 t quarry excavator, 720 kW, no thumb. Pure digging stability; bucket sold separately."
 tagline_ru = "Карьерный экскаватор 141 т, 720 кВт, без захвата. Максимальная устойчивость; ковш покупается отдельно."
 
 [kat_bedrock]
-price = 595000.0
+price = 415000.0
 tagline = "142 t quarry excavator with hydraulic thumb, 720 kW. Grips boulders and debris; bucket sold separately."
 tagline_ru = "Карьерный экскаватор 142 т с гидрозахватом, 720 кВт. Берёт валуны и обломки; ковш покупается отдельно."
 
 [kat_br260]
-price = 18000.0
+price = 13500.0
 tagline = "2.60 m rock bucket for the KAT 895 Bedrock. Tuned for dense ore and trench cuts."
 tagline_ru = "Скальный ковш 2,60 м для KAT 895 Bedrock. Оптимизирован под плотную породу и траншеи."
 
 [kat_br332]
-price = 24000.0
+price = 18000.0
 tagline = "3.32 m high-volume bucket for the KAT 895 Bedrock. Moves loose dirt and gravel faster."
 tagline_ru = "Увеличенный ковш 3,32 м для KAT 895 Bedrock. Ускоряет погрузку сыпучего грунта и гравия."
 
 [kat_rampart]
-price = 890000.0
+price = 625000.0
 tagline = "126 t super-heavy mining dozer, 2000 kW. Massive 7.8 m blade and ripper clear entire benches."
 tagline_ru = "Сверхтяжёлый карьерный бульдозер 126 т, 2000 кВт. Огромный отвал 7.8 м и рыхлитель для уступов."
 
 [mf_l250]
-price = 1180000.0
+price = 825000.0
 tagline = "201 t high-lift mining loader, 1350 kW. Towering dump clearance for giant rigid trucks."
 tagline_ru = "Карьерный погрузчик 201 т с высоким подъёмом, 1350 кВт. Загружает самые высокие жёсткорамные самосвалы."
 
 [mf_h400]
-price = 1850000.0
+price = 1295000.0
 tagline = "159 t ultra-heavy rigid mining truck. Massive haul bed built for peak quarry output."
 tagline_ru = "Сверхтяжёлый карьерный самосвал 159 т класса Colossus. Гигантский кузов для максимальной добычи в карьере."
 
@@ -157,7 +160,7 @@ tagline_ru = "Сверхтяжёлый карьерный самосвал 159 �
 # ------------------------------------------------------------------------------
 
 [ram_1500_trx_hub_test]
-price = 82000.0
+price = 57000.0
 tagline = "High-output 4x4 pickup for site scouting. Fast travel across roads and trails at 190 km/h."
 tagline_ru = "Мощный полноприводный пикап для разведки площадок. Высокая скорость до 190 км/ч на дорогах и грунте."
 
@@ -166,7 +169,7 @@ tagline_ru = "Мощный полноприводный пикап для раз
 # ------------------------------------------------------------------------------
 
 [jk_k6]
-price = 235000.0
+price = 165000.0
 tagline = "Mid-size heavy dozer, 1100 kW. Punchy blade thrust in a nimble crawler footprint."
 tagline_ru = "Среднеразмерный мощный бульдозер, 1100 кВт. Высокая тяга на компактной гусеничной базе."
 
@@ -175,67 +178,67 @@ tagline_ru = "Среднеразмерный мощный бульдозер, 11
 # ------------------------------------------------------------------------------
 
 [godet_tranchee_s70]
-price = 2900.0
+price = 2200.0
 tagline = "Narrow trenching bucket for S70 couplers. Cuts clean utility ditches with minimal spoil."
 tagline_ru = "Узкий траншейный ковш с креплением S70. Роет аккуратные канавы под коммуникации с минимумом отвала."
 
 [nacelle_pelle_s70]
-price = 3500.0
+price = 2600.0
 tagline = "Excavator-mounted work basket for S70 hitches. Handy platform for high inspections and rigging."
 tagline_ru = "Монтажная люлька на экскаватор с креплением S70. Удобна для высотных осмотров и строповки."
 
 [godet_curage_s70]
-price = 4500.0
+price = 3400.0
 tagline = "Wide ditch cleaning bucket, S70 mount. Smooths slopes, shoulders, and loose topsoil fast."
 tagline_ru = "Широкий планировочный ковш с креплением S70. Быстро зачищает откосы, обочины и верхний слой грунта."
 
 [dent_deroctage_s70]
-price = 4800.0
+price = 3600.0
 tagline = "Single-shank rock ripper tooth, S70 mount. Splits compacted clay, frost, and fractured rock."
 tagline_ru = "Однозубый рыхлитель с креплением S70. Взламывает плотную глину, мерзлоту и трещиноватую породу."
 
 [godet_trapeze_s70]
-price = 4900.0
+price = 3700.0
 tagline = "Trapezoid drainage bucket, S70 mount. Shapes angled V-ditches in a single pass."
 tagline_ru = "Трапециевидный канавный ковш с креплением S70. Формирует дренажные канавы с откосами за один проход."
 
 [godet_hd_s70]
-price = 5200.0
+price = 3900.0
 tagline = "Reinforced heavy-duty digging bucket, S70 mount. Built for daily quarry and rock excavation."
 tagline_ru = "Усиленный скальный ковш с креплением S70. Рассчитан на тяжёлую ежедневную разработку грунта."
 
 [rateau_forest_s70]
-price = 5500.0
+price = 4100.0
 tagline = "Heavy root and land-clearing rake, S70 mount. Combs out brush, roots, and surface stones."
 tagline_ru = "Усиленные корчевальные грабли с креплением S70. Вычёсывают корни, кустарник и крупные камни."
 
 [poutre_nivel_s70]
-price = 6200.0
+price = 4700.0
 tagline = "Wide S70 grading beam for surface finishing. Levels gravel beds and pads cleanly."
 tagline_ru = "Планировочная балка с креплением S70. Идеально выравнивает щебень, песок и площадки."
 
 [godet_gde_cap_s70]
-price = 6800.0
+price = 5100.0
 tagline = "High-capacity loading bucket, S70 mount. Extra volume for stockpiling sand and loose dirt."
 tagline_ru = "Ковш повышенной вместимости с креплением S70. Ускоряет перевалку песка и рыхлого грунта."
 
 [jawbone_s70]
-price = 16500.0
+price = 12500.0
 tagline = "Hydraulic 4-in-1 jaw bucket, S70 mount. Digs, clamps, grades, and dumps like a multitool."
 tagline_ru = "Гидравлический челюстной ковш 4-в-1, S70. Копает, зажимает, планирует и выгружает без смены насадки."
 
 [graptor_s70]
-price = 21000.0
+price = 16000.0
 tagline = "Heavy-duty grapple bucket, S70 mount. Holds jagged boulders and bulky debris firmly."
 tagline_ru = "Усиленный ковш-грейфер с креплением S70. Надёжно удерживает крупные камни и строительный лом."
 
 [pince_tri_s70]
-price = 32000.0
+price = 24000.0
 tagline = "Precision sorting grapple, S70 mount. Picks rock, timber, and scrap with controlled jaws."
 tagline_ru = "Сортировочный грейфер с креплением S70. Точно перебирает камни, брёвна и обломки."
 
 [fraise_s70]
-price = 38000.0
+price = 29000.0
 tagline = "Hydraulic V-drum cutter head, S70 mount. Mills trenches, rock faces, and frozen ground."
 tagline_ru = "Гидравлическая барабанная фреза S70. Разрабатывает траншеи, скальные стенки и мёрзлый грунт."
 
@@ -244,7 +247,7 @@ tagline_ru = "Гидравлическая барабанная фреза S70. 
 # ------------------------------------------------------------------------------
 
 [keemm4_379_dump]
-price = 148000.0
+price = 105000.0
 tagline = "Classic long-hood 379 tipper truck, 61 km/h. Road-ready hauler for moving dirt between sites."
 tagline_ru = "Классический капотный самосвал 379, 61 км/ч. Надёжный тягач для перевозок между участками."
 
@@ -253,7 +256,7 @@ tagline_ru = "Классический капотный самосвал 379, 61
 # ------------------------------------------------------------------------------
 
 [rock_claw_loader]
-price = 255000.0
+price = 180000.0
 tagline = "Articulated wheel loader with built-in rock claw, 252 kW. Clamps boulders and clears rubble."
 tagline_ru = "Фронтальный погрузчик с клещевым захватом, 252 кВт. Удобно берёт валуны и расчищает завалы."
 
@@ -262,7 +265,7 @@ tagline_ru = "Фронтальный погрузчик с клещевым за
 # ------------------------------------------------------------------------------
 
 [ram_1500_trx_tracked]
-price = 98000.0
+price = 69000.0
 tagline = "Tracked 4x4 TRX utility pickup. Climbs mud, snow, and steep quarry cuts without bogging down."
 tagline_ru = "Гусеничный пикап RAM 1500 TRX. Уверенно идёт по грязи, снегу и крутым карьерным склонам."
 
@@ -271,7 +274,7 @@ tagline_ru = "Гусеничный пикап RAM 1500 TRX. Уверенно и�
 # ------------------------------------------------------------------------------
 
 [r9800_hd_standard]
-price = 1450000.0
+price = 1015000.0
 tagline = "332 t ultra-heavy mining excavator, 2000 kW. Built to load giant haulers in massive bites."
 tagline_ru = "Сверхтяжёлый карьерный экскаватор R 9800 HD 332 т, 2000 кВт. Загружает гигантские самосвалы за считанные циклы."
 
@@ -280,12 +283,12 @@ tagline_ru = "Сверхтяжёлый карьерный экскаватор R
 # ------------------------------------------------------------------------------
 
 [road160m]
-price = 240000.0
+price = 170000.0
 tagline = "High-speed road grader variant, 59 km/h. Built for smooth long-run maintenance and crown shaping."
 tagline_ru = "Дорожный автогрейдер CAT 160M, 59 км/ч. Быстро выравнивает и профилирует длинные подъездные пути."
 
 [snow160m]
-price = 265000.0
+price = 185000.0
 tagline = "Winter-equipped CAT 160M grader, 59 km/h. Ready to clear drifts and keep haul roads open."
 tagline_ru = "Зимний автогрейдер CAT 160M, 59 км/ч. Расчищает заносы и поддерживает проходимость дорог в снегопад."
 
@@ -294,7 +297,7 @@ tagline_ru = "Зимний автогрейдер CAT 160M, 59 км/ч. Расч
 # ------------------------------------------------------------------------------
 
 [cat8200]
-price = 1250000.0
+price = 875000.0
 tagline = "Colossal walking dragline excavator, 2000 kW. Massive reach for strip mining and bulk overburden."
 tagline_ru = "Гигантский шагающий драглайн CAT 8200, 2000 кВт. Огромный вылет стрелы для массовой вскрыши карьеров."
 
@@ -303,152 +306,152 @@ tagline_ru = "Гигантский шагающий драглайн CAT 8200, 2
 # ------------------------------------------------------------------------------
 
 [lowloader_offroad]
-price = 270000.0
+price = 190000.0
 tagline = "Heavy-duty Velvo FH16 transporter, 40 t secured load. Moves ballast, rigs, and gear to site."
 tagline_ru = "Тяжёлый транспортёр Velvo FH16 с креплением 40 т. Доставляет противовесы, траверсы и оснастку."
 
 [ltm_r5]
-price = 520000.0
+price = 365000.0
 tagline = "LTM 11200 road-configured crane, 5 t base setup. Fastest mobilization for lighter lifts."
 tagline_ru = "Автокран LTM 11200 на дорожном шасси, версия 5 т. Быстрая переброска для лёгких подъёмных работ."
 
 [ltm_m5]
-price = 545000.0
+price = 380000.0
 tagline = "LTM 11200 wide marsh-tire crane, 5 t setup. Lower ground pressure for soft sites."
 tagline_ru = "Кран LTM 11200 на болотных шинах, версия 5 т. Сниженное давление на слабый и влажный грунт."
 
 [ltm_t5]
-price = 585000.0
+price = 410000.0
 tagline = "LTM 11200 crawler-tracked crane, 5 t setup. High traction and stability on steep pads."
 tagline_ru = "Гусеничный кран LTM 11200, версия 5 т. Высокая устойчивость и проходимость на сложных площадках."
 
 [crane]
-price = 920000.0
+price = 645000.0
 tagline = "LTM 11200 tracked heavy crane, 210 t counterweight setup. Workhorse lift rig for bridges and modular gear."
 tagline_ru = "Тяжёлый гусеничный кран LTM 11200 с противовесом 210 т. Основной кран для монтажа пролётов и тяжёлых модулей."
 
 [ltm_r392]
-price = 1180000.0
+price = 825000.0
 tagline = "LTM 11200 road crane with 392 t counterweight ballast. Maximum road-mobile stability with full ballast."
 tagline_ru = "Дорожный кран LTM 11200 с противовесом 392 т. Максимальная устойчивость на колёсном шасси с полным балластом."
 
 [ltm_m392]
-price = 1240000.0
+price = 870000.0
 tagline = "LTM 11200 marsh-tire crane with 392 t counterweight ballast. Heavy-duty stability over soft, unimproved ground."
 tagline_ru = "Кран LTM 11200 на болотных шинах с противовесом 392 т. Максимальная устойчивость на слабом грунте."
 
 [ballast]
-price = 3500.0
+price = 2500.0
 tagline = "5 t LTM crane counterweight plate. Fine-tunes balance for compact lifting configurations."
 tagline_ru = "Балластная плита 5 т для крана LTM. Точная доводка противовеса под лёгкие вылеты."
 
 [ballast10]
-price = 6000.0
+price = 4500.0
 tagline = "10 t LTM crane counterweight plate. Adds steady counterbalance for mid-range lifts."
 tagline_ru = "Балластная плита 10 т для крана LTM. Усиливает противовес для средних подъёмов."
 
 [ballast16]
-price = 8500.0
+price = 6500.0
 tagline = "16 t LTM crane counterweight plate. Solid core block for heavier boom extensions."
 tagline_ru = "Балластная плита 16 т для крана LTM. Базовый тяжёлый блок для работы на большом вылете."
 
 [ballast17]
-price = 9000.0
+price = 7000.0
 tagline = "17 t LTM crane counterweight plate. Steps up rear stability on demanding picks."
 tagline_ru = "Балластная плита 17 т для крана LTM. Повышает заднюю устойчивость при тяжёлом монтаже."
 
 [ballast20]
-price = 10500.0
+price = 8000.0
 tagline = "20 t LTM crane counterweight plate. Heavy individual plate for serious boom loads."
 tagline_ru = "Балластная плита 20 т для крана LTM. Тяжёлая секция для максимальной нагрузки стрелы."
 
 [wing_l]
-price = 13000.0
+price = 10000.0
 tagline = "21 t left wing counterweight for the LTM 11200. Pairs with the right wing for balanced picks."
 tagline_ru = "Левый боковой противовес 21 т для LTM 11200. Работает в паре с правым крылом для баланса."
 
 [wing_r]
-price = 13000.0
+price = 10000.0
 tagline = "21 t right wing counterweight for the LTM 11200. Pairs with the left wing for balanced picks."
 tagline_ru = "Правый боковой противовес 21 т для LTM 11200. Работает в паре с левым крылом для баланса."
 
 [rack42]
-price = 22000.0
+price = 16500.0
 tagline = "42 t pre-balanced wing counterweight rack. Fast single-lift ballast assembly."
 tagline_ru = "Сбалансированный балластный блок 42 т. Быстрая навеска противовеса одним подъёмом."
 
 [rack47]
-price = 24500.0
+price = 18500.0
 tagline = "47 t wing-plus-center ballast rack. Compact counterweight stack for heavy jobs."
 tagline_ru = "Балластная сборка 47 т (крылья и центр). Компактный пакет для ответственных подъёмов."
 
 [rack84]
-price = 38000.0
+price = 29000.0
 tagline = "84 t balanced wing counterweight stack. Built for long-radius heavy girder lifts."
 tagline_ru = "Балластная сборка 84 т (двойные крылья). Для тяжёлых балок и пролётов на большом вылете."
 
 [rack100]
-price = 45000.0
+price = 34000.0
 tagline = "100 t full wing-plus-center ballast pack. Unlocks peak LTM 11200 lifting capacity."
 tagline_ru = "Полная балластная сборка 100 т. Раскрывает предельную грузоподъёмность LTM 11200."
 
 [sling_red_kit]
-price = 4500.0
+price = 3500.0
 tagline = "Red four-leg 8 m sling transport kit. Compact rig pack ready for carrier delivery."
 tagline_ru = "Транспортный комплект красной стропы 8 м. Компактная укладка для перевозки на трале."
 
 [sling_green_kit]
-price = 4500.0
+price = 3500.0
 tagline = "Light green four-leg 8 m sling transport kit. Compact rig pack ready for site dispatch."
 tagline_ru = "Транспортный комплект салатовой стропы 8 м. Компактная укладка для доставки на объект."
 
 [sling_red]
-price = 8500.0
+price = 6500.0
 tagline = "Red four-leg 8 m heavy lifting sling. Rigged and ready for balanced multi-point picks."
 tagline_ru = "Красная четырёхветвевая стропа 8 м. Готова к подъёму длинномерных и объёмных грузов."
 
 [sling_green]
-price = 8500.0
+price = 6500.0
 tagline = "Light green four-leg 8 m heavy lifting sling. High-visibility rigging for crane lifts."
 tagline_ru = "Салатовая четырёхветвевая стропа 8 м. Хорошо заметная оснастка для сложных строповок."
 
 [spreader_kit]
-price = 26000.0
+price = 19500.0
 tagline = "Modular 12-30 m spreader beam kit with 8 hooks. Complete transport bundle for bridge work."
 tagline_ru = "Комплект модульной траверсы 12–30 м на 8 крюков. Удобный транспортный набор для монтажа мостов."
 
 [spreader12]
-price = 16000.0
+price = 12000.0
 tagline = "12 m spreader beam with 8 lift hooks. Controls compact heavy modules cleanly."
 tagline_ru = "Траверса 12 м на 8 крюков. Надёжно удерживает компактные тяжёлые конструкции."
 
 [spreader15]
-price = 19000.0
+price = 14500.0
 tagline = "15 m spreader beam with 8 lift hooks. Balanced spread for mid-span bridge sections."
 tagline_ru = "Траверса 15 м на 8 крюков. Оптимальна для подъёма средних мостовых секций."
 
 [spreader18]
-price = 22000.0
+price = 16500.0
 tagline = "18 m spreader beam with 8 lift hooks. Matches 18 m precast spans evenly."
 tagline_ru = "Траверса 18 м на 8 крюков. Точно распределяет нагрузку на 18-метровые пролёты."
 
 [spreader21]
-price = 25000.0
+price = 19000.0
 tagline = "21 m spreader beam with 8 lift hooks. Keeps long structural loads level in wind."
 tagline_ru = "Траверса 21 м на 8 крюков. Стабилизирует длинные конструкции при подъёме."
 
 [spreader24]
-price = 28000.0
+price = 21000.0
 tagline = "24 m spreader beam with 8 lift hooks. Extra-wide pick points for heavy girders."
 tagline_ru = "Траверса 24 м на 8 крюков. Широкий разнос точек подвеса для длинных балок."
 
 [spreader27]
-price = 31000.0
+price = 23500.0
 tagline = "27 m spreader beam with 8 lift hooks. Engineered for oversized span placement."
 tagline_ru = "Траверса 27 м на 8 крюков. Предназначена для монтажа крупногабаритных пролётов."
 
 [spreader30]
-price = 34000.0
+price = 26000.0
 tagline = "30 m flagship spreader beam with 8 hooks. Handles the longest decks and 36 m slabs."
 tagline_ru = "Флагманская траверса 30 м на 8 крюков. Подходит для самых длинных плит и пролётов 36 м."
 
@@ -457,22 +460,22 @@ tagline_ru = "Флагманская траверса 30 м на 8 крюков.
 # ------------------------------------------------------------------------------
 
 [volvo_l350h]
-price = 385000.0
+price = 270000.0
 tagline = "Iconic heavy wheel loader, 572 kW. Strong breakout force for quarry loading and stockpiles."
 tagline_ru = "Знаменитый тяжёлый погрузчик Volvo L350H, 572 кВт. Мощное усилие отрыва для карьеров и отвалов."
 
 [l350h_smooth]
-price = 14000.0
+price = 10500.0
 tagline = "Smooth-edge loading bucket for Volvo L350H. Cleanly scrapes pads, asphalt, and loose fines."
 tagline_ru = "Ковш с прямой кромкой для Volvo L350H. Аккуратно зачищает площадки и грузит сыпучие материалы."
 
 [l350h_rock]
-price = 18000.0
+price = 13500.0
 tagline = "Toothed rock bucket for Volvo L350H. Bites hard into blasted stone and dense quarry banks."
 tagline_ru = "Скальный зубчатый ковш для Volvo L350H. Уверенно берёт взорванную породу и плотный грунт."
 
 [l350h_screen]
-price = 28000.0
+price = 21000.0
 tagline = "Rock screening bucket for Volvo L350H. Sifts fines from boulders directly during loading."
 tagline_ru = "Просеивающий ковш для Volvo L350H. Отделяет мелкую фракцию от валунов прямо при погрузке."
 
@@ -481,7 +484,7 @@ tagline_ru = "Просеивающий ковш для Volvo L350H. Отделя
 # ------------------------------------------------------------------------------
 
 [fo_volvo_r100]
-price = 430000.0
+price = 300000.0
 tagline = "70 t rigid mining hauler, 50 km/h. Built for high-speed cycle runs in open pits."
 tagline_ru = "Жёсткорамный карьерный самосвал Volvo R100 70 т, 50 км/ч. Создан для скоростных рейсов в открытых карьерах."
 
@@ -490,12 +493,12 @@ tagline_ru = "Жёсткорамный карьерный самосвал Volvo
 # ------------------------------------------------------------------------------
 
 [midpanic_mobility]
-price = 8500.0
+price = 6000.0
 tagline = "Pocket-sized site scooter, 40 km/h. Cheap, cheeky way to zip across your quarry."
 tagline_ru = "Компактный скутер для передвижения по базе, 40 км/ч. Дёшево и весело объезжать карьер."
 
 [midpanic_scooter_blade]
-price = 750.0
+price = 550.0
 tagline = "Tiny front dozer blade for the mobility scooter. Mostly for pebbles and bragging rights."
 tagline_ru = "Мини-отвал для скутера. Справится с камешками и поднимет настроение на стройплощадке."
 
@@ -504,7 +507,7 @@ tagline_ru = "Мини-отвал для скутера. Справится с �
 # ------------------------------------------------------------------------------
 
 [komatsu_pc700lc]
-price = 415000.0
+price = 290000.0
 tagline = "Heavy tracked excavator PC700LC-11, 327 kW. Deep trenching reach and strong breakout torque."
 tagline_ru = "Тяжёлый гусеничный экскаватор PC700LC-11, 327 кВт. Большая глубина копания и высокая сила отрыва."
 
@@ -513,7 +516,7 @@ tagline_ru = "Тяжёлый гусеничный экскаватор PC700LC-1
 # ------------------------------------------------------------------------------
 
 [fo_volvo_a60]
-price = 355000.0
+price = 250000.0
 tagline = "Heavy articulated hauler Volvo A60, 57 km/h. Carries big loads smoothly over rough grades."
 tagline_ru = "Тяжёлый шарнирный самосвал Volvo A60, 57 км/ч. Уверенно тянет крупные партии по тяжёлому грунту."
 
@@ -522,37 +525,37 @@ tagline_ru = "Тяжёлый шарнирный самосвал Volvo A60, 57 �
 # ------------------------------------------------------------------------------
 
 [gh_l586]
-price = 265000.0
+price = 185000.0
 tagline = "Versatile heavy wheel loader, 340 kW. Quick-change platform built around six specialized tools; attachments sold separately."
 tagline_ru = "Универсальный колёсный погрузчик, 340 кВт. Быстросменная платформа под шесть видов навесного; навесное покупается отдельно."
 
 [gh_l586_forks]
-price = 6000.0
+price = 4500.0
 tagline = "Heavy pallet forks for the GH RL586. Moves crates, timber stacks, and loose equipment."
 tagline_ru = "Грузовые вилы для GH RL586. Удобны для поддонов, труб и перемещения оснастки по базе."
 
 [gh_l586_gp]
-price = 11000.0
+price = 8500.0
 tagline = "6 m3 general-purpose bucket for the GH RL586. Everyday workhorse for dirt and aggregate."
 tagline_ru = "Универсальный ковш 6 м³ для GH RL586. Рабочий инструмент на каждый день для грунта и щебня."
 
 [gh_l586_volume]
-price = 13500.0
+price = 10000.0
 tagline = "8.5 m3 light-material bucket for the GH RL586. High volume for sand, snow, and spoil piles."
 tagline_ru = "Облегчённый ковш 8,5 м³ для GH RL586. Повышенный объём для песка, снега и рыхлой породы."
 
 [gh_l586_rock]
-price = 16000.0
+price = 12000.0
 tagline = "6.2 m3 reinforced rock bucket for the GH RL586. Built tough for coarse stone and bank loading."
 tagline_ru = "Усиленный скальный ковш 6,2 м³ для GH RL586. Выдерживает тяжёлый камень и работу в забое."
 
 [gh_l586_screen]
-price = 26000.0
+price = 19500.0
 tagline = "Screening bucket for the GH RL586. Separates usable aggregate from debris on the spot."
 tagline_ru = "Просеивающий ковш для GH RL586. Отделяет чистый материал от мусора прямо на площадке."
 
 [gh_l586_rock_claw]
-price = 32000.0
+price = 24000.0
 tagline = "Hydraulic rock claw for the GH RL586. Grips and places heavy boulders with confidence."
 tagline_ru = "Гидравлический захват для камней на GH RL586. Надёжно берёт и укладывает тяжёлые валуны."
 
@@ -561,32 +564,32 @@ tagline_ru = "Гидравлический захват для камней на
 # ------------------------------------------------------------------------------
 
 [hexcavator]
-price = 780000.0
+price = 545000.0
 tagline = "Hexapedal heavy mining excavator HX-90, 1500 kW. Extreme stability on crazy quarry slopes; attachments sold separately."
 tagline_ru = "Шестиногий карьерный экскаватор HX-90, 1500 кВт. Исключительная устойчивость на самых крутых склонах; навесное покупается отдельно."
 
 [hexcavator_bucket]
-price = 14500.0
+price = 11000.0
 tagline = "Standard 1.96 m digging bucket for HX-90. Balanced bite for general excavation and trenching."
 tagline_ru = "Стандартный ковш 1,96 м для HX-90. Сбалансирован для повседневной выемки и траншей."
 
 [hexcavator_wide]
-price = 18500.0
+price = 14000.0
 tagline = "Wide 3.20 m grading bucket for HX-90. Finishes broad slopes and benches quickly."
 tagline_ru = "Широкий планировочный ковш 3,20 м для HX-90. Быстро выравнивает откосы и уступы."
 
 [hexcavator_sieve]
-price = 21500.0
+price = 16000.0
 tagline = "Skeleton sifting bucket for HX-90. Leaves boulders behind while dropping fine dirt free."
 tagline_ru = "Решётчатый ковш-сито для HX-90. Просеивает грунт и задерживает крупные камни."
 
 [hexcavator_big]
-price = 24500.0
+price = 18500.0
 tagline = "Large 2.50 m high-capacity bucket for HX-90. Turns peak hydraulic power into big scoops."
 tagline_ru = "Большой ковш 2,50 м для HX-90. Превращает огромную мощность гидравлики в максимальный объём."
 
 [hexcavator_claw]
-price = 48000.0
+price = 36000.0
 tagline = "Heavy hydraulic rock claw for HX-90. Handles giant boulders and quarry riprap with ease."
 tagline_ru = "Тяжёлый гидрозахват для HX-90. Уверенно переносит гигантские валуны и бутовый камень."
 
@@ -595,27 +598,27 @@ tagline_ru = "Тяжёлый гидрозахват для HX-90. Уверенн
 # ------------------------------------------------------------------------------
 
 [ta230x60]
-price = 275000.0
+price = 195000.0
 tagline = "Liebherr TA 210 6x6 articulated hauler, 720 kW. Agile entry tier for rough site transport."
 tagline_ru = "Шарнирный самосвал Liebherr TA 210 6x6, 720 кВт. Манёвренная стартовая модель для бездорожья."
 
 [ta230x70]
-price = 415000.0
+price = 290000.0
 tagline = "Liebherr TA 230 6x6 articulated hauler, 980 kW. Strong payload bump for growing quarries."
 tagline_ru = "Шарнирный самосвал Liebherr TA 230 6x6, 980 кВт. Уверенное увеличение загрузки для средних карьеров."
 
 [ta230x80]
-price = 590000.0
+price = 415000.0
 tagline = "Liebherr TA 250 6x6 articulated hauler, 1280 kW. High-torque workhorse for steep haul ramps."
 tagline_ru = "Шарнирный самосвал Liebherr TA 250 6x6, 1280 кВт. Тяговитый карьерный грузовик для крутых подъёмов."
 
 [ta230x90]
-price = 820000.0
+price = 575000.0
 tagline = "Liebherr TA 270 6x6 articulated hauler, 1620 kW. Massive capacity built for heavy mining loops."
 tagline_ru = "Шарнирный самосвал Liebherr TA 270 6x6, 1620 кВт. Огромная вместимость для интенсивных перевозок."
 
 [ta230x8]
-price = 1100000.0
+price = 770000.0
 tagline = "Flagship Liebherr TA 290 6x6 hauler, 2000 kW. Top-of-line off-road ore mover."
 tagline_ru = "Флагманский самосвал Liebherr TA 290 6x6, 2000 кВт. Вершина линейки внедорожных самосвалов."
 
@@ -624,7 +627,7 @@ tagline_ru = "Флагманский самосвал Liebherr TA 290 6x6, 2000 
 # ------------------------------------------------------------------------------
 
 [bw_tc16]
-price = 255000.0
+price = 180000.0
 tagline = "40 t compact crawler crane, 299 kW. Easy-to-spot lattice lift rig for mid-size builds."
 tagline_ru = "Компактный гусеничный кран 40 т, 299 кВт. Манёвренная машина для монтажа средних конструкций."
 
@@ -633,22 +636,22 @@ tagline_ru = "Компактный гусеничный кран 40 т, 299 кВ
 # ------------------------------------------------------------------------------
 
 [br5_whole12a]
-price = 18000.0
+price = 13500.0
 tagline = "12 m prefabricated whole bridge module, 8 t. Quick crossing over narrow ditches and cuts."
 tagline_ru = "Сборная мостовая секция 12 м, 8 т. Быстрая переправа через узкие канавы и траншеи."
 
 [br5_whole16a]
-price = 24000.0
+price = 18000.0
 tagline = "16 m prefabricated whole bridge module, 9.3 t. Spans wider trenches and drainage channels."
 tagline_ru = "Сборная мостовая секция 16 м, 9,3 т. Перекрывает широкие траншеи и дренажные каналы."
 
 [br5_whole18a]
-price = 28000.0
+price = 21000.0
 tagline = "18 m prefabricated whole bridge module, 9.9 t. Heavy crossing ready for haul truck traffic."
 tagline_ru = "Сборная мостовая секция 18 м, 9,9 т. Надёжный переезд под движение гружёных самосвалов."
 
 [br5_flat36a]
-price = 42000.0
+price = 32000.0
 tagline = "36 m pillarless long bridge deck slab. Clear-span decking for wide ravines and open pits."
 tagline_ru = "Безопорная мостовая плита 36 м. Длинный чистый пролёт для перекрытия широких оврагов и выемок."
 
@@ -657,22 +660,22 @@ tagline_ru = "Безопорная мостовая плита 36 м. Длинн
 # ------------------------------------------------------------------------------
 
 [devon_jc1813_classic]
-price = 230000.0
+price = 160000.0
 tagline = "Vertex JC1813 (2004) 65 t tracked jaw crusher, 340 kW, 2.0x yield. Proven entry crusher for turning rock to gravel."
 tagline_ru = "Гусеничная щековая дробилка Vertex JC1813 (2004), 65 т, 340 кВт, выход 2.0x. Проверенная классика для дробления породы."
 
 [devon_rockline]
-price = 310000.0
+price = 215000.0
 tagline = "Vertex JC1813X (2018) 65 t tracked jaw crusher, 340 kW, 2.5x yield. Updated Rockline plant with cleaner output flow."
 tagline_ru = "Гусеничная щековая дробилка Vertex JC1813X (2018), 65 т, 340 кВт, выход 2.5x. Обновлённая модель с улучшенной подачей."
 
 [devon_jc1813_classic_high]
-price = 880000.0
+price = 615000.0
 tagline = "Vertex JC1813 (2004) 65 t high-yield crusher, 6x yield. Boosted crushing output multiplies gravel income fast."
 tagline_ru = "Vertex JC1813 (2004), 65 т, повышенный выход 6x. Увеличенный выход щебня быстро окупается."
 
 [devon_rockline_high]
-price = 1280000.0
+price = 895000.0
 tagline = "Vertex JC1813X (2018) 65 t high-yield flagship, 8x yield. Peak quarry crushing throughput for huge margins."
 tagline_ru = "Флагманская дробилка Vertex JC1813X (2018), 65 т, выход 8x. Максимальная переработка породы."
 
@@ -681,7 +684,7 @@ tagline_ru = "Флагманская дробилка Vertex JC1813X (2018), 65 
 # ------------------------------------------------------------------------------
 
 [rivet_bw48]
-price = 980000.0
+price = 685000.0
 tagline = "99 t cable bucket-wheel excavator, 1660 kW. Continuous high-output strip mining monster."
 tagline_ru = "Кабельный роторный экскаватор 99 т, 1660 кВт. Непрерывная высокопроизводительная выемка породы."
 
@@ -690,7 +693,7 @@ tagline_ru = "Кабельный роторный экскаватор 99 т, 16
 # ------------------------------------------------------------------------------
 
 [bvw_bl8c_conveyor]
-price = 340000.0
+price = 240000.0
 tagline = "55 t bucket-ladder excavator with 8 m swing conveyor, 368 kW. Bridges crushers, screens, and tall stockpiles."
 tagline_ru = "55-тонный многоковшовый экскаватор с 8-метровым поворотным конвейером, 368 кВт. Соединяет дробилки, грохоты и высокие отвалы."
 
@@ -699,7 +702,7 @@ tagline_ru = "55-тонный многоковшовый экскаватор с
 # ------------------------------------------------------------------------------
 
 [aspiratrice_8x4]
-price = 315000.0
+price = 220000.0
 tagline = "8x4 suction excavator truck, 79 km/h. Vacuums loose spoil cleanly around sensitive sites."
 tagline_ru = "Вакуумный экскаватор 8x4, 79 км/ч. Бережно и чисто откачивает грунт вблизи коммуникаций."
 
@@ -708,7 +711,7 @@ tagline_ru = "Вакуумный экскаватор 8x4, 79 км/ч. Бере�
 # ------------------------------------------------------------------------------
 
 [iron_ridge_flowmaster]
-price = 95000.0
+price = 67000.0
 tagline = "17 t towed folding conveyor stacker (non-self-propelled). Fast-deploying belt unit for tall spoil heaps."
 tagline_ru = "17 т буксируемый складной конвейер-стакер (несамоходный). Быстро разворачивается для отсыпки высоких куч."
 
@@ -717,17 +720,17 @@ tagline_ru = "17 т буксируемый складной конвейер-с�
 # ------------------------------------------------------------------------------
 
 [tatra813_drtikol]
-price = 168000.0
+price = 120000.0
 tagline = "Classic 8x8 Tatra heavy tipper in Orange. Backbone chassis eats deep mud and rock trails."
 tagline_ru = "Легендарный самосвал Tatra 813 8x8 (оранжевый). Хребтовая рама играючи проходит грязь и валуны."
 
 [tatra813_drtikol_khaki]
-price = 168000.0
+price = 120000.0
 tagline = "Classic 8x8 Tatra heavy tipper in Military Khaki. Same rugged off-road haul performance."
 tagline_ru = "Легендарный самосвал Tatra 813 8x8 (хаки). Та же неудержимая проходимость в армейской окраске."
 
 [tatra813_drtikol_modra]
-price = 168000.0
+price = 120000.0
 tagline = "Classic 8x8 Tatra heavy tipper in Blue. Heavy-duty Czech icon ready for tough hauls."
 tagline_ru = "Легендарный самосвал Tatra 813 8x8 (синий). Классический чешский вездеход для тяжёлых рейсов."
 
@@ -736,7 +739,7 @@ tagline_ru = "Легендарный самосвал Tatra 813 8x8 (синий)
 # ------------------------------------------------------------------------------
 
 [shadow_crawler_loading_ramp]
-price = 165000.0
+price = 115000.0
 tagline = "31 t self-propelled crawler loading ramp, 540 kW. Drives heavy iron right into elevated beds."
 tagline_ru = "Самоходная гусеничная рампа 31 т, 540 кВт. Упрощает заезд и загрузку тяжёлой техники."
 
@@ -745,7 +748,7 @@ tagline_ru = "Самоходная гусеничная рампа 31 т, 540 к
 # ------------------------------------------------------------------------------
 
 [stackerhdf]
-price = 115000.0
+price = 81000.0
 tagline = "Compact tracked radial stacker, 75 kW. Extends crusher output straight onto growing piles."
 tagline_ru = "Компактный гусеничный штабелер, 75 кВт. Отводит материал от дробилки прямо в растущий отвал."
 
@@ -754,7 +757,7 @@ tagline_ru = "Компактный гусеничный штабелер, 75 к�
 # ------------------------------------------------------------------------------
 
 [grabenfraese]
-price = 1150000.0
+price = 805000.0
 tagline = "139 t heavy trench milling machine, 2000 kW. Carves deep, razor-straight channels effortlessly."
 tagline_ru = "Тяжёлая траншейная фреза GF 68, 139 т, 2000 кВт. Прорезает глубокие ровные каналы без лишних усилий."
 
@@ -763,7 +766,7 @@ tagline_ru = "Тяжёлая траншейная фреза GF 68, 139 т, 2000
 # ------------------------------------------------------------------------------
 
 [boeschungsfraese]
-price = 1350000.0
+price = 945000.0
 tagline = "167 t specialized slope milling machine, 2000 kW. Cuts wide angled quarry benches in one pass."
 tagline_ru = "Специализированная откосная фреза BF 45, 167 т, 2000 кВт. Формирует широкие уступы за один проход."
 
@@ -772,12 +775,12 @@ tagline_ru = "Специализированная откосная фреза B
 # ------------------------------------------------------------------------------
 
 [scoop_rouge]
-price = 285000.0
+price = 200000.0
 tagline = "43 t operating weight (17 t payload) wheel loader, 310 kW. Crisp hydraulic lift built for mid-size loading."
 tagline_ru = "Шарнирный погрузчик Scoop Rouge, 43 т (г/п 17 т), 310 кВт. Чёткая гидравлика для быстрой средней погрузки."
 
 [godet_rouge]
-price = 14500.0
+price = 11000.0
 tagline = "Detachable 7 m3 bucket for Scoop Rouge 17T. Wide cutting edge moves loose spoil briskly."
 tagline_ru = "Съёмный ковш 7 м³ для Scoop Rouge 17T. Широкая режущая кромка быстро набирает сыпучий грунт."
 
@@ -786,6 +789,15 @@ tagline_ru = "Съёмный ковш 7 м³ для Scoop Rouge 17T. Широк�
 # ------------------------------------------------------------------------------
 
 [basalto_tr300]
-price = 375000.0
+price = 265000.0
 tagline = "Tracked mobile rock crusher, 190 kW. Compact crawler head pulverizes rock right on the bench."
 tagline_ru = "Гусеничная мобильная дробилка TR-300, 190 кВт. Измельчает скальную породу прямо на уступе."
+
+# ------------------------------------------------------------------------------
+# G 350 d Station Wagon 4.5 (Workshop 3862313240) — 1 item
+# ------------------------------------------------------------------------------
+
+[dq_station_wagon45]
+price = 52000.0
+tagline = "3.3 t 4x4 diesel SUV, 600 N-m, 125 km/h. Front 54 kN winch, trailer/HQ hitch, and 3 passenger seats."
+tagline_ru = "Внедорожник 4x4, 3.3 т, дизель 600 Н·м, 125 км/ч. Лебёдка 54 кН, фаркоп для прицепов/штаба и 3 пассажирских места."

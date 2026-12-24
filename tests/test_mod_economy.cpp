@@ -1,6 +1,7 @@
 #include "aob.h"
 #include "config.h"
 #include "logger.h"
+#include "sync_codec.h"
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -16,6 +17,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <limits>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -363,12 +365,12 @@ bool Test2_PriceEstimationAndRounding() {
 
     dtme::Settings s{};
 
-    // Empty defaults by category
-    EXPECT_NEAR(dtme::EstimatePriceFromItemToml("", 0, s), 180000.0, 1e-6, "empty vehicle default");
-    EXPECT_NEAR(dtme::EstimatePriceFromItemToml("", 1, s), 12000.0, 1e-6, "empty attachment default");
-    EXPECT_NEAR(dtme::EstimatePriceFromItemToml("", 2, s), 35000.0, 1e-6, "empty trailer default");
+    // Empty defaults by category (-30% vehicles/trailers, -25% attachments)
+    EXPECT_NEAR(dtme::EstimatePriceFromItemToml("", 0, s), 125000.0, 1e-6, "empty vehicle default");
+    EXPECT_NEAR(dtme::EstimatePriceFromItemToml("", 1, s), 9000.0, 1e-6, "empty attachment default");
+    EXPECT_NEAR(dtme::EstimatePriceFromItemToml("", 2, s), 24500.0, 1e-6, "empty trailer default");
 
-    // Vehicle with jaw/yield/belt/mass/power vs plain vehicle
+    // Vehicle with jaw/yield/belt/mass/power vs plain vehicle (-30% constants)
     const std::string plainVehToml =
         "[[body]]\nmass = 25000.0\n"
         "[engine]\npower = 300000.0\n";
@@ -381,24 +383,25 @@ bool Test2_PriceEstimationAndRounding() {
 
     const double plainPrice   = dtme::EstimatePriceFromItemToml(plainVehToml, 0, s);
     const double crusherPrice = dtme::EstimatePriceFromItemToml(crusherVehToml, 0, s);
-    EXPECT_TRUE(plainPrice >= 150000.0 && plainPrice <= 300000.0, "plain vehicle estimate range");
-    EXPECT_TRUE(crusherPrice > plainPrice + 300000.0, "crusher with jaw(yield=3.5)+belt must be far costlier");
+    EXPECT_NEAR(plainPrice, 135000.0, 1e-6, "plain vehicle estimate (-30%)");
+    EXPECT_NEAR(crusherPrice, 445000.0, 1e-6, "crusher vehicle estimate (-30%)");
+    EXPECT_TRUE(crusherPrice > plainPrice + 250000.0, "crusher with jaw(yield=3.5)+belt must be far costlier");
 
-    // Trailer with container
+    // Trailer with container (-30% constants)
     const std::string trailerToml =
         "[[body]]\nmass = 18000.0\n"
         "[[container]]\ncapacity = 40.0\n";
     const double trailerPrice = dtme::EstimatePriceFromItemToml(trailerToml, 2, s);
-    EXPECT_NEAR(trailerPrice, 54000.0, 1e-6, "trailer with container estimate");
+    EXPECT_NEAR(trailerPrice, 38000.0, 1e-6, "trailer with container estimate (-30%)");
 
-    // Attachment with rams + jaw
+    // Attachment with rams + jaw (-25% constants)
     const std::string attachToml =
         "[[body]]\nmass = 2000.0\n"
         "[[ram]]\nforce = 50000\n"
         "[[ram]]\nforce = 50000\n"
         "[[jaw]]\nyield = 1.0\n";
     const double attachPrice = dtme::EstimatePriceFromItemToml(attachToml, 1, s);
-    EXPECT_NEAR(attachPrice, 34000.0, 1e-6, "attachment with 2 rams + jaw estimate");
+    EXPECT_NEAR(attachPrice, 25000.0, 1e-6, "attachment with 2 rams + jaw estimate (-25%)");
 
     std::printf("PASS: Test 2 (EstimatePriceFromItemToml & RoundBalancedPrice)\n");
     return true;
@@ -453,7 +456,7 @@ bool Test3_BuildModShopToml() {
     EXPECT_TRUE(builtEn.toml_text.find("[kept_free_item]") == std::string::npos, "free item must be skipped");
     EXPECT_TRUE(builtEn.toml_text.find("[zero_price_item]") == std::string::npos, "zero-price item must be skipped");
     EXPECT_TRUE(builtEn.toml_text.find("[future_mod_crusher]\n") != std::string::npos, "unlisted crusher emitted");
-    EXPECT_TRUE(builtEn.toml_text.find("[future_mod_bucket]\nprice = 12000.0\n") != std::string::npos, "unlisted bucket fallback emitted");
+    EXPECT_TRUE(builtEn.toml_text.find("[future_mod_bucket]\nprice = 9000.0\n") != std::string::npos, "unlisted bucket fallback emitted");
     EXPECT_TRUE(builtEn.toml_text.find("invalid id!") == std::string::npos, "invalid id must be skipped");
 
     // Re-parse emitted TOML with our own parser to guarantee strict TOML validity!
@@ -477,7 +480,7 @@ bool Test3_BuildModShopToml() {
     return true;
 }
 
-// Test 4: AOB module/PE validation + real dirttown.exe PE .text extraction asserting all 17 targets (13 core + 4 co-op)
+// Test 4: AOB module/PE validation + real dirttown.exe PE .text extraction asserting all 22 targets (13 core + 4 handshake + 5 sync)
 bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
     // Negative sanity checks on ResolveTargetsFromText & ResolveTargetsFromModule
     {
@@ -605,9 +608,16 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
     EXPECT_EQ_U64(t.check_data_stamp  - imgBase, 0x08b48b0ULL, "check_data_stamp RVA");
     EXPECT_EQ_U64(t.game_operator_new - imgBase, 0x1c974d0ULL, "game_operator_new RVA");
 
+    EXPECT_TRUE(t.coop_sync_targets_resolved, "coop_sync_targets_resolved must be true on real dirttown.exe");
+    EXPECT_EQ_U64(t.handle_net_message - imgBase, 0x0bca8f0ULL, "handle_net_message RVA");
+    EXPECT_EQ_U64(t.serialize_welcome  - imgBase, 0x08bf170ULL, "serialize_welcome RVA");
+    EXPECT_EQ_U64(t.net_session_dtor   - imgBase, 0x0baad50ULL, "net_session_dtor RVA");
+    EXPECT_EQ_U64(t.net_session_leave  - imgBase, 0x0b96140ULL, "net_session_leave RVA");
+    EXPECT_EQ_U64(t.net_peer_drop      - imgBase, 0x0bc3de0ULL, "net_peer_drop RVA");
+
     // Verify ResolveTargetsFromModule with mapped headers + .text:
     // (a) SizeOfImage too small for .bss singleton/guard MUST fail and zero `out`
-    // (b) Real SizeOfImage MUST succeed and match all 17 RVAs (13 core + 4 co-op)
+    // (b) Real SizeOfImage MUST succeed and match all 22 RVAs (13 core + 4 handshake + 5 sync)
     {
         const size_t textRva = static_cast<size_t>(textSec->VirtualAddress);
         const size_t mappedTextSize = (std::max)(textSize, static_cast<size_t>(textSec->Misc.VirtualSize));
@@ -635,9 +645,15 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
         EXPECT_TRUE(!outSmall.coop_targets_resolved, "cleared out.coop_targets_resolved on bounds failure");
         EXPECT_EQ_U64(outSmall.serialize_hello, 0, "cleared out.serialize_hello on bounds failure");
         EXPECT_EQ_U64(outSmall.game_operator_new, 0, "cleared out.game_operator_new on bounds failure");
+        EXPECT_TRUE(!outSmall.coop_sync_targets_resolved, "cleared out.coop_sync_targets_resolved on bounds failure");
+        EXPECT_EQ_U64(outSmall.handle_net_message, 0, "cleared out.handle_net_message on bounds failure");
+        EXPECT_EQ_U64(outSmall.serialize_welcome, 0, "cleared out.serialize_welcome on bounds failure");
+        EXPECT_EQ_U64(outSmall.net_session_dtor, 0, "cleared out.net_session_dtor on bounds failure");
+        EXPECT_EQ_U64(outSmall.net_session_leave, 0, "cleared out.net_session_leave on bounds failure");
+        EXPECT_EQ_U64(outSmall.net_peer_drop, 0, "cleared out.net_peer_drop on bounds failure");
         EXPECT_TRUE(!smallDiag.empty(), "bounds failure diagnostic must be populated");
 
-        // (b) Restore real SizeOfImage -> must resolve all 17 targets cleanly
+        // (b) Restore real SizeOfImage -> must resolve all 22 targets cleanly
         mNt->OptionalHeader.SizeOfImage = realSizeOfImage;
         dtme::ResolvedTargets outOk{};
         std::string okDiag;
@@ -661,9 +677,15 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
         EXPECT_EQ_U64(outOk.deserialize_hello - mappedBase, t.deserialize_hello - imgBase, "mod deserialize_hello RVA");
         EXPECT_EQ_U64(outOk.check_data_stamp - mappedBase,  t.check_data_stamp - imgBase,  "mod check_data_stamp RVA");
         EXPECT_EQ_U64(outOk.game_operator_new - mappedBase, t.game_operator_new - imgBase, "mod game_operator_new RVA");
+        EXPECT_TRUE(outOk.coop_sync_targets_resolved, "mod coop_sync_targets_resolved");
+        EXPECT_EQ_U64(outOk.handle_net_message - mappedBase, t.handle_net_message - imgBase, "mod handle_net_message RVA");
+        EXPECT_EQ_U64(outOk.serialize_welcome - mappedBase,  t.serialize_welcome - imgBase,  "mod serialize_welcome RVA");
+        EXPECT_EQ_U64(outOk.net_session_dtor - mappedBase,   t.net_session_dtor - imgBase,   "mod net_session_dtor RVA");
+        EXPECT_EQ_U64(outOk.net_session_leave - mappedBase,  t.net_session_leave - imgBase,  "mod net_session_leave RVA");
+        EXPECT_EQ_U64(outOk.net_peer_drop - mappedBase,      t.net_peer_drop - imgBase,      "mod net_peer_drop RVA");
     }
 
-    // Co-op graceful degradation test: breaking a network signature must keep core 13 targets working
+    // Co-op handshake graceful degradation test: breaking a handshake signature must keep core 13 and sync 5 intact
     {
         std::vector<uint8_t> patchedText(exeBytes.data() + rawOff, exeBytes.data() + rawOff + textSize);
         const size_t opNewCheckOff = static_cast<size_t>(t.check_data_stamp - textVA) + 0x35;
@@ -673,13 +695,54 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
         dtme::ResolvedTargets coreOnly{};
         std::string coreDiag;
         EXPECT_TRUE(dtme::ResolveTargetsFromText(patchedText.data(), patchedText.size(), textVA, coreOnly, &coreDiag),
-                    "core targets must still resolve when a co-op signature fails");
+                    "core targets must still resolve when a co-op handshake signature fails");
         EXPECT_EQ_U64(coreOnly.is_owned, t.is_owned, "coreOnly is_owned preserved");
-        EXPECT_TRUE(!coreOnly.coop_targets_resolved, "coop_targets_resolved must be false on co-op miss");
-        EXPECT_EQ_U64(coreOnly.serialize_hello, 0, "coop miss zeroes serialize_hello");
-        EXPECT_EQ_U64(coreOnly.deserialize_hello, 0, "coop miss zeroes deserialize_hello");
-        EXPECT_EQ_U64(coreOnly.check_data_stamp, 0, "coop miss zeroes check_data_stamp");
-        EXPECT_EQ_U64(coreOnly.game_operator_new, 0, "coop miss zeroes game_operator_new");
+        EXPECT_TRUE(!coreOnly.coop_targets_resolved, "coop_targets_resolved must be false on handshake miss");
+        EXPECT_EQ_U64(coreOnly.serialize_hello, 0, "handshake miss zeroes serialize_hello");
+        EXPECT_EQ_U64(coreOnly.deserialize_hello, 0, "handshake miss zeroes deserialize_hello");
+        EXPECT_EQ_U64(coreOnly.check_data_stamp, 0, "handshake miss zeroes check_data_stamp");
+        EXPECT_EQ_U64(coreOnly.game_operator_new, 0, "handshake miss zeroes game_operator_new");
+        EXPECT_TRUE(coreOnly.coop_sync_targets_resolved, "sync targets stay resolved independently of handshake miss");
+        EXPECT_EQ_U64(coreOnly.handle_net_message, t.handle_net_message, "sync handle_net_message intact on handshake miss");
+        EXPECT_EQ_U64(coreOnly.net_peer_drop, t.net_peer_drop, "sync net_peer_drop intact on handshake miss");
+    }
+
+    // Co-op sync graceful degradation test: breaking a sync signature (prologue or net_peer_drop) must keep core 13 + handshake 4 intact
+    {
+        std::vector<uint8_t> patchedText(exeBytes.data() + rawOff, exeBytes.data() + rawOff + textSize);
+        const size_t handlePrologueOff = static_cast<size_t>(t.handle_net_message - textVA);
+        EXPECT_TRUE(handlePrologueOff < patchedText.size(), "handle_net_message prologue within .text");
+        patchedText[handlePrologueOff] = static_cast<uint8_t>(patchedText[handlePrologueOff] ^ 0xFFu);
+
+        dtme::ResolvedTargets noSync{};
+        std::string noSyncDiag;
+        EXPECT_TRUE(dtme::ResolveTargetsFromText(patchedText.data(), patchedText.size(), textVA, noSync, &noSyncDiag),
+                    "core + handshake must still resolve when a sync signature fails");
+        EXPECT_EQ_U64(noSync.is_owned, t.is_owned, "noSync is_owned preserved");
+        EXPECT_TRUE(noSync.coop_targets_resolved, "noSync handshake stays resolved on sync miss");
+        EXPECT_EQ_U64(noSync.serialize_hello, t.serialize_hello, "noSync serialize_hello preserved");
+        EXPECT_EQ_U64(noSync.game_operator_new, t.game_operator_new, "noSync game_operator_new preserved");
+        EXPECT_TRUE(!noSync.coop_sync_targets_resolved, "coop_sync_targets_resolved must be false on sync miss");
+        EXPECT_EQ_U64(noSync.handle_net_message, 0, "sync miss zeroes handle_net_message");
+        EXPECT_EQ_U64(noSync.serialize_welcome, 0, "sync miss zeroes serialize_welcome");
+        EXPECT_EQ_U64(noSync.net_session_dtor, 0, "sync miss zeroes net_session_dtor");
+        EXPECT_EQ_U64(noSync.net_session_leave, 0, "sync miss zeroes net_session_leave");
+        EXPECT_EQ_U64(noSync.net_peer_drop, 0, "sync miss zeroes net_peer_drop");
+
+        // Also verify breaking net_peer_drop specifically zeroes all 5 sync targets while keeping core 13 + handshake 4 intact
+        std::vector<uint8_t> patchedDrop(exeBytes.data() + rawOff, exeBytes.data() + rawOff + textSize);
+        const size_t dropOff = static_cast<size_t>(t.net_peer_drop - textVA);
+        EXPECT_TRUE(dropOff < patchedDrop.size(), "net_peer_drop within .text");
+        patchedDrop[dropOff] = static_cast<uint8_t>(patchedDrop[dropOff] ^ 0xFFu);
+
+        dtme::ResolvedTargets noDrop{};
+        std::string noDropDiag;
+        EXPECT_TRUE(dtme::ResolveTargetsFromText(patchedDrop.data(), patchedDrop.size(), textVA, noDrop, &noDropDiag),
+                    "core + handshake must still resolve when net_peer_drop fails");
+        EXPECT_TRUE(noDrop.coop_targets_resolved, "handshake intact on net_peer_drop miss");
+        EXPECT_TRUE(!noDrop.coop_sync_targets_resolved, "coop_sync_targets_resolved false on net_peer_drop miss");
+        EXPECT_EQ_U64(noDrop.handle_net_message, 0, "net_peer_drop miss zeroes handle_net_message");
+        EXPECT_EQ_U64(noDrop.net_peer_drop, 0, "net_peer_drop miss zeroes net_peer_drop");
     }
 
     // Ambiguity guard test: duplicate buffer must fail with ambiguous diagnostic!
@@ -695,7 +758,7 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
                     "duplicated .text diagnostic must mention ambiguous");
     }
 
-    std::printf("PASS: Test 4 (AOB PE validation + all 17/17 targets verified against real dirttown.exe + uniqueness & coop fallback guards)\n");
+    std::printf("PASS: Test 4 (AOB PE validation + all 22/22 targets verified against real dirttown.exe + uniqueness & coop/sync fallback guards)\n");
     return true;
 }
 
@@ -1097,8 +1160,8 @@ bool Test7_TransactionalConfigAndClamping() {
         const dtme::BuiltShopAppend builtEn = dtme::BuildModShopToml(cfg, items, false, &tomls);
         EXPECT_EQ_U64(builtEn.explicit_count, 0, "tagline-only must not count as explicit");
         EXPECT_EQ_U64(builtEn.auto_priced_count, 1, "tagline-only must fall through to auto-pricing");
-        EXPECT_TRUE(builtEn.toml_text.find("price = 200000.0\n") != std::string::npos,
-                    "tagline-only auto-price calculated from item TOML");
+        EXPECT_TRUE(builtEn.toml_text.find("price = 140000.0\n") != std::string::npos,
+                    "tagline-only auto-price calculated from item TOML (-30%)");
         EXPECT_TRUE(builtEn.toml_text.find("tagline = \"Custom EN description\"\n") != std::string::npos,
                     "tagline-only preserves custom EN tagline");
 
@@ -1143,7 +1206,7 @@ bool Test8_MultilineArraysAndInlineEngine() {
     const double baselinePrice = dtme::EstimatePriceFromItemToml(baselineToml, 0, s);
     const double complexPrice  = dtme::EstimatePriceFromItemToml(multilineAndInlineToml, 0, s);
 
-    EXPECT_NEAR(baselinePrice, 200000.0, 1e-6, "baseline body(30t)+engine(200kW) price");
+    EXPECT_NEAR(baselinePrice, 140000.0, 1e-6, "baseline body(30t)+engine(200kW) price (-30%)");
     EXPECT_NEAR(complexPrice, baselinePrice, 1e-6,
                 "multiline array inside [[body]] + inline engine={power=200000} must match baseline");
 
@@ -1288,6 +1351,531 @@ bool Test9_CoopRequireConfigAndTagRoundtrip() {
     return true;
 }
 
+uint32_t ComputeTestCrc32(const uint8_t* data, size_t len) {
+    uint32_t crc = 0xFFFFFFFFu;
+    for (size_t i = 0; i < len; ++i) {
+        crc ^= static_cast<uint32_t>(data[i]);
+        for (int b = 0; b < 8; ++b) {
+            const uint32_t mask = 0u - (crc & 1u);
+            crc = (crc >> 1) ^ (0xEDB88320u & mask);
+        }
+    }
+    return ~crc;
+}
+
+void AppendLe16(std::vector<uint8_t>& out, uint16_t v) {
+    out.push_back(static_cast<uint8_t>(v & 0xFFu));
+    out.push_back(static_cast<uint8_t>((v >> 8) & 0xFFu));
+}
+
+void AppendLe32(std::vector<uint8_t>& out, uint32_t v) {
+    out.push_back(static_cast<uint8_t>(v & 0xFFu));
+    out.push_back(static_cast<uint8_t>((v >> 8) & 0xFFu));
+    out.push_back(static_cast<uint8_t>((v >> 16) & 0xFFu));
+    out.push_back(static_cast<uint8_t>((v >> 24) & 0xFFu));
+}
+
+void AppendLeDouble(std::vector<uint8_t>& out, double v) {
+    uint64_t bits = 0;
+    std::memcpy(&bits, &v, sizeof(bits));
+    for (int i = 0; i < 8; ++i) {
+        out.push_back(static_cast<uint8_t>((bits >> (i * 8)) & 0xFFu));
+    }
+}
+
+std::vector<uint8_t> BuildRawSyncPacketWithValidCrc(
+    uint8_t flags,
+    const double (&settingsDoubles)[7],
+    const std::vector<dtme::sync::HostSyncItemRule>& rawItems
+) {
+    std::vector<uint8_t> payload;
+    for (double d : settingsDoubles) {
+        AppendLeDouble(payload, d);
+    }
+    AppendLe32(payload, static_cast<uint32_t>(rawItems.size()));
+    for (const auto& item : rawItems) {
+        AppendLe16(payload, static_cast<uint16_t>(item.id.size()));
+        const uint8_t itemFlags = static_cast<uint8_t>((item.free ? 0x01u : 0x00u) | (item.has_price ? 0x02u : 0x00u));
+        payload.push_back(itemFlags);
+        payload.push_back(0u);
+        AppendLeDouble(payload, item.price);
+        payload.insert(payload.end(), item.id.begin(), item.id.end());
+    }
+
+    const uint32_t crc = ComputeTestCrc32(payload.data(), payload.size());
+    std::vector<uint8_t> pkt;
+    pkt.reserve(dtme::sync::kSyncHeaderSize + payload.size());
+    pkt.push_back(dtme::sync::kSyncOpcode);
+    pkt.push_back('D');
+    pkt.push_back('T');
+    pkt.push_back('M');
+    pkt.push_back('E');
+    pkt.push_back(dtme::sync::kSyncProtoVersion);
+    pkt.push_back(flags);
+    pkt.push_back(0u);
+    AppendLe32(pkt, static_cast<uint32_t>(payload.size()));
+    AppendLe32(pkt, crc);
+    pkt.insert(pkt.end(), payload.begin(), payload.end());
+    return pkt;
+}
+
+// Test 10: Category percentage settings (defaults, parsing, .local.toml override, 0% free, negative reset, clamp 10000, multiplier composition)
+bool Test10_CategoryPricePercentages() {
+    // 1. Defaults (100% + updated fallback default prices)
+    {
+        dtme::Config defCfg{};
+        EXPECT_NEAR(defCfg.settings.vehicle_price_percent, 100.0, 1e-6, "default vehicle_price_percent");
+        EXPECT_NEAR(defCfg.settings.trailer_price_percent, 100.0, 1e-6, "default trailer_price_percent");
+        EXPECT_NEAR(defCfg.settings.attachment_price_percent, 100.0, 1e-6, "default attachment_price_percent");
+        EXPECT_NEAR(defCfg.settings.default_vehicle_price, 125000.0, 1e-6, "default_vehicle_price (-30%)");
+        EXPECT_NEAR(defCfg.settings.default_trailer_price, 24500.0, 1e-6, "default_trailer_price (-30%)");
+        EXPECT_NEAR(defCfg.settings.default_attachment_price, 9000.0, 1e-6, "default_attachment_price (-25%)");
+    }
+
+    // 2. Parsing, negative reset to 100, clamping at 10000, transactional rollback on invalid value
+    {
+        dtme::Config cfg{};
+        std::string err;
+        EXPECT_TRUE(
+            dtme::ParseConfigToml(
+                "[settings]\n"
+                "vehicle_price_percent = 75.5 # -24.5%\n"
+                "trailer_price_percent = 0.0\n"
+                "attachment_price_percent = 150.0\n",
+                cfg,
+                &err
+            ),
+            "parse valid category percentages"
+        );
+        EXPECT_NEAR(cfg.settings.vehicle_price_percent, 75.5, 1e-6, "parsed vehicle_price_percent");
+        EXPECT_NEAR(cfg.settings.trailer_price_percent, 0.0, 1e-6, "parsed trailer_price_percent = 0");
+        EXPECT_NEAR(cfg.settings.attachment_price_percent, 150.0, 1e-6, "parsed attachment_price_percent");
+
+        // Negative resets to 100.0; >10000 clamps to 10000.0
+        dtme::Config edgeCfg{};
+        EXPECT_TRUE(
+            dtme::ParseConfigToml(
+                "[settings]\n"
+                "vehicle_price_percent = -15.0\n"
+                "trailer_price_percent = 25000.0\n"
+                "attachment_price_percent = -0.5\n",
+                edgeCfg,
+                &err
+            ),
+            "parse negative and oversized category percentages"
+        );
+        EXPECT_NEAR(edgeCfg.settings.vehicle_price_percent, 100.0, 1e-6, "negative vehicle_price_percent resets to 100");
+        EXPECT_NEAR(edgeCfg.settings.trailer_price_percent, 10000.0, 1e-6, "oversized trailer_price_percent clamps to 10000");
+        EXPECT_NEAR(edgeCfg.settings.attachment_price_percent, 100.0, 1e-6, "negative attachment_price_percent resets to 100");
+
+        // Non-number must fail transactionally without mutating prior config
+        err.clear();
+        EXPECT_TRUE(
+            !dtme::ParseConfigToml(
+                "[settings]\n"
+                "trailer_price_percent = 50.0\n"
+                "vehicle_price_percent = \"free\"\n",
+                cfg,
+                &err
+            ),
+            "non-numeric category percent must fail"
+        );
+        EXPECT_TRUE(!err.empty(), "non-numeric category percent must populate error");
+        EXPECT_NEAR(cfg.settings.vehicle_price_percent, 75.5, 1e-6, "transactional rollback preserves vehicle_price_percent");
+        EXPECT_NEAR(cfg.settings.trailer_price_percent, 0.0, 1e-6, "transactional rollback preserves trailer_price_percent");
+    }
+
+    // 3. .local.toml override via LoadConfigFromDir
+    {
+        wchar_t tempRoot[MAX_PATH]{};
+        const DWORD n = GetTempPathW(MAX_PATH, tempRoot);
+        EXPECT_TRUE(n > 0 && n < MAX_PATH, "GetTempPathW failed for category pct test");
+
+        const std::wstring testDir = std::wstring(tempRoot) + L"dtme_test_catpct_" + std::to_wstring(GetCurrentProcessId());
+        CreateDirectoryW(testDir.c_str(), nullptr);
+        const std::wstring primaryPath = testDir + L"\\mod_shop_prices.toml";
+        const std::wstring localPath   = testDir + L"\\mod_shop_prices.local.toml";
+        TempDirCleanup cleanup{ testDir, { primaryPath, localPath } };
+
+        EXPECT_TRUE(
+            WriteWholeFile(
+                primaryPath,
+                "[settings]\n"
+                "vehicle_price_percent = 100.0\n"
+                "trailer_price_percent = 100.0\n"
+                "attachment_price_percent = 100.0\n"
+            ),
+            "write primary catpct config"
+        );
+        EXPECT_TRUE(
+            WriteWholeFile(
+                localPath,
+                "[settings]\n"
+                "vehicle_price_percent = 80.0\n"
+                "trailer_price_percent = 0.0\n"
+                "attachment_price_percent = 50.0\n"
+            ),
+            "write local catpct override"
+        );
+
+        dtme::Config cfg{};
+        EXPECT_TRUE(dtme::LoadConfigFromDir(testDir, cfg) && cfg.loaded_from_file, "load catpct config");
+        EXPECT_NEAR(cfg.settings.vehicle_price_percent, 80.0, 1e-6, ".local.toml vehicle_price_percent");
+        EXPECT_NEAR(cfg.settings.trailer_price_percent, 0.0, 1e-6, ".local.toml trailer_price_percent");
+        EXPECT_NEAR(cfg.settings.attachment_price_percent, 50.0, 1e-6, ".local.toml attachment_price_percent");
+    }
+
+    // 4. 0% makes whole category free for BOTH explicit and auto-priced items, leaving other categories priced
+    {
+        dtme::Config cfg{};
+        cfg.settings.auto_price_unlisted = true;
+        cfg.settings.price_multiplier = 2.0; // even with mult > 1, 0% category must remain free!
+        cfg.settings.vehicle_price_percent = 50.0;      // effectiveMult = 2.0 * 0.5 = 1.0
+        cfg.settings.trailer_price_percent = 50.0;      // effectiveMult = 2.0 * 0.5 = 1.0
+        cfg.settings.attachment_price_percent = 0.0;    // FREE category!
+        cfg.settings.default_trailer_price = 20000.0;
+
+        dtme::ItemPriceRule rVeh{};
+        rVeh.price = 12345.0; // exact unrounded price preserved when effectiveMult == 1.0
+        rVeh.has_price = true;
+        rVeh.tagline_en = "Custom Veh";
+        cfg.items["explicit_veh"] = rVeh;
+
+        dtme::ItemPriceRule rAtt{};
+        rAtt.price = 15000.0;
+        rAtt.has_price = true;
+        rAtt.tagline_en = "Explicit Att";
+        cfg.items["explicit_att"] = rAtt;
+
+        dtme::ItemPriceRule rTrl{};
+        rTrl.price = 30000.0;
+        rTrl.has_price = true;
+        rTrl.tagline_en = "Explicit Trl";
+        cfg.items["explicit_trl"] = rTrl;
+
+        std::vector<dtme::StationItemInfo> items = {
+            { "explicit_veh", "Explicit Veh", 0 },
+            { "explicit_att", "Explicit Att", 1 },
+            { "auto_att",     "Auto Att",     1 },
+            { "explicit_trl", "Explicit Trl", 2 },
+            { "auto_trl",     "Auto Trl",     2 },
+        };
+
+        const dtme::BuiltShopAppend built = dtme::BuildModShopToml(cfg, items, false, nullptr);
+        EXPECT_EQ_U64(built.explicit_count, 2, "0% attachment category: 2 explicit (veh+trl)");
+        EXPECT_EQ_U64(built.auto_priced_count, 1, "0% attachment category: 1 auto-priced (trl)");
+        EXPECT_EQ_U64(built.skipped_free_count, 2, "0% attachment category: 2 attachments skipped free (explicit+auto)");
+        EXPECT_TRUE(built.toml_text.find("[explicit_att]") == std::string::npos, "explicit attachment skipped at 0%");
+        EXPECT_TRUE(built.toml_text.find("[auto_att]") == std::string::npos, "auto attachment skipped at 0%");
+        EXPECT_TRUE(built.toml_text.find("[explicit_veh]\nprice = 12345.0\n") != std::string::npos,
+                    "mult(2.0) * veh_pct(50%) == 1.0 preserves exact explicit price");
+        EXPECT_TRUE(built.toml_text.find("[explicit_trl]\nprice = 30000.0\n") != std::string::npos,
+                    "mult(2.0) * trl_pct(50%) == 1.0 preserves trailer explicit price");
+        EXPECT_TRUE(built.toml_text.find("[auto_trl]\nprice = 20000.0\n") != std::string::npos,
+                    "mult(2.0) * trl_pct(50%) == 1.0 auto trailer price");
+    }
+
+    // 5. Composition with price_multiplier (scaling up and scaling down <250)
+    {
+        dtme::Config cfg{};
+        cfg.settings.auto_price_unlisted = true;
+        cfg.settings.price_multiplier = 0.5;
+        cfg.settings.vehicle_price_percent = 200.0;   // effective = 1.0
+        cfg.settings.attachment_price_percent = 50.0; // effective = 0.25
+        cfg.settings.default_attachment_price = 8000.0;
+
+        dtme::ItemPriceRule rBigAtt{};
+        rBigAtt.price = 20000.0;
+        rBigAtt.has_price = true;
+        cfg.items["big_att"] = rBigAtt;
+
+        dtme::ItemPriceRule rTinyAtt{};
+        rTinyAtt.price = 400.0; // 400 * 0.25 = 100 (< 250 -> stays 100.0, not bumped to 250)
+        rTinyAtt.has_price = true;
+        cfg.items["tiny_att"] = rTinyAtt;
+
+        std::vector<dtme::StationItemInfo> items = {
+            { "big_att", "Big Att", 1 },
+            { "tiny_att", "Tiny Att", 1 },
+            { "auto_att2", "Auto Att 2", 1 },
+        };
+
+        const dtme::BuiltShopAppend built = dtme::BuildModShopToml(cfg, items, false, nullptr);
+        EXPECT_EQ_U64(built.explicit_count, 2, "composition explicit_count");
+        EXPECT_EQ_U64(built.auto_priced_count, 1, "composition auto_priced_count");
+        EXPECT_TRUE(built.toml_text.find("[big_att]\nprice = 5000.0\n") != std::string::npos,
+                    "20000 * 0.5 * 50% == 5000.0");
+        EXPECT_TRUE(built.toml_text.find("[tiny_att]\nprice = 100.0\n") != std::string::npos,
+                    "400 * 0.5 * 50% == 100.0 (low manual price not bumped to 250)");
+        EXPECT_TRUE(built.toml_text.find("[auto_att2]\nprice = 2000.0\n") != std::string::npos,
+                    "auto attachment 8000 * 0.5 * 50% == 2000.0");
+    }
+
+    std::printf("PASS: Test 10 (Category percentage settings: defaults, parsing, .local.toml, 0%% free, clamping, multiplier composition)\n");
+    return true;
+}
+
+// Test 11: Host->Client sync binary codec roundtrip, corruption/protocol rejection, and anti-cheat MergeHostSyncConfig
+bool Test11_HostSyncCodecAndMerge() {
+    // 1. Full roundtrip with custom settings + item overrides + free flag
+    {
+        dtme::Config hostCfg{};
+        hostCfg.settings.enabled = true;
+        hostCfg.settings.auto_price_unlisted = false;
+        hostCfg.settings.price_multiplier = 1.5;
+        hostCfg.settings.vehicle_price_percent = 80.0;
+        hostCfg.settings.trailer_price_percent = 0.0;
+        hostCfg.settings.attachment_price_percent = 125.0;
+        hostCfg.settings.default_vehicle_price = 110000.0;
+        hostCfg.settings.default_trailer_price = 20000.0;
+        hostCfg.settings.default_attachment_price = 7500.0;
+
+        dtme::ItemPriceRule rDozer{};
+        rDozer.price = 245000.0;
+        rDozer.has_price = true;
+        rDozer.free = false;
+        rDozer.tagline_en = "Host Dozer EN";
+        rDozer.tagline_ru = "Хост бульдозер";
+        hostCfg.items["gh_large_dozer"] = rDozer;
+
+        dtme::ItemPriceRule rFree{};
+        rFree.price = 10000.0;
+        rFree.has_price = true;
+        rFree.free = true;
+        hostCfg.items["free_mod_item"] = rFree;
+
+        dtme::ItemPriceRule rZero{};
+        rZero.price = 0.0;
+        rZero.has_price = true;
+        rZero.free = false;
+        hostCfg.items["zero_price_item"] = rZero;
+
+        const std::vector<uint8_t> pkt = dtme::sync::EncodeHostSyncPacket(hostCfg);
+        EXPECT_TRUE(pkt.size() > dtme::sync::kSyncHeaderSize, "encoded packet must exceed header");
+        EXPECT_EQ_U64(pkt[0], dtme::sync::kSyncOpcode, "packet opcode == 0x7E");
+        EXPECT_TRUE(std::memcmp(pkt.data() + 1, "DTME", 4) == 0, "packet magic == DTME");
+        EXPECT_EQ_U64(pkt[5], dtme::sync::kSyncProtoVersion, "packet protocol version == 1");
+
+        dtme::sync::HostSyncPayload dec{};
+        std::string err;
+        EXPECT_TRUE(dtme::sync::DecodeHostSyncPacket(pkt.data(), pkt.size(), dec, &err),
+                    "DecodeHostSyncPacket must succeed on valid packet");
+        EXPECT_TRUE(dec.enabled, "decoded enabled");
+        EXPECT_TRUE(!dec.auto_price_unlisted, "decoded auto_price_unlisted");
+        EXPECT_NEAR(dec.price_multiplier, 1.5, 1e-9, "decoded price_multiplier");
+        EXPECT_NEAR(dec.vehicle_price_percent, 80.0, 1e-9, "decoded vehicle_price_percent");
+        EXPECT_NEAR(dec.trailer_price_percent, 0.0, 1e-9, "decoded trailer_price_percent");
+        EXPECT_NEAR(dec.attachment_price_percent, 125.0, 1e-9, "decoded attachment_price_percent");
+        EXPECT_NEAR(dec.default_vehicle_price, 110000.0, 1e-9, "decoded default_vehicle_price");
+        EXPECT_NEAR(dec.default_trailer_price, 20000.0, 1e-9, "decoded default_trailer_price");
+        EXPECT_NEAR(dec.default_attachment_price, 7500.0, 1e-9, "decoded default_attachment_price");
+        EXPECT_EQ_U64(dec.items.size(), 3, "decoded item count");
+
+        // Verify deterministic sorted order and exact fields
+        EXPECT_TRUE(dec.items[0].id == "free_mod_item", "sorted item[0] id");
+        EXPECT_TRUE(dec.items[0].free && dec.items[0].has_price, "item[0] flags");
+        EXPECT_NEAR(dec.items[0].price, 10000.0, 1e-9, "item[0] price");
+
+        EXPECT_TRUE(dec.items[1].id == "gh_large_dozer", "sorted item[1] id");
+        EXPECT_TRUE(!dec.items[1].free && dec.items[1].has_price, "item[1] flags");
+        EXPECT_NEAR(dec.items[1].price, 245000.0, 1e-9, "item[1] price");
+
+        EXPECT_TRUE(dec.items[2].id == "zero_price_item", "sorted item[2] id");
+        EXPECT_TRUE(!dec.items[2].free && dec.items[2].has_price, "item[2] flags");
+        EXPECT_NEAR(dec.items[2].price, 0.0, 1e-9, "item[2] price");
+
+        // 2. CRC32 bit-flip rejection (payload flip + CRC field flip)
+        {
+            std::vector<uint8_t> flipped = pkt;
+            flipped.back() ^= 0x01u;
+            dtme::sync::HostSyncPayload bad{};
+            std::string badErr;
+            EXPECT_TRUE(!dtme::sync::DecodeHostSyncPacket(flipped.data(), flipped.size(), bad, &badErr),
+                        "CRC32 must reject 1-bit flip in payload");
+            EXPECT_TRUE(!badErr.empty(), "CRC32 payload flip error populated");
+
+            std::vector<uint8_t> crcFlipped = pkt;
+            crcFlipped[12] ^= 0x80u;
+            badErr.clear();
+            EXPECT_TRUE(!dtme::sync::DecodeHostSyncPacket(crcFlipped.data(), crcFlipped.size(), bad, &badErr),
+                        "CRC32 must reject 1-bit flip in CRC field");
+        }
+
+        // 3. Truncated, trailing-garbage, bad opcode, bad magic, bad version rejections
+        {
+            dtme::sync::HostSyncPayload bad{};
+            std::string badErr;
+            EXPECT_TRUE(!dtme::sync::DecodeHostSyncPacket(nullptr, 0, bad, &badErr), "null/empty rejected");
+            EXPECT_TRUE(!dtme::sync::DecodeHostSyncPacket(pkt.data(), dtme::sync::kSyncHeaderSize - 1, bad, &badErr),
+                        "short header rejected");
+            EXPECT_TRUE(!dtme::sync::DecodeHostSyncPacket(pkt.data(), pkt.size() - 1, bad, &badErr),
+                        "truncated payload rejected");
+
+            std::vector<uint8_t> extraByte = pkt;
+            extraByte.push_back(0x00u);
+            EXPECT_TRUE(!dtme::sync::DecodeHostSyncPacket(extraByte.data(), extraByte.size(), bad, &badErr),
+                        "trailing extra byte rejected");
+
+            std::vector<uint8_t> badOp = pkt;
+            badOp[0] = 0x7Fu;
+            EXPECT_TRUE(!dtme::sync::DecodeHostSyncPacket(badOp.data(), badOp.size(), bad, &badErr),
+                        "bad opcode rejected");
+
+            std::vector<uint8_t> badMagic = pkt;
+            badMagic[1] = 'X';
+            EXPECT_TRUE(!dtme::sync::DecodeHostSyncPacket(badMagic.data(), badMagic.size(), bad, &badErr),
+                        "bad magic rejected");
+
+            std::vector<uint8_t> badVer = pkt;
+            badVer[5] = static_cast<uint8_t>(dtme::sync::kSyncProtoVersion + 1);
+            EXPECT_TRUE(!dtme::sync::DecodeHostSyncPacket(badVer.data(), badVer.size(), bad, &badErr),
+                        "bad protocol version rejected");
+        }
+    }
+
+    // 4. Protocol-level rejection AFTER valid CRC32: duplicate ID, invalid ID, NaN double
+    {
+        const double validDoubles[7] = { 1.0, 100.0, 100.0, 100.0, 125000.0, 24500.0, 9000.0 };
+        dtme::sync::HostSyncPayload bad{};
+        std::string badErr;
+
+        // Duplicate item ID
+        const std::vector<dtme::sync::HostSyncItemRule> dupItems = {
+            { "dup_dozer", 50000.0, true, false },
+            { "dup_dozer", 60000.0, true, false },
+        };
+        const std::vector<uint8_t> dupPkt = BuildRawSyncPacketWithValidCrc(0x07u, validDoubles, dupItems);
+        EXPECT_TRUE(!dtme::sync::DecodeHostSyncPacket(dupPkt.data(), dupPkt.size(), bad, &badErr),
+                    "duplicate item ID must be rejected even with valid CRC32");
+        EXPECT_TRUE(!badErr.empty(), "duplicate ID error populated");
+
+        // Invalid item ID
+        const std::vector<dtme::sync::HostSyncItemRule> invalidIdItems = {
+            { "bad id/slash", 50000.0, true, false },
+        };
+        const std::vector<uint8_t> badIdPkt = BuildRawSyncPacketWithValidCrc(0x07u, validDoubles, invalidIdItems);
+        badErr.clear();
+        EXPECT_TRUE(!dtme::sync::DecodeHostSyncPacket(badIdPkt.data(), badIdPkt.size(), bad, &badErr),
+                    "invalid item ID must be rejected even with valid CRC32");
+        EXPECT_TRUE(!badErr.empty(), "invalid ID error populated");
+
+        // Empty item ID
+        const std::vector<dtme::sync::HostSyncItemRule> emptyIdItems = {
+            { "", 50000.0, true, false },
+        };
+        const std::vector<uint8_t> emptyIdPkt = BuildRawSyncPacketWithValidCrc(0x07u, validDoubles, emptyIdItems);
+        badErr.clear();
+        EXPECT_TRUE(!dtme::sync::DecodeHostSyncPacket(emptyIdPkt.data(), emptyIdPkt.size(), bad, &badErr),
+                    "empty item ID must be rejected");
+
+        // Non-finite double (NaN)
+        const double nanDoubles[7] = {
+            std::numeric_limits<double>::quiet_NaN(), 100.0, 100.0, 100.0, 125000.0, 24500.0, 9000.0
+        };
+        const std::vector<uint8_t> nanPkt = BuildRawSyncPacketWithValidCrc(0x03u, nanDoubles, {});
+        badErr.clear();
+        EXPECT_TRUE(!dtme::sync::DecodeHostSyncPacket(nanPkt.data(), nanPkt.size(), bad, &badErr),
+                    "non-finite double must be rejected");
+    }
+
+    // 5. MergeHostSyncConfig: host settings + prices override local cheat free=true while client language + EN/RU taglines stay preserved
+    {
+        dtme::Config localCfg{};
+        localCfg.settings.enabled = true;
+        localCfg.settings.language = "ru";
+        localCfg.settings.require_mod_in_coop = false;
+        localCfg.settings.debug_log = true;
+        localCfg.settings.price_multiplier = 0.01;
+        localCfg.settings.vehicle_price_percent = 0.0; // local cheat attempt: all vehicles free
+
+        dtme::ItemPriceRule localCheatDozer{};
+        localCheatDozer.price = 1.0;
+        localCheatDozer.has_price = true;
+        localCheatDozer.free = true; // local cheat attempt: free = true!
+        localCheatDozer.tagline_en = "Local Dozer EN";
+        localCheatDozer.tagline_ru = "Локальный бульдозер";
+        localCfg.items["gh_large_dozer"] = localCheatDozer;
+
+        dtme::ItemPriceRule localCheatOnly{};
+        localCheatOnly.price = 0.0;
+        localCheatOnly.has_price = true;
+        localCheatOnly.free = true; // local cheat attempt on item unlisted by host!
+        localCheatOnly.tagline_en = "Local Unlisted EN";
+        localCheatOnly.tagline_ru = "Локальный незаписанный";
+        localCfg.items["client_only_mod"] = localCheatOnly;
+
+        dtme::sync::HostSyncPayload hostSync{};
+        hostSync.enabled = true;
+        hostSync.auto_price_unlisted = true;
+        hostSync.price_multiplier = 1.0;
+        hostSync.vehicle_price_percent = 100.0;
+        hostSync.trailer_price_percent = 100.0;
+        hostSync.attachment_price_percent = 100.0;
+        hostSync.default_vehicle_price = 125000.0;
+        hostSync.default_trailer_price = 24500.0;
+        hostSync.default_attachment_price = 9000.0;
+        hostSync.items.push_back({ "gh_large_dozer", 245000.0, true, false });
+
+        const dtme::Config merged = dtme::sync::MergeHostSyncConfig(localCfg, hostSync);
+
+        // Client-local UX/diagnostic settings preserved
+        EXPECT_TRUE(merged.settings.language == "ru", "merged preserves client language");
+        EXPECT_TRUE(!merged.settings.require_mod_in_coop, "merged preserves client require_mod_in_coop");
+        EXPECT_TRUE(merged.settings.debug_log, "merged preserves client debug_log");
+
+        // Host economy settings override client local cheat settings
+        EXPECT_TRUE(merged.settings.enabled, "merged uses host enabled");
+        EXPECT_TRUE(merged.settings.auto_price_unlisted, "merged uses host auto_price_unlisted");
+        EXPECT_NEAR(merged.settings.price_multiplier, 1.0, 1e-6, "merged uses host price_multiplier");
+        EXPECT_NEAR(merged.settings.vehicle_price_percent, 100.0, 1e-6, "merged overrides client 0% vehicle cheat");
+
+        // Host item rule overrides client free=true / price=1.0 while keeping EN/RU taglines
+        auto itDozer = merged.items.find("gh_large_dozer");
+        EXPECT_TRUE(itDozer != merged.items.end(), "merged contains gh_large_dozer");
+        EXPECT_TRUE(itDozer->second.has_price && !itDozer->second.free, "host rule overrides client free=true");
+        EXPECT_NEAR(itDozer->second.price, 245000.0, 1e-6, "host price overrides client price=1.0");
+        EXPECT_TRUE(itDozer->second.tagline_en == "Local Dozer EN", "merged preserves client EN tagline");
+        EXPECT_TRUE(itDozer->second.tagline_ru == "Локальный бульдозер", "merged preserves client RU tagline");
+
+        // Client-only item loses local free/price cheat (falls through to host auto-pricing) while keeping EN/RU taglines
+        auto itLocalOnly = merged.items.find("client_only_mod");
+        EXPECT_TRUE(itLocalOnly != merged.items.end(), "merged retains client-only tagline carrier");
+        EXPECT_TRUE(!itLocalOnly->second.has_price && !itLocalOnly->second.free,
+                    "client-only free/price cheat stripped by MergeHostSyncConfig");
+        EXPECT_TRUE(itLocalOnly->second.tagline_en == "Local Unlisted EN", "client-only EN tagline preserved");
+        EXPECT_TRUE(itLocalOnly->second.tagline_ru == "Локальный незаписанный", "client-only RU tagline preserved");
+
+        // End-to-end shop generation confirms both items are priced by host rules with client RU taglines
+        std::vector<dtme::StationItemInfo> modItems = {
+            { "gh_large_dozer", "GH Large Dozer", 0 },
+            { "client_only_mod", "Client Only Mod", 0 },
+        };
+        const dtme::BuiltShopAppend builtRu = dtme::BuildModShopToml(merged, modItems, /*useRussian=*/true, nullptr);
+        EXPECT_EQ_U64(builtRu.explicit_count, 1, "merged shop explicit_count");
+        EXPECT_EQ_U64(builtRu.auto_priced_count, 1, "merged shop auto_priced_count");
+        EXPECT_EQ_U64(builtRu.skipped_free_count, 0, "merged shop must have 0 cheated free items");
+        EXPECT_TRUE(
+            builtRu.toml_text.find("[gh_large_dozer]\nprice = 245000.0\ntagline = \"Локальный бульдозер\"\n") != std::string::npos,
+            "merged shop uses host price + client RU tagline for explicit item"
+        );
+        EXPECT_TRUE(
+            builtRu.toml_text.find("[client_only_mod]\nprice = 125000.0\ntagline = \"Локальный незаписанный\"\n") != std::string::npos,
+            "merged shop auto-prices client-only item via host default + preserves client RU tagline"
+        );
+
+        // Host enabled=false overrides merged.settings.enabled without mutating localCfg
+        dtme::sync::HostSyncPayload disabledHost = hostSync;
+        disabledHost.enabled = false;
+        disabledHost.items.clear();
+        const dtme::Config mergedDisabled = dtme::sync::MergeHostSyncConfig(localCfg, disabledHost);
+        EXPECT_TRUE(!mergedDisabled.settings.enabled, "host enabled=false disables merged economy");
+        EXPECT_TRUE(localCfg.settings.enabled, "localCfg.settings.enabled remains untouched");
+    }
+
+    std::printf("PASS: Test 11 (Host->Client sync codec roundtrip, CRC32/protocol rejection, anti-cheat MergeHostSyncConfig)\n");
+    return true;
+}
+
 } // namespace
 
 int wmain(int argc, wchar_t** argv) {
@@ -1318,6 +1906,8 @@ int wmain(int argc, wchar_t** argv) {
     Test7_TransactionalConfigAndClamping();
     Test8_MultilineArraysAndInlineEngine();
     Test9_CoopRequireConfigAndTagRoundtrip();
+    Test10_CategoryPricePercentages();
+    Test11_HostSyncCodecAndMerge();
 
     if (g_failures > 0) {
         std::fprintf(stderr, "\nTOTAL FAILURES: %d\n", g_failures);

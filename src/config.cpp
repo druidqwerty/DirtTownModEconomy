@@ -31,7 +31,38 @@ constexpr uint64_t kMaxModFileBytes = 2ull * 1024ull * 1024ull;
 constexpr uint64_t kMaxSettingsBytes = 512ull * 1024ull;
 constexpr double kMinMultiplier = 0.01;
 constexpr double kMaxMultiplier = 1000.0;
+constexpr double kMinCategoryPercent = 0.0;
+constexpr double kMaxCategoryPercent = 10000.0;
 constexpr double kMaxShopPrice = 100000000.0;
+constexpr double kDefaultVehiclePrice = 125000.0;
+constexpr double kDefaultTrailerPrice = 24500.0;
+constexpr double kDefaultAttachmentPrice = 9000.0;
+
+double SanitizeCategoryPercent(double v) {
+    if (!std::isfinite(v) || v < 0.0) {
+        return 100.0;
+    }
+    return std::clamp(v, kMinCategoryPercent, kMaxCategoryPercent);
+}
+
+double ScaleRoundedShopPrice(double raw) {
+    if (!std::isfinite(raw)) {
+        return kMaxShopPrice;
+    }
+    double scaled = 0.0;
+    if (raw < 250.0) {
+        scaled = std::round(raw / 50.0) * 50.0;
+        if (scaled < 1.0) {
+            scaled = 1.0;
+        }
+    } else {
+        scaled = RoundBalancedPrice(raw);
+    }
+    if (!std::isfinite(scaled)) {
+        return kMaxShopPrice;
+    }
+    return std::clamp(scaled, 1.0, kMaxShopPrice);
+}
 
 std::string Trim(std::string_view sv) {
     size_t start = 0;
@@ -1127,6 +1158,27 @@ bool ParseConfigToml(const std::string& content, Config& cfg, std::string* errOu
                         } else {
                             tmp.settings.price_multiplier = std::clamp(d, kMinMultiplier, kMaxMultiplier);
                         }
+                    } else if (key == "vehicle_price_percent") {
+                        double d = 0.0;
+                        if (!ParseTomlDouble(val, d)) {
+                            SetError(errOut, lineNum, "expected number for settings.vehicle_price_percent");
+                            return false;
+                        }
+                        tmp.settings.vehicle_price_percent = SanitizeCategoryPercent(d);
+                    } else if (key == "trailer_price_percent") {
+                        double d = 0.0;
+                        if (!ParseTomlDouble(val, d)) {
+                            SetError(errOut, lineNum, "expected number for settings.trailer_price_percent");
+                            return false;
+                        }
+                        tmp.settings.trailer_price_percent = SanitizeCategoryPercent(d);
+                    } else if (key == "attachment_price_percent") {
+                        double d = 0.0;
+                        if (!ParseTomlDouble(val, d)) {
+                            SetError(errOut, lineNum, "expected number for settings.attachment_price_percent");
+                            return false;
+                        }
+                        tmp.settings.attachment_price_percent = SanitizeCategoryPercent(d);
                     } else if (key == "auto_price_unlisted") {
                         bool b = false;
                         if (!ParseTomlBool(val, b)) {
@@ -1229,15 +1281,18 @@ bool ParseConfigToml(const std::string& content, Config& cfg, std::string* errOu
     } else {
         tmp.settings.price_multiplier = std::clamp(tmp.settings.price_multiplier, kMinMultiplier, kMaxMultiplier);
     }
+    tmp.settings.vehicle_price_percent = SanitizeCategoryPercent(tmp.settings.vehicle_price_percent);
+    tmp.settings.trailer_price_percent = SanitizeCategoryPercent(tmp.settings.trailer_price_percent);
+    tmp.settings.attachment_price_percent = SanitizeCategoryPercent(tmp.settings.attachment_price_percent);
     tmp.settings.default_vehicle_price = std::isfinite(tmp.settings.default_vehicle_price)
         ? std::clamp(tmp.settings.default_vehicle_price, 0.0, kMaxShopPrice)
-        : 180000.0;
+        : kDefaultVehiclePrice;
     tmp.settings.default_trailer_price = std::isfinite(tmp.settings.default_trailer_price)
         ? std::clamp(tmp.settings.default_trailer_price, 0.0, kMaxShopPrice)
-        : 35000.0;
+        : kDefaultTrailerPrice;
     tmp.settings.default_attachment_price = std::isfinite(tmp.settings.default_attachment_price)
         ? std::clamp(tmp.settings.default_attachment_price, 0.0, kMaxShopPrice)
-        : 12000.0;
+        : kDefaultAttachmentPrice;
 
     cfg = std::move(tmp);
     return true;
@@ -1455,23 +1510,23 @@ double EstimatePriceFromItemToml(const std::string& itemTomlText, uint8_t cat, c
 
     double raw = 0.0;
     if (cat == 1) {
-        raw = 3500.0 + totalMass * 3.0 + static_cast<double>(ramCount) * 6000.0 + (hasJaw ? 12000.0 : 0.0);
-        raw = (std::max)(750.0, (std::min)(120000.0, raw));
+        raw = 2625.0 + totalMass * 2.25 + static_cast<double>(ramCount) * 4500.0 + (hasJaw ? 9000.0 : 0.0);
+        raw = (std::max)(550.0, (std::min)(90000.0, raw));
     } else if (cat == 2) {
-        raw = 15000.0 + totalMass * 1.5 + (hasContainer ? 12000.0 : 0.0);
-        raw = (std::max)(8000.0, (std::min)(250000.0, raw));
+        raw = 10500.0 + totalMass * 1.05 + (hasContainer ? 8400.0 : 0.0);
+        raw = (std::max)(5600.0, (std::min)(175000.0, raw));
     } else {
         const double kw = maxPowerW / 1000.0;
         const double jawFactor = maxYield > 2.0 ? maxYield : 1.5;
-        raw = 45000.0 +
-              totalMass * 4.2 +
-              kw * 140.0 +
-              maxTorque * 18.0 +
-              (hasJaw ? 90000.0 * jawFactor : 0.0) +
-              (hasBelt ? 60000.0 : 0.0) +
-              (hasWinch ? 30000.0 : 0.0) +
-              (hasScreen ? 10000.0 : 0.0);
-        raw = (std::max)(8000.0, (std::min)(2500000.0, raw));
+        raw = 31500.0 +
+              totalMass * 2.94 +
+              kw * 98.0 +
+              maxTorque * 12.6 +
+              (hasJaw ? 63000.0 * jawFactor : 0.0) +
+              (hasBelt ? 42000.0 : 0.0) +
+              (hasWinch ? 21000.0 : 0.0) +
+              (hasScreen ? 7000.0 : 0.0);
+        raw = (std::max)(5600.0, (std::min)(1750000.0, raw));
     }
 
     return RoundBalancedPrice(raw);
@@ -1673,6 +1728,16 @@ BuiltShopAppend BuildModShopToml(
         double finalPrice = 0.0;
         std::string tagline;
 
+        const double rawCatPercent = (item.cat == 1)
+            ? cfg.settings.attachment_price_percent
+            : ((item.cat == 2) ? cfg.settings.trailer_price_percent : cfg.settings.vehicle_price_percent);
+        const double catPercent = SanitizeCategoryPercent(rawCatPercent);
+        if (catPercent <= 0.0) {
+            ++out.skipped_free_count;
+            continue;
+        }
+        const double effectiveMult = mult * (catPercent / 100.0);
+
         auto it = cfg.items.find(item.id);
         const ItemPriceRule* rulePtr = (it != cfg.items.end()) ? &it->second : nullptr;
 
@@ -1686,25 +1751,11 @@ BuiltShopAppend BuildModShopToml(
                 ++out.skipped_free_count;
                 continue;
             }
-            const double raw = rulePtr->price * mult;
-            if (mult != 1.0) {
-                if (!std::isfinite(raw)) {
-                    finalPrice = kMaxShopPrice;
-                } else if (raw < 250.0) {
-                    finalPrice = std::round(raw / 50.0) * 50.0;
-                    if (finalPrice < 1.0) {
-                        finalPrice = 1.0;
-                    }
-                } else {
-                    finalPrice = RoundBalancedPrice(raw);
-                }
+            if (std::fabs(effectiveMult - 1.0) > 1e-9) {
+                finalPrice = ScaleRoundedShopPrice(rulePtr->price * effectiveMult);
             } else {
-                finalPrice = rulePtr->price;
+                finalPrice = std::clamp(rulePtr->price, 1.0, kMaxShopPrice);
             }
-            if (!std::isfinite(finalPrice)) {
-                finalPrice = kMaxShopPrice;
-            }
-            finalPrice = std::clamp(finalPrice, 1.0, kMaxShopPrice);
 
             if (useRussian && !rulePtr->tagline_ru.empty()) {
                 tagline = rulePtr->tagline_ru;
@@ -1730,11 +1781,7 @@ BuiltShopAppend BuildModShopToml(
                 ++out.skipped_free_count;
                 continue;
             }
-            finalPrice = RoundBalancedPrice(basePrice * mult);
-            if (!std::isfinite(finalPrice)) {
-                finalPrice = kMaxShopPrice;
-            }
-            finalPrice = std::clamp(finalPrice, 1.0, kMaxShopPrice);
+            finalPrice = ScaleRoundedShopPrice(basePrice * effectiveMult);
 
             if (rulePtr && useRussian && !rulePtr->tagline_ru.empty()) {
                 tagline = rulePtr->tagline_ru;

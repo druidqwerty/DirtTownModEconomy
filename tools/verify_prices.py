@@ -7,7 +7,7 @@ Works on Python 3.10+ without requiring third-party packages:
   - UTF-8 without BOM
   - No duplicate sections or duplicate keys
   - Strict string escaping & no control characters
-  - Exact 1-to-1 parity with all Workshop mod.toml [[item]] entries (37 mods / 125 items)
+  - Exact 1-to-1 parity with all Workshop mod.toml [[item]] entries (38 mods / 126 items)
   - Price family monotonicity & equality rules
 """
 
@@ -25,13 +25,16 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CONFIG = PROJECT_ROOT / "config" / "mod_shop_prices.toml"
 DEFAULT_WORKSHOP = Path(r"G:\Steam\steamapps\workshop\content\5275590")
 
-EXPECTED_MOD_COUNT = 37
-EXPECTED_ITEM_COUNT = 125
+EXPECTED_MOD_COUNT = 38
+EXPECTED_ITEM_COUNT = 126
 
 REQUIRED_SETTINGS: Dict[str, type | Tuple[type, ...]] = {
     "enabled": bool,
     "language": str,
     "price_multiplier": (int, float),
+    "vehicle_price_percent": (int, float),
+    "trailer_price_percent": (int, float),
+    "attachment_price_percent": (int, float),
     "auto_price_unlisted": bool,
     "default_vehicle_price": (int, float),
     "default_trailer_price": (int, float),
@@ -323,6 +326,11 @@ def main() -> int:
         mult = st.get("price_multiplier")
         if isinstance(mult, (int, float)) and not isinstance(mult, bool) and mult <= 0:
             errors.append(f"settings.price_multiplier must be > 0, got {mult}")
+        for pct_key in ("vehicle_price_percent", "trailer_price_percent", "attachment_price_percent"):
+            pct = st.get(pct_key)
+            if isinstance(pct, (int, float)) and not isinstance(pct, bool):
+                if not math.isfinite(pct) or not (0 <= pct <= 10000):
+                    errors.append(f"settings.{pct_key} must be finite and in [0, 10000], got {pct}")
 
     # 3) Validate 1-to-1 with Workshop mods (or config-only count in CI when Steam Workshop is absent)
     cfg_items = {k: v for k, v in data.items() if k != "settings"}
@@ -434,6 +442,11 @@ def main() -> int:
         "hexcavator_big", "hexcavator_claw"
     ])
     check_lt("Midpanic blade < scooter", ["midpanic_scooter_blade", "midpanic_mobility"])
+    check_lt("S70 tool pack", [
+        "godet_tranchee_s70", "nacelle_pelle_s70", "godet_curage_s70", "dent_deroctage_s70",
+        "godet_trapeze_s70", "godet_hd_s70", "rateau_forest_s70", "poutre_nivel_s70",
+        "godet_gde_cap_s70", "jawbone_s70", "graptor_s70", "pince_tri_s70", "fraise_s70",
+    ])
 
     print(f"[INFO] Workshop mods: {len(mod_files)} | Workshop items: {len(ws_items)} | Config items: {len(cfg_items)}")
     if prices:
@@ -446,7 +459,7 @@ def main() -> int:
             print(f"  - {e}")
         return 1
 
-    print("PASS: All 37 mods, 125 items, TOML syntax, UTF-8/BOM, taglines, and monotonicity checks succeeded (100%).")
+    print(f"PASS: All {EXPECTED_MOD_COUNT} mods, {EXPECTED_ITEM_COUNT} items, TOML syntax, UTF-8/BOM, taglines, and monotonicity checks succeeded (100%).")
     return 0
 
 

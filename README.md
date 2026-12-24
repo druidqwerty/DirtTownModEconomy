@@ -1,4 +1,4 @@
-# Dirt Town: Mod Economy (`v1.0.2`)
+# Dirt Town: Mod Economy (`v1.0.3`)
 
 [![Build, Test & Attest Release](https://github.com/druidqwerty/DirtTownModEconomy/actions/workflows/release.yml/badge.svg)](https://github.com/druidqwerty/DirtTownModEconomy/actions/workflows/release.yml)
 [![Support on Boosty](https://raw.githubusercontent.com/druidqwerty/DirtTownModEconomy/1272b7e5d932eeaf730ded8424778f5606591219/docs/banner.png)](https://boosty.to/lrgpp)
@@ -6,7 +6,8 @@
 > Free and open source. The code is written by an AI; the direction, the testing and the time are mine. If the mod made your game better: [support on Boosty](https://boosty.to/lrgpp).
 
 - **Steam Workshop (Primary Install):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
-- **GitHub Releases (`v1.0.2`, Alternative Install):** https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.0.2
+- **GitHub Releases (`v1.0.3`, Alternative Install):** https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.0.3
+- **Required Game Build:** **`staging4` (Staging 4)** test branch in Steam (see switching guide below)
 
 ![Dirt Town: Mod Economy Cover](docs/cover.jpg)
 
@@ -14,28 +15,50 @@ Makes **every modded vehicle, heavy machine, crane, crusher, conveyor, bridge, r
 
 ## Why This Addon Exists
 
-In Dirt Town (`0.2.0`, build `20263572033`), `Game::is_owned()` unconditionally returns `true` for every loaded Workshop mod item, and `mod.toml` (`format = 2`) has no price or shop fields. As a result, all modded machinery spawns for free on `DISPATCH -> YOURS` and bypasses career progression.
+In Dirt Town (`0.2.0` **`staging4`**, build `20263572033`), `Game::is_owned()` unconditionally returns `true` for every loaded Workshop mod item, and `mod.toml` (`format = 2`) has no price or shop fields. As a result, all modded machinery spawns for free on `DISPATCH -> YOURS` and bypasses career progression.
 
 **Dirt Town: Mod Economy** solves this cleanly via a minimal, open-source `VERSION.dll` proxy (`KERNEL32.dll`-only, 17 standard exports forwarded to `System32\version.dll`):
 
 - **Full In-Game Shop Integration:** Injects balanced prices and localized **EN / RU** taglines directly into the engine's native `shop.toml` parser (`parse_shop`), automatically displaying modded items under the **MACHINES** and **ATTACHMENTS** tabs with their native mod thumbnails (`mod-pictures/`).
-- **125 Hand-Balanced Items across 37 Workshop Modpacks:** Every price is calibrated against Dirt Town's vanilla economy (`compactor = 140k`, `screener = 80k`, `feeder = 70k`, `tiltrotator = 45k`, `breaker = 30k`, `rock_claw = 28k`, `loader_rock_bucket = 24k`, `planing_bucket = 3.85k`) and each item's real specs (operating mass, engine kW/torque, rimpull, container volume m³, crusher yield/speed, intake L/s, hydraulic complexity, and operator electronics).
+- **126 Hand-Balanced Items across 38 Workshop Modpacks:** Calibrated against Dirt Town's vanilla economy and each item's real specs (operating mass, engine kW/torque, rimpull, container volume m³, crusher yield/speed, intake L/s, hydraulic complexity, and operator electronics) — rebalanced in `v1.0.3` with **-30%** on vehicles/trailers and **-25%** on attachments (`550 – 1,295,000 cr`).
+- **Per-Category Percentage Scaling:** Adjust vehicles, trailers, and attachments independently in plain percentages (`vehicle_price_percent`, `trailer_price_percent`, `attachment_price_percent` — `100` = default, `75` = -25%, `150` = +50%, `0` = free category) alongside global `price_multiplier`.
+- **Host-Authoritative Co-op Sync & Enforcement:** Modded hosts automatically push their active economy settings (category percentages, global multiplier, auto-pricing, and custom item overrides) to every connected modded friend, while `require_mod_in_coop = true` (default, toggleable) rejects unmodded joiners so nobody can bypass the economy. Disconnecting cleanly restores your local config.
 - **Automatic Future-Mod Pricing:** Any new Workshop mod you subscribe to later is automatically estimated from its `.toml` specs (mass, engine power/torque, jaw crusher yield, belts, container, winch, rams) and added to the shop — no update required!
 - **Persistent Ownership & Save-Guard Safe:** Purchased mod items are saved to `player/owned.toml` using the game's native save flow. Safe to add to and safe to remove from existing saves at any time.
 - **Hot Reload & Patch Resilience:** Automatically rebuilds the shop when mods are reloaded in the main menu (`mod_gen` tracking, preventing the vanilla `ud2` crash on removed entries). Uses 100% unique AOB signature scanning (no hardcoded RVAs) and safely disables itself if a future game update changes the binary.
+
+## Prerequisites — Required Game Build: `Staging 4` (`staging4`)
+
+> **IMPORTANT:** This mod requires the latest **`staging4`** test branch of Dirt Town in Steam (build `20263572033`+). On the default public branch, the mod will safely detect the binary mismatch and disable itself without crashing.
+
+### How to switch to `Staging 4` in Steam
+
+**English:**
+1. Open your **Steam Library**, right-click **Dirt Town** → **Properties...**
+2. Go to the **Game Versions & Betas** (or **Betas**) tab.
+3. Select **`staging4`** (*"The next build, before everyone gets it"*) — **no access code is required**.
+4. Wait for Steam to finish downloading the `staging4` update, then install the mod below.
+
+**Русский:**
+1. В библиотеке **Steam** нажмите ПКМ по **Dirt Town** → **Свойства...**
+2. Откройте вкладку **Версии и бета-версии** (или **Бета-версии**).
+3. Выберите **`staging4`** (*«The next build, before everyone gets it»*) — **код доступа не требуется**.
+4. Дождитесь завершения загрузки обновления в Steam, затем установите мод по инструкции ниже.
 
 ## Installation
 
 ### Option 1 (Recommended — From Steam Workshop Folder)
 
-1. Subscribe to **[Dirt Town: Mod Economy](https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526)** on Steam Workshop — Steam downloads `VERSION.dll` and `mod_shop_prices.toml` into `...\Steam\steamapps\workshop\content\5275590\3862247526\`.
-2. In Steam, right-click **Dirt Town** → **Manage** → **Browse local files**.
-3. Copy **`VERSION.dll`** and **`mod_shop_prices.toml`** from the Workshop folder (`...\workshop\content\5275590\3862247526\`) into the game root folder next to `dirttown.exe`.
+1. Make sure Dirt Town is switched to **`staging4`** in Steam (see above).
+2. Subscribe to **[Dirt Town: Mod Economy](https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526)** on Steam Workshop — Steam downloads `VERSION.dll` and `mod_shop_prices.toml` into `...\Steam\steamapps\workshop\content\5275590\3862247526\`.
+3. In Steam, right-click **Dirt Town** → **Manage** → **Browse local files**.
+4. Copy **`VERSION.dll`** and **`mod_shop_prices.toml`** from the Workshop folder (`...\workshop\content\5275590\3862247526\`) into the game root folder next to `dirttown.exe`.
 
 ### Option 2 (Alternative — GitHub Releases)
 
-1. Download **`DirtTownModEconomy-v1.0.2-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) (identical CI-built binary with SLSA Build Provenance & `SHA256SUMS.txt`).
-2. Extract **`VERSION.dll`** and **`mod_shop_prices.toml`** into the game root folder next to `dirttown.exe`.
+1. Make sure Dirt Town is switched to **`staging4`** in Steam (see above).
+2. Download **`DirtTownModEconomy-v1.0.3-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) (identical CI-built binary with SLSA Build Provenance & `SHA256SUMS.txt`).
+3. Extract **`VERSION.dll`** and **`mod_shop_prices.toml`** into the game root folder next to `dirttown.exe`.
 
 To uninstall, simply delete `VERSION.dll` and `mod_shop_prices.toml`.
 
@@ -48,27 +71,32 @@ You can edit `mod_shop_prices.toml` directly or put personal overrides in `mod_s
 enabled = true
 language = "auto"                # "auto" (matches game/OS), "en", or "ru"
 price_multiplier = 1.0           # Global scale (e.g. 0.5 = easier, 1.5 = harder)
+vehicle_price_percent = 100.0    # Category % for vehicles/machines (100 = default, 75 = -25%, 150 = +50%, 0 = free)
+trailer_price_percent = 100.0    # Category % for trailers (100 = default, 0 = free)
+attachment_price_percent = 100.0 # Category % for attachments/tools (100 = default, 0 = free)
 auto_price_unlisted = true       # Auto-price future Workshop mods not listed below
-default_vehicle_price = 180000.0
-default_trailer_price = 35000.0
-default_attachment_price = 12000.0
+default_vehicle_price = 125000.0
+default_trailer_price = 24500.0
+default_attachment_price = 9000.0
 require_mod_in_coop = true       # Host: require joining friends to have this mod (set false to allow vanilla clients)
 debug_log = false
 ```
 
 - To make any specific mod item free again, set `price = 0` or `free = true` under `[item_id]`.
+- To make an entire category free, set its `*_price_percent = 0`.
+- In co-op, all connected modded players automatically obey the **host's** economy settings (while keeping their own local `language`).
 - Diagnostic logs are written to `dirttown_mod_economy.log` next to `dirttown.exe`.
 
-## Price Tier Overview (37 Workshop Packs / 125 Items)
+## Price Tier Overview (38 Workshop Packs / 126 Items)
 
 | Tier | Range (cr) | Representative Modded Equipment |
 |---|---:|---|
-| Attachments, Tools & Rigging | `750 – 48,000` | Mini Scooter Blade (`750`), S70 Tool Pack (`2.9k – 38k`), RL586 / L350H / KAT 895 / HX-90 buckets & claws (`6k – 48k`), LTM ballasts/racks/slings/spreaders (`3.5k – 45k`), Modular Bridges (`18k – 42k`) |
-| Compact & Early-Mid Fleet | `8,500 – 250,000` | Midpanic Scooter (`8.5k`), RAM 1500 TRX / Tracked (`82k / 98k`), KAT R75 Roller (`92k`), Flowmaster V4.2 (`95k`), KAT T450 (`95k`), Kestrel S6 (`115k`), HD Stacker F (`115k`), Maz L30D–L50D (`145k – 245k`), 379 Dump (`148k`), MST-4000 Ramp (`165k`), Tatra 813 8×8 (`168k`), KAT G160 (`175k`), KAT D6 (`215k`), Vertex JC1813 Classic (`230k`), JK K6 (`235k`), CAT 160M Road (`240k`) |
-| Heavy Quarry & Mid-Late Fleet | `255,000 – 595,000` | Rock Claw Loader (`255k`), BW TC16 Crane (`255k`), CAT 160M Snow (`265k`), GH RL586 (`265k`), Velvo FH16 (`270k`), Liebherr TA 210 (`275k`), Scoop Rouge (`285k`), Maz L60D (`305k`), Vertex JC1813X (`310k`), South Sucker 8×4 (`315k`), Long Reach Excavator (`335k`), BL8 Bucket-Ladder Excavator (`340k`), GH BD776 GradeMaster / PAT (`350k / 380k`), Volvo A60 (`355k`), Basalto TR-300 (`375k`), Volvo L350H (`385k`), PC700LC-11 (`415k`), TA 230 (`415k`), Volvo R100 (`430k`), KAT 755 Mammoth (`450k`), KAT 990 Ironclad (`460k`), JK K8 (`495k`), LTM 11200 5t (`520k – 585k`), GH EarthMover (`540k`), KAT 895 Bedrock Plain/Thumb (`560k / 595k`), TA 250 (`590k`) |
-| Endgame Megamachines & OP Yield | `780,000 – 1,850,000` | Hexcavator HX-90 (`780k`), TA 270 (`820k`), Vertex JC1813 High-Yield 6× (`880k`), KAT 1120 Rampart (`890k`), LTM 11200 210t (`920k`), Rivet BW-50 Bucket Wheel (`980k`), TA 290 (`1.10M`), Grabenfraese GF 68 (`1.15M`), MASSFORGE L250 (`1.18M`), LTM 11200 392t (`1.18M – 1.24M`), CAT 8200 Dragline (`1.25M`), Vertex JC1813X High-Yield 8× (`1.28M`), Boeschungsfraese BF 45 (`1.35M`), Liebherr R 9800 HD (`1.45M`), MASSFORGE H400 Colossus 178 m³ (`1.85M`) |
+| Attachments, Tools & Rigging (-25%) | `550 – 36,000` | Mini Scooter Blade (`550`), S70 Tool Pack (`2.2k – 29k`), RL586 / L350H / KAT 895 / HX-90 buckets & claws (`4.5k – 36k`), LTM ballasts/racks/slings/spreaders (`2.5k – 34k`), Modular Bridges (`13.5k – 32k`) |
+| Compact & Early-Mid Fleet (-30%) | `6,000 – 175,000` | Midpanic Scooter (`6k`), G 350 d Station Wagon (`52k`), RAM 1500 TRX / Tracked (`57k / 69k`), KAT R75 Roller (`64k`), Flowmaster V4.2 (`67k`), KAT T450 (`67k`), Kestrel S6 (`81k`), HD Stacker F (`81k`), Maz L30D–L50D (`100k – 170k`), 379 Dump (`105k`), MST-4000 Ramp (`115k`), Tatra 813 8×8 (`120k`), KAT G160 (`120k`), KAT D6 (`150k`), Vertex JC1813 Classic (`160k`), JK K6 (`165k`), CAT 160M Road (`170k`) |
+| Heavy Quarry & Mid-Late Fleet (-30%) | `180,000 – 415,000` | Rock Claw Loader (`180k`), BW TC16 Crane (`180k`), CAT 160M Snow (`185k`), GH RL586 (`185k`), Velvo FH16 (`190k`), Liebherr TA 210 (`195k`), Scoop Rouge (`200k`), Maz L60D (`215k`), Vertex JC1813X (`215k`), South Sucker 8×4 (`220k`), Long Reach Excavator (`235k`), BL8 Bucket-Ladder Excavator (`240k`), GH BD776 GradeMaster / PAT (`245k / 265k`), Volvo A60 (`250k`), Basalto TR-300 (`265k`), Volvo L350H (`270k`), PC700LC-11 (`290k`), TA 230 (`290k`), Volvo R100 (`300k`), KAT 755 Mammoth (`315k`), KAT 990 Ironclad (`320k`), JK K8 (`345k`), LTM 11200 5t (`365k – 410k`), GH EarthMover (`380k`), KAT 895 Bedrock Plain/Thumb (`390k / 415k`), TA 250 (`415k`) |
+| Endgame Megamachines & OP Yield (-30%) | `545,000 – 1,295,000` | Hexcavator HX-90 (`545k`), TA 270 (`575k`), Vertex JC1813 High-Yield 6× (`615k`), KAT 1120 Rampart (`625k`), LTM 11200 210t (`645k`), Rivet BW-50 Bucket Wheel (`685k`), TA 290 (`770k`), Grabenfraese GF 68 (`805k`), MASSFORGE L250 (`825k`), LTM 11200 392t (`825k – 870k`), CAT 8200 Dragline (`875k`), Vertex JC1813X High-Yield 8× (`895k`), Boeschungsfraese BF 45 (`945k`), Liebherr R 9800 HD (`1.015M`), MASSFORGE H400 Colossus 178 m³ (`1.295M`) |
 
-*(Full 125-item schedule: see [`config/mod_shop_prices.toml`](config/mod_shop_prices.toml).)*
+*(Full 126-item schedule: see [`config/mod_shop_prices.toml`](config/mod_shop_prices.toml).)*
 
 ## Save-Guard & Multiplayer Compatibility
 
@@ -76,12 +104,12 @@ debug_log = false
 - **Safe to remove** at any time — delete `VERSION.dll` and `mod_shop_prices.toml`; Dirt Town's `player/owned.toml` reader cleanly tolerates any saved mod IDs without errors, and modded items return to vanilla free behavior.
 - **Multiplayer / Co-op:**
   - **Zero handshake/join conflicts:** `VERSION.dll` patches the shop strictly in memory and never modifies `data.pack` or game files on disk (data stamps match vanilla clients).
-  - **Host + Client both with addon:** Fully compatible; each player buys modded machines into their own local `player/owned.toml`.
-  - **Host without addon + Client with addon:** Fully compatible; the client buys mods locally and spawns them on the host normally.
-  - **Host with addon + Client without addon (`require_mod_in_coop = true`, default):** The host automatically rejects unmodded joiners (or players with `enabled = false`) before map download with a clear EN/RU on-screen message so nobody can spawn modded vehicles for free. Set `require_mod_in_coop = false` in `mod_shop_prices.toml` (or `.local.toml`) on the host if you want to allow vanilla friends to join.
+  - **Host-Authoritative Economy Sync:** When you join a modded host, the host automatically sends its active economy config (`enabled`, `price_multiplier`, `vehicle_price_percent`, `trailer_price_percent`, `attachment_price_percent`, `auto_price_unlisted`, defaults, and custom item price/`free` overrides) over a CRC32-verified reliable frame (`0x7E`, host-peer anti-spoof checked). Every connected friend obeys the host's exact prices while keeping their own EN/RU language; leaving the session or joining a vanilla host restores your local config immediately.
+  - **Host without addon + Client with addon:** Fully compatible; the client uses its own local config and joins vanilla hosts without any errors.
+  - **Host with addon + Client without addon (`require_mod_in_coop = true`, default):** The host automatically rejects unmodded joiners (or players with `enabled = false`) before map download with a clear EN/RU on-screen message so nobody can spawn modded vehicles for free. Set `require_mod_in_coop = false` on the host to allow vanilla friends to join (vanilla clients receive zero extra packets).
   - **Driving a teammate's modded vehicle:** Allowed normally without granting a free shop unlock.
-- **Minimal & Auditable:** Built with MSVC `/MT` (zero external runtime DLLs), imports strictly `KERNEL32.dll` only — no DirectX hooks, no overlays, no network calls.
-- **Tested on:** Dirt Town `0.2.0` (build `20263572033`, `staging4`).
+- **Minimal & Auditable:** Built with MSVC `/MT` (zero external runtime DLLs), imports strictly `KERNEL32.dll` only — no DirectX hooks, no overlays, no external sockets.
+- **Required & Tested Build:** Dirt Town `0.2.0` **`staging4`** (build `20263572033`).
 
 ## Building from Source
 
@@ -94,9 +122,9 @@ cmake --build build
 python tools\verify_prices.py
 ```
 
-## Security, VirusTotal & Checksums (`v1.0.2`)
+## Security, VirusTotal & Checksums (`v1.0.3`)
 
-- **Transparent GitHub Actions CI & Build Provenance:** Every commit and release tag is built publicly on GitHub's `windows-latest` runners via [`.github/workflows/release.yml`](.github/workflows/release.yml), verified by 9 automated unit/PE test suites (`KERNEL32.dll`-only + 17 exports), and signed with cryptographic SLSA Build Provenance (`actions/attest-build-provenance`).
+- **Transparent GitHub Actions CI & Build Provenance:** Every commit and release tag is built publicly on GitHub's `windows-latest` runners via [`.github/workflows/release.yml`](.github/workflows/release.yml), verified by 11 automated unit/PE test suites (`KERNEL32.dll`-only + 17 exports), and signed with cryptographic SLSA Build Provenance (`actions/attest-build-provenance`).
 - **Exact CI-attested `v1.0.2` checksums (`SHA256SUMS.txt`):**
   - `VERSION.dll`: `SHA-256 = 0E59EBD8D0EEB3D1BD4252C6E3CC41FC9C457AA94ECBC5F4C823C9BBC45B40F9`
   - `mod_shop_prices.toml`: `SHA-256 = E865A0D73AA4227D09D59FA3CD424585845496D16DA6EACA7C77C85948E1F09A`

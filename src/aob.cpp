@@ -488,6 +488,100 @@ bool ResolveTargetsFromText(
         res.coop_targets_resolved = false;
     }
 
+    // 10. Optional co-op config sync targets (best-effort; independent of core 13 and v1.0.2 handshake).
+    // 10a. handle_net_message (0x140bca8f0): unique 29B body anchor at +0x6D + verified 19B prologue at bodyOff-0x6D
+    static constexpr int16_t kPatHandleNetMessageBody[] = {
+        0x49, 0x89, 0xCE, 0x48, 0x89, 0xD3, 0x4C, 0x89,
+        0xC5, 0x4D, 0x89, 0xCC, 0x48, 0x8D, 0xB4, 0x24,
+        0x5F, 0x0A, 0x00, 0x00, 0x48, 0x83, 0xE6, 0xE0,
+        0x49, 0x83, 0x79, 0x08, 0x00
+    };
+    static constexpr uint8_t kExpectedHandleNetMessagePrologue[19] = {
+        0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54,
+        0x55, 0x57, 0x56, 0x53, 0x48, 0x81, 0xEC, 0x18,
+        0x0B, 0x00, 0x00
+    };
+    constexpr size_t kHandleNetMessageBodyOffset = 0x6D;
+
+    // 10b. serialize_welcome (0x1408bf170)
+    static constexpr int16_t kPatSerializeWelcome[] = {
+        0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54,
+        0x55, 0x57, 0x56, 0x53, 0x48, 0x83, 0xEC, 0x48,
+        0x48, 0x8B, 0x7A, 0x08, 0x48, 0x89, 0xD3, 0x48,
+        0x89, 0xCE, 0x48, 0x89, 0x54, 0x24, 0x38, 0x48,
+        0x8D, 0x57, 0x01, 0x48, 0x89, 0xD9, 0xE8, W, W, W, W,
+        0x48, 0x8B, 0x03, 0x48, 0x89, 0xD9, 0xC6, 0x04,
+        0x38, 0x02
+    };
+
+    // 10c. net_session_dtor (0x140baad50)
+    static constexpr int16_t kPatNetSessionDtor[] = {
+        0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x55, 0x57,
+        0x56, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B,
+        0x1D, W, W, W, W, 0x48, 0x89, 0xCF, 0x48, 0x85,
+        0xDB, 0x74, 0x2D
+    };
+
+    // 10d. net_session_leave (0x140b96140)
+    static constexpr int16_t kPatNetSessionLeave[] = {
+        0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x55, 0x57,
+        0x56, 0x53, 0x48, 0x83, 0xEC, 0x70, 0xC5, 0xF8,
+        0x11, 0x74, 0x24, 0x40, 0xC5, 0xF8, 0x11, 0x7C,
+        0x24, 0x50, 0xC5, 0x78, 0x11, 0x44, 0x24, 0x60,
+        0xC4, 0x41, 0x39, 0xEF, 0xC0
+    };
+
+    // 10e. net_peer_drop (0x140bc3de0)
+    static constexpr int16_t kPatNetPeerDrop[] = {
+        0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54,
+        0x55, 0x57, 0x56, 0x53,
+        0x48, 0x81, 0xEC, 0xC8, 0x00, 0x00, 0x00,
+        0xC5, 0xF8, 0x11, 0xB4, 0x24, 0xA0, 0x00, 0x00, 0x00,
+        0xC5, 0xF8, 0x11, 0xBC, 0x24, 0xB0, 0x00, 0x00, 0x00,
+        0x48, 0x8D, 0x3D, W, W, W, W,
+        0x48, 0x8B, 0x81, 0x60, 0x14, 0x00, 0x00,
+        0x4E, 0x8B, 0x24, 0xC0,
+        0x49, 0x89, 0xCD,
+        0x49, 0x8B, 0x0C, 0x24
+    };
+
+    size_t handleNetMessageBodyOff = 0;
+    size_t serializeWelcomeOff = 0;
+    size_t netSessionDtorOff = 0;
+    size_t netSessionLeaveOff = 0;
+    size_t netPeerDropOff = 0;
+
+    const bool coopSyncOk =
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatHandleNetMessageBody, "handle_net_message.body", handleNetMessageBodyOff, nullptr) &&
+        handleNetMessageBodyOff >= kHandleNetMessageBodyOffset &&
+        MatchBytes(textBytes, textSize, handleNetMessageBodyOff - kHandleNetMessageBodyOffset,
+                   kExpectedHandleNetMessagePrologue, sizeof(kExpectedHandleNetMessagePrologue)) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatSerializeWelcome, "serialize_welcome", serializeWelcomeOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatNetSessionDtor, "net_session_dtor", netSessionDtorOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatNetSessionLeave, "net_session_leave", netSessionLeaveOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize,
+                          kPatNetPeerDrop, "net_peer_drop", netPeerDropOff, nullptr);
+
+    if (coopSyncOk) {
+        res.handle_net_message = textVA + (handleNetMessageBodyOff - kHandleNetMessageBodyOffset);
+        res.serialize_welcome = textVA + serializeWelcomeOff;
+        res.net_session_dtor = textVA + netSessionDtorOff;
+        res.net_session_leave = textVA + netSessionLeaveOff;
+        res.net_peer_drop = textVA + netPeerDropOff;
+        res.coop_sync_targets_resolved = true;
+    } else {
+        res.handle_net_message = 0;
+        res.serialize_welcome = 0;
+        res.net_session_dtor = 0;
+        res.net_session_leave = 0;
+        res.net_peer_drop = 0;
+        res.coop_sync_targets_resolved = false;
+    }
+
     out = res;
     return true;
 }

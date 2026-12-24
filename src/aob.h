@@ -26,12 +26,21 @@ struct ResolvedTargets {
     uintptr_t check_data_stamp = 0;
     uintptr_t game_operator_new = 0;
     bool coop_targets_resolved = false;
+
+    // Optional co-op config sync targets (best-effort; independent of core 13 and v1.0.2 handshake).
+    uintptr_t handle_net_message = 0;  // RVA 0x0bca8f0
+    uintptr_t serialize_welcome = 0;   // RVA 0x08bf170
+    uintptr_t net_session_dtor = 0;    // RVA 0x0baad50
+    uintptr_t net_session_leave = 0;   // RVA 0x0b96140
+    uintptr_t net_peer_drop = 0;       // RVA 0x0bc3de0
+    bool coop_sync_targets_resolved = false;
 };
 
-// Resolve the 13 core targets (required) and 4 optional co-op handshake targets
-// from raw .text section bytes starting at virtual address textVA.
-// Every AOB scan requires exactly 1 match; core failures return false with diagnostics,
-// while co-op target misses leave coop_targets_resolved = false without failing core resolution.
+// Resolve the 13 core targets (required), 4 optional co-op handshake targets,
+// and 5 optional co-op config sync targets from raw .text section bytes starting
+// at virtual address textVA. Every AOB scan requires exactly 1 match; core failures
+// return false with diagnostics, while optional co-op/sync misses only clear their
+// respective target group without failing core resolution.
 bool ResolveTargetsFromText(
     const uint8_t* textBytes,
     size_t textSize,

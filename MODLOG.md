@@ -1,5 +1,22 @@
 # MODLOG — Dirt Town: Mod Economy
 
+## v1.0.3 (2026-12-24)
+
+### Price Rebalance (-25% Attachments / -30% Vehicles), Category `%` Settings, Host->Client Sync & `Staging 4` Requirement
+- **Category Audit & Rebalance (`38` mods / `126` items):**
+  - Verified exact engine `StationItem::cat` (`0x140591cf0`) for all 125 items (`67` vehicles `cat=0`, `49` listed + `9` sub-object = `58` attachments `cat=1`, `0` trailers `cat=2`).
+  - Applied **-25%** to all 58 attachments (`550 – 36,000 cr`, with `step-100` tie-break on S70 tools preserving strict monotonicity) and **-30%** to all 67 vehicles (`6,000 – 1,295,000 cr`), plus updated fallback defaults (`125k` / `24.5k` / `9k`) and `EstimatePriceFromItemToml` constants.
+  - Added 38th Workshop mod (`3862313240` — `G 350 d Station Wagon 4.5`, `dq_station_wagon45`, `52,000 cr`) and enforced S70 monotonicity in `tools/verify_prices.py`.
+- **Category Percentage Settings (`src/config.{h,cpp}`):**
+  - Added `vehicle_price_percent`, `trailer_price_percent`, `attachment_price_percent` (`100.0` default, `[0.0, 10000.0]`, `0.0` = free category) composing cleanly with `price_multiplier`.
+- **Host-Authoritative Co-op Economy Sync (`src/sync_codec.{h,cpp}`, `src/aob.{h,cpp}`, `src/hooks.cpp`):**
+  - Reversed `SteamLink` (`vtable[+0x10]` `send` / `[+0x30]` `is_open`), `HandleNetMessage` (`RVA 0x0bca8f0`), `serialize_welcome` (`RVA 0x08bf170`), `~NetSession` (`RVA 0x0baad50`), `NetSession::leave` (`RVA 0x0b96140`), and `peer_drop` (`RVA 0x0bc3de0`) — **22/22** total live AOB targets (`11` hooks: 3 core + 3 handshake + 5 sync).
+  - Implemented pure C++17 binary codec (`opcode 0x7E`, magic `"DTME"`, version `1`, IEEE CRC32, `256 KiB` / `4096` items cap, zero extra DLL imports beyond `KERNEL32.dll`) transmitting host `[settings]` + all per-item price/`free` rules right after `Welcome` exclusively to modded joiners (`0xA400`), preserving 100% compatibility with vanilla clients (`require_mod_in_coop = false`), vanilla hosts, and v1.0.2 clients.
+  - Client accepts `0x7E` strictly when `!isHost && peer->is_host_peer != 0` (anti-spoof), merges host pricing authoritatively while keeping local `language` + EN/RU taglines, bumps atomic `g_syncConfigGen` for live `Hook_load_shop` rebuilds, and clears host sync cleanly across every disconnect/session path (`peer_drop`, `0x0F Bye` from host, `isHost` defense-in-depth, `NetSession::leave`, `~NetSession`, and `serialize_hello`).
+- **Documentation:** Added mandatory **`Staging 4` (`staging4`)** requirement + step-by-step EN/RU Steam switching instructions across `README.md`, `INSTALL.txt`, `workshop/content/README.txt`, `workshop/workshop_{en,ru}.txt`, `docs/BOOSTY_1.0.0.md`, and `docs/RELEASE_v1.0.3.md`.
+
+---
+
 ## v1.0.2 (2026-12-24)
 
 ### Host Co-op Enforcement (`require_mod_in_coop`)

@@ -1,41 +1,59 @@
 ========================================================================
-Dirt Town: Mod Economy v1.0.2 — Installation & Configuration Guide
+Dirt Town: Mod Economy v1.0.3 — Installation & Configuration Guide
 ========================================================================
 
 [ENGLISH]
+
+REQUIRED GAME BUILD: "Staging 4" (staging4)
+-------------------------------------------
+This mod REQUIRES the latest "staging4" test build of Dirt Town in Steam!
+How to switch to Staging 4 in Steam:
+1. In your Steam Library, right-click "Dirt Town" -> Properties...
+2. Open "Game Versions & Betas" (or "Betas").
+3. Select "staging4" ("The next build, before everyone gets it") — no
+   access code is required.
+4. Wait for Steam to finish updating Dirt Town, then install the mod.
 
 What it does:
 - Makes all modded vehicles, heavy machinery, cranes, crushers, conveyors,
   and attachments purchasable in the in-game Forward Station Shop instead
   of spawning for free.
-- Includes hand-balanced prices and EN/RU shop descriptions for 125 mod
-  items across 37 popular Steam Workshop packs, plus automatic fallback
-  pricing for any future Workshop mods you subscribe to later.
+- Includes hand-balanced prices (-30% vehicles / -25% attachments in v1.0.3)
+  and EN/RU shop descriptions for 126 mod items across 38 popular Steam
+  Workshop packs, plus automatic fallback pricing for future Workshop mods.
+- Per-category percentage pricing (vehicles, trailers, attachments) and
+  automatic Host -> Client economy synchronization in co-op.
 
 Install — Option 1 (Recommended: from Steam Workshop folder):
-1. Subscribe on Steam Workshop (ID 3862247526): Steam downloads the files to
+1. Switch Dirt Town to the "staging4" branch in Steam (see above).
+2. Subscribe on Steam Workshop (ID 3862247526): Steam downloads the files to
    ...\Steam\steamapps\workshop\content\5275590\3862247526\
-2. In Steam, right-click "Dirt Town" -> Manage -> Browse local files.
-3. Copy BOTH files from the Workshop folder into the game root folder next to
+3. In Steam, right-click "Dirt Town" -> Manage -> Browse local files.
+4. Copy BOTH files from the Workshop folder into the game root folder next to
    dirttown.exe:
      - VERSION.dll
      - mod_shop_prices.toml
-4. Launch Dirt Town normally. Modded items will now appear in the Shop
+5. Launch Dirt Town normally. Modded items will now appear in the Shop
    (MACHINES / ATTACHMENTS tabs) and save permanently to your profile
    once bought.
 
 Install — Option 2 (Alternative: from GitHub Releases archive):
-1. Download DirtTownModEconomy-v1.0.2-win64.zip from:
+1. Switch Dirt Town to the "staging4" branch in Steam (see above).
+2. Download DirtTownModEconomy-v1.0.3-win64.zip from:
    https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
-2. Extract BOTH VERSION.dll and mod_shop_prices.toml next to dirttown.exe.
+3. Extract BOTH VERSION.dll and mod_shop_prices.toml next to dirttown.exe.
 
 Customization (optional):
 - Edit mod_shop_prices.toml (or create mod_shop_prices.local.toml in the
   same folder so your overrides survive updates):
-  - price_multiplier = 1.0  (e.g. 0.5 for cheaper, 1.5 for harder)
+  - price_multiplier = 1.0           (global scale, e.g. 0.5 easier, 1.5 harder)
+  - vehicle_price_percent = 100.0    (category % for vehicles/machines; 0 = free)
+  - trailer_price_percent = 100.0    (category % for trailers; 0 = free)
+  - attachment_price_percent = 100.0 (category % for attachments/tools; 0 = free)
   - Set price = 0 or free = true on any item to make it free again.
   - Set auto_price_unlisted = false to leave unlisted future mods free.
   - Set require_mod_in_coop = false on the host to allow unmodded friends to join (default: true).
+  - In co-op, connected modded players automatically adopt the host's economy settings.
   - Set language = "auto" | "en" | "ru".
 - Check dirttown_mod_economy.log next to dirttown.exe for diagnostics.
 
@@ -49,37 +67,55 @@ Uninstall / Save-Guard:
 
 [РУССКИЙ]
 
+ОБЯЗАТЕЛЬНОЕ ТРЕБОВАНИЕ: тестовый билд "Staging 4" (staging4)
+-------------------------------------------------------------
+Для работы мода ОБЯЗАТЕЛЕН последний тестовый билд игры "staging4" в Steam!
+Как установить Staging 4 через Steam:
+1. В библиотеке Steam нажмите ПКМ по «Dirt Town» -> Свойства...
+2. Откройте вкладку «Версии и бета-версии» (или «Бета-версии»).
+3. Выберите «staging4» («The next build, before everyone gets it») —
+   код доступа не требуется.
+4. Дождитесь завершения обновления игры в Steam, затем установите мод.
+
 Что делает аддон:
-- Делает всю технику, приборы, краны, дробилки, конвейеры и навесное
-  оборудование из модов Steam Workshop платными для покупки в магазине
-  передовой станции вместо бесплатного спавна.
-- Содержит вручную сбалансированные цены и описания (EN/RU) для 125
-  позиций из 37 популярных модов Workshop, а также автоматический расчёт
-  цены для любых новых модов, на которые вы подпишетесь позже.
+- Делает всю технику, краны, дробилки, конвейеры и навесное оборудование
+  из модов Steam Workshop платными в магазине передовой станции вместо
+  бесплатного спавна.
+- Содержит вручную сбалансированные цены (в v1.0.3 снижены на -30% для
+  техники и -25% для обвесов) и описания (EN/RU) для 126 позиций из 38
+  модов Workshop, а также авторасчёт цены для любых новых модов.
+- Процентная настройка цен по категориям (техника, прицепы, обвесы) и
+  автоматическая синхронизация всех настроек экономики от хоста клиентам.
 
 Установка — Способ 1 (основной: из папки Steam Workshop):
-1. Подпишитесь в Steam Workshop (ID 3862247526): Steam скачает файлы в
+1. Переключите Dirt Town на ветку «staging4» в Steam (инструкция выше).
+2. Подпишитесь в Steam Workshop (ID 3862247526): Steam скачает файлы в
    ...\Steam\steamapps\workshop\content\5275590\3862247526\
-2. В Steam: ПКМ по «Dirt Town» -> Управление -> Просмотреть локальные файлы.
-3. Скопируйте ОБА файла из папки Workshop в корневую папку игры рядом с
+3. В Steam: ПКМ по «Dirt Town» -> Управление -> Просмотреть локальные файлы.
+4. Скопируйте ОБА файла из папки Workshop в корневую папку игры рядом с
    dirttown.exe:
      - VERSION.dll
      - mod_shop_prices.toml
-4. Запустите Dirt Town как обычно. Модовая техника появится в магазине
+5. Запустите Dirt Town как обычно. Модовая техника появится в магазине
    (вкладки МАШИНЫ / НАВЕСНОЕ) и после покупки навсегда сохранится в профиле.
 
 Установка — Способ 2 (альтернативный: архив с GitHub Releases):
-1. Скачайте DirtTownModEconomy-v1.0.2-win64.zip с:
+1. Переключите Dirt Town на ветку «staging4» в Steam (инструкция выше).
+2. Скачайте DirtTownModEconomy-v1.0.3-win64.zip с:
    https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
-2. Распакуйте ОБА файла (VERSION.dll и mod_shop_prices.toml) рядом с dirttown.exe.
+3. Распакуйте ОБА файла (VERSION.dll и mod_shop_prices.toml) рядом с dirttown.exe.
 
 Настройка (по желанию):
 - Отредактируйте mod_shop_prices.toml (или создайте mod_shop_prices.local.toml
   рядом — личные правки не затрутся при обновлениях):
-  - price_multiplier = 1.0  (например, 0.5 — дешевле, 1.5 — сложнее)
+  - price_multiplier = 1.0           (общий множитель, напр. 0.5 дешевле, 1.5 сложнее)
+  - vehicle_price_percent = 100.0    (% цены техники / машин; 0 = бесплатно)
+  - trailer_price_percent = 100.0    (% цены прицепов; 0 = бесплатно)
+  - attachment_price_percent = 100.0 (% цены навесного / обвесов; 0 = бесплатно)
   - Укажите price = 0 или free = true для любой позиции, чтобы сделать её бесплатной.
   - Укажите auto_price_unlisted = false, чтобы новые моды вне списка оставались бесплатными.
   - Укажите require_mod_in_coop = false у хоста, чтобы пускать в кооп друзей без мода (по умолчанию true).
+  - В коопе все подключившиеся игроки с модом автоматически прислушиваются к настройкам хоста.
   - Язык описаний: language = "auto" | "en" | "ru".
 - Лог работы пишется в dirttown_mod_economy.log рядом с dirttown.exe.
 

@@ -8,43 +8,51 @@ description=
 description=In vanilla Dirt Town, every vehicle and attachment from Steam Workshop spawns completely [b]free[/b], skipping career progression.
 description=[b]Mod Economy[/b] turns all modded machinery into real [b]Forward Station Shop[/b] purchases with balanced prices, native mod previews, and localized EN/RU shop descriptions!
 description=
+description=[h2]REQUIRED: "Staging 4" Test Build (staging4)[/h2]
+description=[b]This mod requires the latest "staging4" test build of Dirt Town in Steam[/b] (on the default public branch, it safely disables itself).
+description=[olist]
+description=[*]In your Steam Library, right-click [b]Dirt Town[/b] -> [b]Properties...[/b]
+description=[*]Open [b]Game Versions & Betas[/b] (or [b]Betas[/b]).
+description=[*]Select [b]staging4[/b] ([i]"The next build, before everyone gets it"[/i]) — no access code required.
+description=[*]Wait for Steam to update the game, then install the mod below.
+description=[/olist]
+description=
 description=[h2]Key Features[/h2]
 description=[list]
-description=[*][b]125 hand-balanced items across 37 popular Workshop packs:[/b] excavators, walking draglines, bucket-wheel excavators, heavy dozers, road & snow graders, wheel loaders, articulated & rigid haulers, jaw crushers, conveyors, cranes, lowloaders, modular bridges, rigging kits, and S70 / loader attachments.
-description=[*][b]Calibrated to Dirt Town's vanilla economy:[/b] from [b]750 cr[/b] (mini blade) and [b]2,900–38,000 cr[/b] (S70 tools & powered grapples/cutters) up to [b]82k–595k cr[/b] (compact to heavy quarry machines) and [b]780k–1.85M cr[/b] (endgame megamachines and high-yield crushers), weighted by mass, power/torque, hopper volume, crusher yield, and operator tech.
-description=[*][b]Automatic pricing for future mods:[/b] subscribe to any new Workshop vehicle or attachment later and the addon automatically estimates a balanced price from its real specs.
-description=[*][b]Fully customizable:[/b] edit [code]mod_shop_prices.toml[/code] (or [code]mod_shop_prices.local.toml[/code]) to scale all prices ([code]price_multiplier[/code]), switch EN/RU taglines, or set [code]price = 0[/code] / [code]free = true[/code] on any item.
-description=[*][b]Hot reload & patch safe:[/b] rebuilds the shop automatically when reloading mods in the menu, and safely disables itself if a future game update changes the executable.
+description=[*][b]126 hand-balanced items across 38 popular Workshop packs:[/b] excavators, walking draglines, bucket-wheel excavators, heavy dozers, graders, wheel loaders, haulers, SUVs, jaw crushers, conveyors, cranes, lowloaders, modular bridges, rigging kits, and S70 / loader attachments.
+description=[*][b]Rebalanced pricing (v1.0.3: -30% vehicles, -25% attachments):[/b] from [b]550 cr[/b] (mini blade) and [b]2,200–36,000 cr[/b] (S70 tools & powered grapples/cutters) up to [b]52k–415k cr[/b] (compact to heavy quarry machines) and [b]545k–1.295M cr[/b] (endgame megamachines and high-yield crushers).
+description=[*][b]Category percentage settings & full customization:[/b] tune [code]vehicle_price_percent[/code], [code]trailer_price_percent[/code], and [code]attachment_price_percent[/code] in [code]mod_shop_prices.toml[/code] (or [code]mod_shop_prices.local.toml[/code]) — e.g. [code]100[/code] = default, [code]75[/code] = -25%, [code]150[/code] = +50%, [code]0[/code] = free category — plus [code]price_multiplier[/code], EN/RU language, and per-item [code]free = true[/code].
+description=[*][b]Host-authoritative Co-op Sync:[/b] all connected modded friends automatically obey the host's economy settings (percentages, multiplier, auto-pricing, and custom item rules) while keeping their own EN/RU language; leaving restores your local config.
+description=[*][b]Automatic pricing for future mods:[/b] any new Workshop vehicle or attachment is automatically priced from its real [code].toml[/code] specs.
 description=[/list]
 description=
 description=[h2]How to Install (Option 1 — Recommended: From Steam Workshop Folder)[/h2]
 description=[i]Dirt Town's Workshop loader only handles vehicle TOML packs and maps, so native [code]VERSION.dll[/code] must be copied once into the game folder:[/i]
 description=[olist]
-description=[*]Click [b]Subscribe[/b] on this Workshop page — Steam downloads [code]VERSION.dll[/code] and [code]mod_shop_prices.toml[/code] into [code]...\Steam\steamapps\workshop\content\5275590\3862247526\[/code].
-description=[*]In Steam: right-click [b]Dirt Town[/b] -> [b]Manage[/b] -> [b]Browse local files[/b] to open the game root folder (where [code]dirttown.exe[/code] is located).
-description=[*]Copy [b]both[/b] [code]VERSION.dll[/code] and [code]mod_shop_prices.toml[/code] from the Workshop folder ([code]...\workshop\content\5275590\3862247526\[/code]) next to [code]dirttown.exe[/code], then launch the game normally.
+description=[*]Switch Dirt Town to [b]staging4[/b] in Steam (see above) and click [b]Subscribe[/b] here — Steam downloads [code]VERSION.dll[/code] and [code]mod_shop_prices.toml[/code] into [code]...\Steam\steamapps\workshop\content\5275590\3862247526\[/code].
+description=[*]In Steam: right-click [b]Dirt Town[/b] -> [b]Manage[/b] -> [b]Browse local files[/b] (folder containing [code]dirttown.exe[/code]).
+description=[*]Copy [b]both[/b] [code]VERSION.dll[/code] and [code]mod_shop_prices.toml[/code] from the Workshop folder next to [code]dirttown.exe[/code] and launch the game.
 description=[/olist]
 description=
 description=[h2]Alternative Install (Option 2 — GitHub Releases)[/h2]
 description=[olist]
-description=[*]Download [b]DirtTownModEconomy-v1.0.2-win64.zip[/b] from GitHub Releases (copy & remove the leading dot): [code].github.com/druidqwerty/DirtTownModEconomy/releases/latest[/code]
+description=[*]Download [b]DirtTownModEconomy-v1.0.3-win64.zip[/b] from GitHub Releases (copy & remove the leading dot): [code].github.com/druidqwerty/DirtTownModEconomy/releases/latest[/code]
 description=[*]Extract [b]both[/b] [code]VERSION.dll[/code] and [code]mod_shop_prices.toml[/code] next to [code]dirttown.exe[/code] (identical CI-built files with SLSA Build Provenance & [code]SHA256SUMS.txt[/code]).
 description=[/olist]
 description=
 description=[h2]Save-Guard, Co-op & Uninstall Safety[/h2]
 description=[list]
-description=[*][b]Safe to add to existing saves:[/b] machines already placed on your site stay untouched; unbought modded classes simply move from YOURS to the Shop.
-description=[*][b]Safe to remove at any time:[/b] delete [code]VERSION.dll[/code] and [code]mod_shop_prices.toml[/code]. Purchased mod IDs saved in [code]player/owned.toml[/code] are cleanly ignored by vanilla Dirt Town with zero errors, and modded items return to free behavior.
-description=[*][b]Multiplayer / Co-op & Anti-Cheat Guard:[/b] patches in memory only (no [code]data.pack[/code] conflicts; modded clients can still join vanilla hosts). On modded hosts, [code]require_mod_in_coop = true[/code] (enabled by default, toggleable in config) requires all joining friends to have the mod active so nobody can spawn modded vehicles for free; driving a teammate's modded vehicle works without granting a free unlock.
+description=[*][b]Safe to add & safe to remove:[/b] existing placed vehicles stay untouched; delete [code]VERSION.dll[/code] and [code]mod_shop_prices.toml[/code] at any time to return to vanilla free behavior (vanilla ignores saved mod IDs in [code]player/owned.toml[/code] with zero errors).
+description=[*][b]Multiplayer / Co-op Guard & Host Sync:[/b] patches in memory only (no [code]data.pack[/code] conflicts; modded clients still join vanilla hosts). On modded hosts, [code]require_mod_in_coop = true[/code] (default, toggleable) rejects unmodded friends so nobody spawns mods for free, and syncs the host's economy rules to all connected modded players.
 description=[/list]
 description=
 description=[h2]Info & Security[/h2]
 description=[list]
-description=[*][b]Tested on:[/b] Dirt Town [code]0.2.0[/code] (build [code]20263572033[/code]).
-description=[*][b]Minimal & Open Source (GitHub Actions CI):[/b] Imports strictly [code]KERNEL32.dll[/code] only — no DirectX hooks, no overlays, no network code. Built publicly via GitHub Actions with SLSA Build Provenance attestation.
+description=[*][b]Required build:[/b] Dirt Town [code]0.2.0[/code] [b]staging4[/b] (build [code]20263572033[/code]+).
+description=[*][b]Minimal & Open Source (GitHub Actions CI):[/b] Imports strictly [code]KERNEL32.dll[/code] only — no DirectX hooks, no overlays, no external sockets. Publicly built via GitHub Actions with SLSA Build Provenance.
 description=[*][b]SHA-256 (v1.0.2 CI VERSION.dll):[/b] [code]0E59EBD8D0EEB3D1BD4252C6E3CC41FC9C457AA94ECBC5F4C823C9BBC45B40F9[/code] (ZIP: [code]F0BD97DF296B7CA7D030CFA20F1C8497B1A4366F76B6C671DDBA75CE85E8CE67[/code], SLSA Build Provenance attested)
-description=[*][b]VirusTotal (v1.0.0 reference ZIP):[/b] [url=https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e]1/65 (64/65 clean)[/url] — the single generic heuristic ([code]Tamiza: Heur.Win32.DllSideload.ProxyHijack[/code]) is a false positive caused solely by the unsigned [code]VERSION.dll[/code] export-forwarding mechanism (same approach as BepInEx/UE4SS/ReShade; full 17-line proxy source is in [code]src/version_proxy.cpp[/code]).
-description=[*][b]Source code, full 125-item price list & changelog (remove the leading dot):[/b] [code].github.com/druidqwerty/DirtTownModEconomy[/code]
+description=[*][b]VirusTotal (v1.0.0 reference ZIP):[/b] [url=https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e]1/65 (64/65 clean)[/url] — single false-positive heuristic ([code]Tamiza: Heur.Win32.DllSideload.ProxyHijack[/code]) on unsigned [code]VERSION.dll[/code] export forwarding (same mechanism as BepInEx/UE4SS/ReShade; full 17-line proxy source in [code]src/version_proxy.cpp[/code]).
+description=[*][b]Source code, 126-item price list & changelog (remove the leading dot):[/b] [code].github.com/druidqwerty/DirtTownModEconomy[/code]
 description=[/list]
 description=
 description=© 2026 druidqwerty. MIT License.
