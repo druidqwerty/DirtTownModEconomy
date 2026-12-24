@@ -1,0 +1,197 @@
+"""Dirt Town Steam Workshop uploader (AppID 5275590).
+
+Uses G:\\Steam\\steamapps\\common\\Dirt Town\\steam_api64.dll (ISteamUGC v018).
+STRICT POLICY CHECK: refuses to upload if any .dll/.exe/.bat/.cmd/.ps1 file exists in content dir.
+"""
+import ctypes as C
+import os
+import sys
+import time
+
+APP_ID = 5275590
+CREATE_ITEM_RESULT = 3403         # CreateItemResult_t::k_iCallback
+SUBMIT_ITEM_UPDATE_RESULT = 3404  # SubmitItemUpdateResult_t::k_iCallback
+ADD_UGC_DEPENDENCY_RESULT = 3412  # AddUGCDependencyResult_t::k_iCallback
+VISIBILITY = {"public": 0, "friendsOnly": 1, "private": 2, "unlisted": 3}
+FORBIDDEN_EXTS = {".dll", ".exe", ".bat", ".cmd", ".ps1", ".vbs", ".scr", ".com"}
+
+
+class CreateItemResult(C.Structure):
+    _fields_ = [("result", C.c_int32), ("item", C.c_uint64), ("legal", C.c_bool)]
+
+
+class SubmitItemUpdateResult(C.Structure):
+    _fields_ = [("result", C.c_int32), ("legal", C.c_bool), ("item", C.c_uint64)]
+
+
+class AddUGCDependencyResult(C.Structure):
+    _fields_ = [("result", C.c_int32), ("item", C.c_uint64), ("child", C.c_uint64)]
+
+
+def fail(msg):
+    print("FAILED:", msg, flush=True)
+    sys.exit(1)
+
+
+def read_page(path):
+    page, lines = {"id": None, "title": "", "visibility": "public"}, []
+    with open(path, encoding="utf-8") as f:
+        for raw in f:
+            line = raw.rstrip("\r\n")
+            if not line or line.startswith("#") or line.startswith("//"):
+                continue
+            key, _, val = line.partition("=")
+            if key == "description":
+                lines.append(val)
+            elif key in ("id", "title", "visibility"):
+                page[key] = val.strip()
+    page["description"] = "\n".join(lines)
+    byte_len = len(page["description"].encode("utf-8"))
+    if byte_len > 7999:
+        fail(f"{path}: description too long ({byte_len} bytes > 7999 UTF-8 limit)")
+    print(f"Loaded {os.path.basename(path)}: title_len={len(page['title'])}, desc_bytes={byte_len}", flush=True)
+    return page
+
+
+def verify_no_forbidden_files(content_dir):
+    for root, _, files in os.walk(content_dir):
+        for fn in files:
+            ext = os.path.splitext(fn)[1].lower()
+            if ext in FORBIDDEN_EXTS:
+                fail(f"POLICY VIOLATION: forbidden file {os.path.join(root, fn)} in Workshop content!")
+    print(f"Policy check PASS: zero forbidden executables/DLLs in {content_dir}", flush=True)
+
+
+def init_steam():
+    dll_dir = r"G:\Steam\steamapps\common\Dirt Town"
+    os.environ["SteamAppId"] = str(APP_ID)
+    os.environ["SteamGameId"] = str(APP_ID)
+    os.add_dll_directory(dll_dir)
+    api = C.CDLL(os.path.join(dll_dir, "steam_api64.dll"))
+    u64, ptr = C.c_uint64, C.c_void_p
+    for name, res, args in [
+        ("SteamAPI_Init", C.c_bool, []),
+        ("SteamAPI_Shutdown", None, []),
+        ("SteamAPI_SteamUGC_v018", ptr, []),
+        ("SteamAPI_SteamUtils_v010", ptr, []),
+        ("SteamAPI_ISteamUtils_GetAppID", C.c_uint32, [ptr]),
+        ("SteamAPI_ISteamUGC_CreateItem", u64, [ptr, C.c_uint32, C.c_int]),
+        ("SteamAPI_ISteamUGC_StartItemUpdate", u64, [ptr, C.c_uint32, u64]),
+        ("SteamAPI_ISteamUGC_SetItemUpdateLanguage", C.c_bool, [ptr, u64, C.c_char_p]),
+        ("SteamAPI_ISteamUGC_SetItemTitle", C.c_bool, [ptr, u64, C.c_char_p]),
+        ("SteamAPI_ISteamUGC_SetItemDescription", C.c_bool, [ptr, u64, C.c_char_p]),
+        ("SteamAPI_ISteamUGC_SetItemVisibility", C.c_bool, [ptr, u64, C.c_int]),
+        ("SteamAPI_ISteamUGC_SetItemContent", C.c_bool, [ptr, u64, C.c_char_p]),
+        ("SteamAPI_ISteamUGC_SetItemPreview", C.c_bool, [ptr, u64, C.c_char_p]),
+        ("SteamAPI_ISteamUGC_SubmitItemUpdate", u64, [ptr, u64, C.c_char_p]),
+        ("SteamAPI_ISteamUGC_AddDependency", u64, [ptr, u64, u64]),
+        ("SteamAPI_ISteamUtils_IsAPICallCompleted", C.c_bool, [ptr, u64, C.POINTER(C.c_bool)]),
+        ("SteamAPI_ISteamUtils_GetAPICallResult", C.c_bool, [ptr, u64, ptr, C.c_int, C.c_int, C.POINTER(C.c_bool)]),
+        ("SteamAPI_ISteamUtils_GetAPICallFailureReason", C.c_int, [ptr, u64]),
+    ]:
+        fn = getattr(api, name)
+        fn.restype, fn.argtypes = res, args
+
+    if not api.SteamAPI_Init():
+        fail("SteamAPI_Init failed (is Steam client running?)")
+    ugc = api.SteamAPI_SteamUGC_v018()
+    utils = api.SteamAPI_SteamUtils_v010()
+    if not ugc or not utils or api.SteamAPI_ISteamUtils_GetAppID(utils) != APP_ID:
+        fail("SteamAPI AppID mismatch")
+    return api, ugc, utils
+
+
+def wait_call(api, utils, call, struct_cls, callback_id, label):
+    failed = C.c_bool()
+    deadline = time.time() + 180
+    while time.time() < deadline:
+        if api.SteamAPI_ISteamUtils_IsAPICallCompleted(utils, call, C.byref(failed)):
+            if failed.value:
+                reason = api.SteamAPI_ISteamUtils_GetAPICallFailureReason(utils, call)
+                fail(f"{label}: Steam API call failed (reason={reason})")
+            res = struct_cls()
+            if not api.SteamAPI_ISteamUtils_GetAPICallResult(utils, call, C.byref(res), C.sizeof(res), callback_id, C.byref(failed)):
+                fail(f"{label}: GetAPICallResult failed")
+            return res
+        time.sleep(0.2)
+    fail(f"{label}: timed out waiting for Steam")
+
+
+def main():
+    if len(sys.argv) < 3:
+        fail("Usage: dt_wsupload.py <workshop_dir> <change_note> [--desc-only]")
+    ws_dir = os.path.abspath(sys.argv[1])
+    change_note = sys.argv[2]
+    desc_only = "--desc-only" in sys.argv[3:]
+    content_dir = os.path.join(ws_dir, "content")
+    preview_path = os.path.join(ws_dir, "preview.jpg")
+    en_path = os.path.join(ws_dir, "workshop_en.txt")
+    ru_path = os.path.join(ws_dir, "workshop_ru.txt")
+    id_file = os.path.join(ws_dir, "workshop_id.txt")
+
+    if not desc_only:
+        if not os.path.isdir(content_dir):
+            fail(f"Missing content dir: {content_dir}")
+        if not os.path.isfile(preview_path):
+            fail(f"Missing preview: {preview_path}")
+        if os.path.getsize(preview_path) >= 1024 * 1024:
+            fail(f"preview.jpg >= 1 MiB ({os.path.getsize(preview_path)} bytes)")
+        verify_no_forbidden_files(content_dir)
+
+    en_page = read_page(en_path)
+    ru_page = read_page(ru_path)
+
+    wid = None
+    if os.path.isfile(id_file):
+        txt = open(id_file, encoding="utf-8").read().strip()
+        if txt.isdigit():
+            wid = int(txt)
+
+    if desc_only and wid is None:
+        fail("--desc-only requires existing workshop_id.txt")
+
+    api, ugc, utils = init_steam()
+    try:
+        if wid is None:
+            print("Creating new Steam Workshop item for Dirt Town (AppID 5275590)...", flush=True)
+            call = api.SteamAPI_ISteamUGC_CreateItem(ugc, APP_ID, 0)
+            res = wait_call(api, utils, call, CreateItemResult, CREATE_ITEM_RESULT, "CreateItem")
+            if res.result != 1:
+                fail(f"CreateItem failed with EResult={res.result}")
+            wid = int(res.item)
+            with open(id_file, "w", encoding="utf-8") as f:
+                f.write(str(wid) + "\n")
+            print(f"Created Workshop ID: {wid}", flush=True)
+
+        # 1. English (+ content + preview unless --desc-only)
+        upd = api.SteamAPI_ISteamUGC_StartItemUpdate(ugc, APP_ID, wid)
+        api.SteamAPI_ISteamUGC_SetItemUpdateLanguage(ugc, upd, b"english")
+        api.SteamAPI_ISteamUGC_SetItemTitle(ugc, upd, en_page["title"].encode("utf-8"))
+        api.SteamAPI_ISteamUGC_SetItemDescription(ugc, upd, en_page["description"].encode("utf-8"))
+        if not desc_only:
+            api.SteamAPI_ISteamUGC_SetItemVisibility(ugc, upd, VISIBILITY.get(en_page["visibility"], 0))
+            api.SteamAPI_ISteamUGC_SetItemContent(ugc, upd, content_dir.encode("utf-8"))
+            api.SteamAPI_ISteamUGC_SetItemPreview(ugc, upd, preview_path.encode("utf-8"))
+        call = api.SteamAPI_ISteamUGC_SubmitItemUpdate(ugc, upd, (b"" if desc_only else change_note.encode("utf-8")))
+        res = wait_call(api, utils, call, SubmitItemUpdateResult, SUBMIT_ITEM_UPDATE_RESULT, "SubmitItemUpdate(EN)")
+        if res.result != 1:
+            fail(f"SubmitItemUpdate(EN) failed with EResult={res.result}")
+        print(f"EN {'description-only' if desc_only else 'update + content + preview'} uploaded OK (WID={wid})", flush=True)
+
+        # 2. Russian localized title & description
+        upd_ru = api.SteamAPI_ISteamUGC_StartItemUpdate(ugc, APP_ID, wid)
+        api.SteamAPI_ISteamUGC_SetItemUpdateLanguage(ugc, upd_ru, b"russian")
+        api.SteamAPI_ISteamUGC_SetItemTitle(ugc, upd_ru, ru_page["title"].encode("utf-8"))
+        api.SteamAPI_ISteamUGC_SetItemDescription(ugc, upd_ru, ru_page["description"].encode("utf-8"))
+        call_ru = api.SteamAPI_ISteamUGC_SubmitItemUpdate(ugc, upd_ru, b"" if desc_only else b"Add Russian localization")
+        res_ru = wait_call(api, utils, call_ru, SubmitItemUpdateResult, SUBMIT_ITEM_UPDATE_RESULT, "SubmitItemUpdate(RU)")
+        if res_ru.result != 1:
+            fail(f"SubmitItemUpdate(RU) failed with EResult={res_ru.result}")
+        print(f"RU localization uploaded OK (WID={wid})", flush=True)
+        print(f"ALL DONE: https://steamcommunity.com/sharedfiles/filedetails/?id={wid}", flush=True)
+    finally:
+        api.SteamAPI_Shutdown()
+
+
+if __name__ == "__main__":
+    main()

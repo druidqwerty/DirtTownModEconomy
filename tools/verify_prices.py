@@ -1,0 +1,437 @@
+#!/usr/bin/env python3
+"""Strict validator for config/mod_shop_prices.toml against Dirt Town Workshop mods.
+
+Works on Python 3.10+ without requiring third-party packages:
+- Uses tomllib (3.11+) or tomli if available as a cross-check.
+- Always runs a strict built-in TOML subset parser that enforces:
+  - UTF-8 without BOM
+  - No duplicate sections or duplicate keys
+  - Strict string escaping & no control characters
+  - Exact 1-to-1 parity with all Workshop mod.toml [[item]] entries (37 mods / 125 items)
+  - Price family monotonicity & equality rules
+"""
+
+from __future__ import annotations
+
+import glob
+import math
+import os
+import re
+import sys
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_CONFIG = PROJECT_ROOT / "config" / "mod_shop_prices.toml"
+DEFAULT_WORKSHOP = Path(r"G:\Steam\steamapps\workshop\content\5275590")
+
+EXPECTED_MOD_COUNT = 37
+EXPECTED_ITEM_COUNT = 125
+
+REQUIRED_SETTINGS: Dict[str, type | Tuple[type, ...]] = {
+    "enabled": bool,
+    "language": str,
+    "price_multiplier": (int, float),
+    "auto_price_unlisted": bool,
+    "default_vehicle_price": (int, float),
+    "default_trailer_price": (int, float),
+    "default_attachment_price": (int, float),
+    "debug_log": bool,
+}
+
+BARE_KEY_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+HEX4_RE = re.compile(r"^[0-9A-Fa-f]{4}$")
+HEX8_RE = re.compile(r"^[0-9A-Fa-f]{8}$")
+INT_RE = re.compile(r"^[+-]?(?:0|[1-9](?:_?[0-9])*)$")
+FLOAT_RE = re.compile(
+    r"^[+-]?(?:(?:0|[1-9](?:_?[0-9])*)\.[0-9](?:_?[0-9])*(?:[eE][+-]?[0-9](?:_?[0-9])*)?"
+    r"|(?:0|[1-9](?:_?[0-9])*)[eE][+-]?[0-9](?:_?[0-9])*)$"
+)
+
+
+class TomlError(ValueError):
+    pass
+
+
+def _strip_comment_and_parse_value(raw: str, lineno: int) -> Any:
+    s = raw.lstrip()
+    if not s:
+        raise TomlError(f"Line {lineno}: missing value")
+
+    first = s[0]
+    # Basic double-quoted string
+    if first == '"':
+        if s.startswith('"""'):
+            raise TomlError(f"Line {lineno}: multiline basic strings are not supported in config")
+        out: List[str] = []
+        i = 1
+        n = len(s)
+        while i < n:
+            ch = s[i]
+            if ch == '"':
+                rest = s[i + 1 :].lstrip()
+                if rest and not rest.startswith("#"):
+                    raise TomlError(f"Line {lineno}: unexpected trailing characters after string: {rest!r}")
+                return "".join(out)
+            if ch == "\\":
+                i += 1
+                if i >= n:
+                    raise TomlError(f"Line {lineno}: unterminated escape sequence")
+                esc = s[i]
+                simple = {
+                    "b": "\b",
+                    "t": "\t",
+                    "n": "\n",
+                    "f": "\f",
+                    "r": "\r",
+                    '"': '"',
+                    "\\": "\\",
+                }
+                if esc in simple:
+                    out.append(simple[esc])
+                elif esc == "u":
+                    hx = s[i + 1 : i + 5]
+                    if not HEX4_RE.match(hx):
+                        raise TomlError(f"Line {lineno}: invalid \\u escape: \\u{hx}")
+                    cp = int(hx, 16)
+                    if 0xD800 <= cp <= 0xDFFF:
+                        raise TomlError(f"Line {lineno}: invalid surrogate codepoint in \\u{hx}")
+                    out.append(chr(cp))
+                    i += 4
+                elif esc == "U":
+                    hx = s[i + 1 : i + 9]
+                    if not HEX8_RE.match(hx):
+                        raise TomlError(f"Line {lineno}: invalid \\U escape: \\U{hx}")
+                    cp = int(hx, 16)
+                    if cp > 0x10FFFF or (0xD800 <= cp <= 0xDFFF):
+                        raise TomlError(f"Line {lineno}: invalid codepoint in \\U{hx}")
+                    out.append(chr(cp))
+                    i += 8
+                else:
+                    raise TomlError(f"Line {lineno}: invalid escape sequence: \\{esc}")
+            else:
+                if ord(ch) < 0x20 or ord(ch) == 0x7F:
+                    raise TomlError(f"Line {lineno}: unescaped control character U+{ord(ch):04X} in string")
+                out.append(ch)
+            i += 1
+        raise TomlError(f"Line {lineno}: unterminated basic string")
+
+    # Literal single-quoted string
+    if first == "'":
+        if s.startswith("'''"):
+            raise TomlError(f"Line {lineno}: multiline literal strings are not supported in config")
+        end = s.find("'", 1)
+        if end == -1:
+            raise TomlError(f"Line {lineno}: unterminated literal string")
+        val = s[1:end]
+        for ch in val:
+            if ord(ch) < 0x20 or ord(ch) == 0x7F:
+                raise TomlError(f"Line {lineno}: control character U+{ord(ch):04X} in literal string")
+        rest = s[end + 1 :].lstrip()
+        if rest and not rest.startswith("#"):
+            raise TomlError(f"Line {lineno}: unexpected trailing characters after string: {rest!r}")
+        return val
+
+    # Unquoted token: strip inline comment
+    hash_idx = s.find("#")
+    token = (s[:hash_idx] if hash_idx != -1 else s).strip()
+    if token == "true":
+        return True
+    if token == "false":
+        return False
+    if INT_RE.match(token):
+        return int(token.replace("_", ""))
+    if FLOAT_RE.match(token):
+        val = float(token.replace("_", ""))
+        if not math.isfinite(val):
+            raise TomlError(f"Line {lineno}: non-finite float: {token!r}")
+        return val
+    raise TomlError(f"Line {lineno}: invalid TOML value: {token!r}")
+
+
+def _parse_key(raw: str, lineno: int) -> str:
+    k = raw.strip()
+    if not k:
+        raise TomlError(f"Line {lineno}: empty key")
+    if k[0] == '"':
+        val = _strip_comment_and_parse_value(k, lineno)
+        if not isinstance(val, str) or not val:
+            raise TomlError(f"Line {lineno}: invalid quoted key: {raw!r}")
+        return val
+    if k[0] == "'":
+        val = _strip_comment_and_parse_value(k, lineno)
+        if not isinstance(val, str) or not val:
+            raise TomlError(f"Line {lineno}: invalid literal key: {raw!r}")
+        return val
+    if not BARE_KEY_RE.match(k):
+        raise TomlError(f"Line {lineno}: invalid bare key: {k!r}")
+    return k
+
+
+def parse_toml_strict(text: str) -> Dict[str, Dict[str, Any]]:
+    sections: Dict[str, Dict[str, Any]] = {}
+    current_name: Optional[str] = None
+    current_table: Optional[Dict[str, Any]] = None
+
+    for lineno, raw_line in enumerate(text.splitlines(), start=1):
+        # Reject unexpected control chars outside allowed tab
+        for ch in raw_line:
+            oc = ord(ch)
+            if (oc < 0x20 and ch != "\t") or oc == 0x7F:
+                raise TomlError(f"Line {lineno}: control character U+{oc:04X} found in file")
+
+        stripped = raw_line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+
+        if stripped.startswith("["):
+            if stripped.startswith("[["):
+                raise TomlError(f"Line {lineno}: array-of-tables not expected in mod_shop_prices.toml")
+            close = stripped.find("]")
+            if close == -1:
+                raise TomlError(f"Line {lineno}: unclosed table header")
+            rest = stripped[close + 1 :].lstrip()
+            if rest and not rest.startswith("#"):
+                raise TomlError(f"Line {lineno}: unexpected trailing text after table header: {rest!r}")
+            name = _parse_key(stripped[1:close], lineno)
+            if name in sections:
+                raise TomlError(f"Line {lineno}: duplicate section [{name}]")
+            current_name = name
+            current_table = {}
+            sections[name] = current_table
+            continue
+
+        if current_table is None:
+            raise TomlError(f"Line {lineno}: key-value pair before any section header")
+
+        # Split key = value (respecting quoted key)
+        if stripped[0] in ('"', "'"):
+            q = stripped[0]
+            i = 1
+            while i < len(stripped):
+                if q == '"' and stripped[i] == "\\":
+                    i += 2
+                    continue
+                if stripped[i] == q:
+                    break
+                i += 1
+            eq_idx = stripped.find("=", i + 1)
+        else:
+            eq_idx = stripped.find("=")
+
+        if eq_idx == -1:
+            raise TomlError(f"Line {lineno}: missing '=' in assignment")
+
+        key = _parse_key(stripped[:eq_idx], lineno)
+        if key in current_table:
+            raise TomlError(f"Line {lineno}: duplicate key {key!r} in section [{current_name}]")
+        val = _strip_comment_and_parse_value(stripped[eq_idx + 1 :], lineno)
+        current_table[key] = val
+
+    return sections
+
+
+def load_with_stdlib_if_available(raw_bytes: bytes) -> Optional[Tuple[str, Dict[str, Any]]]:
+    for mod_name in ("tomllib", "tomli"):
+        try:
+            mod = __import__(mod_name)
+        except ImportError:
+            continue
+        return mod_name, mod.loads(raw_bytes.decode("utf-8"))
+    return None
+
+
+def scan_workshop(workshop_dir: Path) -> Tuple[List[Path], Dict[str, str], List[str]]:
+    mod_files = sorted(Path(p) for p in glob.glob(str(workshop_dir / "*" / "mod.toml")))
+    items: Dict[str, str] = {}
+    dups: List[str] = []
+    for mod_path in mod_files:
+        wid = mod_path.parent.name
+        txt = mod_path.read_text(encoding="utf-8-sig", errors="replace")
+        for m in re.finditer(r"(?m)^\[\[item\]\]\s*\n(.*?)(?=^\[\[|^\[|\Z)", txt, re.S):
+            blk = m.group(1)
+            mi = re.search(r'(?m)^id\s*=\s*"([^"]*)"', blk)
+            if not mi:
+                continue
+            item_id = mi.group(1).strip()
+            if item_id in items:
+                dups.append(f"{item_id} (in {items[item_id]} and {wid})")
+            else:
+                items[item_id] = wid
+    return mod_files, items, dups
+
+
+def has_control_chars(s: str) -> bool:
+    return any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in s)
+
+
+def main() -> int:
+    errors: List[str] = []
+    cfg_path = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_CONFIG
+    ws_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else DEFAULT_WORKSHOP
+
+    if not cfg_path.is_file():
+        print(f"FAIL: Config file not found: {cfg_path}")
+        return 1
+
+    raw = cfg_path.read_bytes()
+    if raw.startswith(b"\xef\xbb\xbf"):
+        errors.append("Config file contains a UTF-8 BOM (must be UTF-8 without BOM)")
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        print(f"FAIL: Config is not valid UTF-8: {exc}")
+        return 1
+
+    # 1) Strict built-in TOML parse (always checks duplicate sections/keys & escapes)
+    try:
+        data = parse_toml_strict(text)
+    except TomlError as exc:
+        print(f"FAIL: Strict TOML parse error: {exc}")
+        return 1
+
+    # Optional cross-check with tomllib / tomli when installed
+    alt_parser = load_with_stdlib_if_available(raw)
+    if alt_parser is not None:
+        parser_name, alt_data = alt_parser
+        if alt_data != data:
+            errors.append(f"Mismatch between strict parser and {parser_name}")
+        print(f"[INFO] TOML cross-checked with {parser_name}")
+    else:
+        print("[INFO] Parsed with built-in strict TOML subset parser (Python "
+              f"{sys.version_info.major}.{sys.version_info.minor})")
+
+    # 2) Validate [settings]
+    if "settings" not in data:
+        errors.append("Missing [settings] section")
+    else:
+        st = data["settings"]
+        for key, expected_type in REQUIRED_SETTINGS.items():
+            if key not in st:
+                errors.append(f"Missing settings.{key}")
+            else:
+                val = st[key]
+                # bool is a subclass of int in Python; guard numeric checks
+                if expected_type == (int, float) and isinstance(val, bool):
+                    errors.append(f"settings.{key} must be numeric, got bool")
+                elif not isinstance(val, expected_type):
+                    errors.append(f"settings.{key} has wrong type {type(val).__name__}")
+        if st.get("language") not in ("auto", "en", "ru"):
+            errors.append(f"settings.language must be 'auto', 'en', or 'ru', got {st.get('language')!r}")
+        mult = st.get("price_multiplier")
+        if isinstance(mult, (int, float)) and not isinstance(mult, bool) and mult <= 0:
+            errors.append(f"settings.price_multiplier must be > 0, got {mult}")
+
+    # 3) Validate 1-to-1 with Workshop mods
+    cfg_items = {k: v for k, v in data.items() if k != "settings"}
+    mod_files, ws_items, ws_dups = scan_workshop(ws_dir)
+
+    if len(mod_files) != EXPECTED_MOD_COUNT:
+        errors.append(f"Expected {EXPECTED_MOD_COUNT} Workshop mods, found {len(mod_files)}")
+    if ws_dups:
+        errors.append(f"Duplicate item IDs in Workshop mods: {ws_dups}")
+    if len(ws_items) != EXPECTED_ITEM_COUNT:
+        errors.append(f"Expected {EXPECTED_ITEM_COUNT} Workshop [[item]] IDs, found {len(ws_items)}")
+
+    missing = sorted(set(ws_items) - set(cfg_items))
+    extra = sorted(set(cfg_items) - set(ws_items))
+    if missing:
+        errors.append(f"Missing {len(missing)} item(s) in config: {missing}")
+    if extra:
+        errors.append(f"Extra {len(extra)} item(s) in config not in Workshop: {extra}")
+
+    # 4) Validate each item's fields
+    prices: Dict[str, float] = {}
+    for item_id, table in cfg_items.items():
+        if "price" not in table:
+            errors.append(f"[{item_id}] missing price")
+        else:
+            p = table["price"]
+            if isinstance(p, bool) or not isinstance(p, (int, float)) or not math.isfinite(p) or p <= 0:
+                errors.append(f"[{item_id}] invalid price: {p!r}")
+            else:
+                prices[item_id] = float(p)
+
+        for field in ("tagline", "tagline_ru"):
+            val = table.get(field)
+            if not isinstance(val, str) or not val.strip():
+                errors.append(f"[{item_id}] {field} must be a non-empty string")
+            elif has_control_chars(val):
+                errors.append(f"[{item_id}] {field} contains control characters")
+
+        unknown = set(table.keys()) - {"price", "tagline", "tagline_ru", "free"}
+        if unknown:
+            errors.append(f"[{item_id}] unexpected key(s): {sorted(unknown)}")
+
+    # 5) Check monotonicity & equality rules across families
+    def check_lt(label: str, chain: List[str]) -> None:
+        if not all(c in prices for c in chain):
+            errors.append(f"Monotonicity check {label} skipped: missing IDs {[c for c in chain if c not in prices]}")
+            return
+        for a, b in zip(chain, chain[1:]):
+            if not (prices[a] < prices[b]):
+                errors.append(f"Monotonicity FAIL ({label}): {a}={prices[a]} is not < {b}={prices[b]}")
+
+    def check_eq(label: str, ids: List[str]) -> None:
+        if not all(c in prices for c in ids):
+            errors.append(f"Equality check {label} skipped: missing IDs {[c for c in ids if c not in prices]}")
+            return
+        vals = {prices[i] for i in ids}
+        if len(vals) != 1:
+            errors.append(f"Equality FAIL ({label}): " + ", ".join(f"{i}={prices[i]}" for i in ids))
+
+    check_lt("Maz Haulers L30D..L60D", ["hauler_l30d", "hauler_l40d", "hauler_l50d", "hauler_l60d"])
+    check_lt("Liebherr TA 210..290", ["ta230x60", "ta230x70", "ta230x80", "ta230x90", "ta230x8"])
+    check_eq("Tatra 813 Orange == Khaki == Blue", [
+        "tatra813_drtikol", "tatra813_drtikol_khaki", "tatra813_drtikol_modra"
+    ])
+    check_lt("KAT 895 Bedrock Plain < Thumb", ["kat_bedrock_plain", "kat_bedrock"])
+    check_lt("KAT 895 buckets 2.60m < 3.32m", ["kat_br260", "kat_br332"])
+    check_lt("GH BD776 GradeMaster < PAT < EarthMover", [
+        "gh_large_dozer", "gh_bd776gm_pat", "gh_large_dozer_em"
+    ])
+    check_lt("CAT 160M Road < Snow", ["road160m", "snow160m"])
+    check_lt("RAM 1500 TRX < Tracked", ["ram_1500_trx_hub_test", "ram_1500_trx_tracked"])
+    check_lt("Vertex JC1813 Classic < 2018 < Classic High < 2018 High", [
+        "devon_jc1813_classic", "devon_rockline", "devon_jc1813_classic_high", "devon_rockline_high"
+    ])
+    check_lt("LTM 11200 r5 < m5 < t5 < crane < r392 < m392", [
+        "ltm_r5", "ltm_m5", "ltm_t5", "crane", "ltm_r392", "ltm_m392"
+    ])
+    check_lt("LTM ballast 5 < 10 < 16 < 17 < 20 < wing_l < rack42 < 47 < 84 < 100", [
+        "ballast", "ballast10", "ballast16", "ballast17", "ballast20",
+        "wing_l", "rack42", "rack47", "rack84", "rack100"
+    ])
+    check_eq("LTM wing_l == wing_r", ["wing_l", "wing_r"])
+    check_eq("LTM sling kits equal", ["sling_red_kit", "sling_green_kit"])
+    check_eq("LTM slings equal", ["sling_red", "sling_green"])
+    check_lt("LTM spreader_kit < spreader12..30", [
+        "spreader_kit", "spreader12", "spreader15", "spreader18",
+        "spreader21", "spreader24", "spreader27", "spreader30"
+    ])
+    check_lt("Bridge pack br5 12 < 16 < 18 < 36", [
+        "br5_whole12a", "br5_whole16a", "br5_whole18a", "br5_flat36a"
+    ])
+    check_lt("Hexcavator tools bucket < wide < sieve < big < claw", [
+        "hexcavator_bucket", "hexcavator_wide", "hexcavator_sieve",
+        "hexcavator_big", "hexcavator_claw"
+    ])
+    check_lt("Midpanic blade < scooter", ["midpanic_scooter_blade", "midpanic_mobility"])
+
+    print(f"[INFO] Workshop mods: {len(mod_files)} | Workshop items: {len(ws_items)} | Config items: {len(cfg_items)}")
+    if prices:
+        print(f"[INFO] Price range: min={min(prices.values()):.1f} | max={max(prices.values()):.1f} | "
+              f"sum={sum(prices.values()):.1f}")
+
+    if errors:
+        print(f"FAIL: {len(errors)} error(s):")
+        for e in errors:
+            print(f"  - {e}")
+        return 1
+
+    print("PASS: All 37 mods, 125 items, TOML syntax, UTF-8/BOM, taglines, and monotonicity checks succeeded (100%).")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

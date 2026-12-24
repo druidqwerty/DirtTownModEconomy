@@ -1,0 +1,16 @@
+# Build artifacts
+build/
+dist/
+backups/
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.log
+*.zip
+__pycache__/
+*.pyc
+.vscode/
+.vs/
+mod_shop_prices.local.toml

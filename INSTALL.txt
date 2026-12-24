@@ -1,0 +1,75 @@
+========================================================================
+Dirt Town: Mod Economy v1.0.0 — Installation & Configuration Guide
+========================================================================
+
+[ENGLISH]
+
+What it does:
+- Makes all modded vehicles, heavy machinery, cranes, crushers, conveyors,
+  and attachments purchasable in the in-game Forward Station Shop instead
+  of spawning for free.
+- Includes hand-balanced prices and EN/RU shop descriptions for 125 mod
+  items across 37 popular Steam Workshop packs, plus automatic fallback
+  pricing for any future Workshop mods you subscribe to later.
+
+Install (3 steps):
+1. In Steam, right-click "Dirt Town" -> Manage -> Browse local files.
+2. Copy BOTH files from this archive into the game root folder next to
+   dirttown.exe:
+     - VERSION.dll
+     - mod_shop_prices.toml
+3. Launch Dirt Town normally. Modded items will now appear in the Shop
+   (MACHINES / ATTACHMENTS tabs) and save permanently to your profile
+   once bought.
+
+Customization (optional):
+- Edit mod_shop_prices.toml (or create mod_shop_prices.local.toml in the
+  same folder so your overrides survive updates):
+  - price_multiplier = 1.0  (e.g. 0.5 for cheaper, 1.5 for harder)
+  - Set price = 0 or free = true on any item to make it free again.
+  - Set auto_price_unlisted = false to leave unlisted future mods free.
+  - Set language = "auto" | "en" | "ru".
+- Check dirttown_mod_economy.log next to dirttown.exe for diagnostics.
+
+Uninstall / Save-Guard:
+- Delete VERSION.dll and mod_shop_prices.toml from the Dirt Town folder.
+- Safe to add and safe to remove on existing saves at any time: Dirt Town
+  stores purchased item IDs in player/owned.toml and cleanly ignores
+  uninstalled mod IDs without errors.
+
+------------------------------------------------------------------------
+
+[РУССКИЙ]
+
+Что делает аддон:
+- Делает всю технику, приборы, краны, дробилки, конвейеры и навесное
+  оборудование из модов Steam Workshop платными для покупки в магазине
+  передовой станции вместо бесплатного спавна.
+- Содержит вручную сбалансированные цены и описания (EN/RU) для 125
+  позиций из 37 популярных модов Workshop, а также автоматический расчёт
+  цены для любых новых модов, на которые вы подпишетесь позже.
+
+Установка (3 шага):
+1. В Steam: ПКМ по «Dirt Town» -> Управление -> Просмотреть локальные файлы.
+2. Скопируйте ОБА файла из архива в корневую папку игры рядом с dirttown.exe:
+     - VERSION.dll
+     - mod_shop_prices.toml
+3. Запустите Dirt Town как обычно. Модовая техника появится в магазине
+   (вкладки МАШИНЫ / НАВЕСНОЕ) и после покупки навсегда сохранится в профиле.
+
+Настройка (по желанию):
+- Отредактируйте mod_shop_prices.toml (или создайте mod_shop_prices.local.toml
+  рядом — личные правки не затрутся при обновлениях):
+  - price_multiplier = 1.0  (например, 0.5 — дешевле, 1.5 — сложнее)
+  - Укажите price = 0 или free = true для любой позиции, чтобы сделать её бесплатной.
+  - Укажите auto_price_unlisted = false, чтобы новые моды вне списка оставались бесплатными.
+  - Язык описаний: language = "auto" | "en" | "ru".
+- Лог работы пишется в dirttown_mod_economy.log рядом с dirttown.exe.
+
+Удаление и Save-Guard:
+- Удалите VERSION.dll и mod_shop_prices.toml из папки Dirt Town.
+- Безопасно добавлять и удалять в существующем сохранении в любой момент:
+  игра сохраняет купленные ID в player/owned.toml и без ошибок игнорирует
+  отсутствующие моды.
+
+Copyright (c) 2026 druidqwerty. MIT License.
