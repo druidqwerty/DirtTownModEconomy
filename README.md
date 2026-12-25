@@ -1,4 +1,4 @@
-# Dirt Town: Mod Economy (`v1.1.1`)
+# Dirt Town: Mod Economy (`v1.1.2`)
 
 [![Build, Test & Attest Release](https://github.com/druidqwerty/DirtTownModEconomy/actions/workflows/release.yml/badge.svg)](https://github.com/druidqwerty/DirtTownModEconomy/actions/workflows/release.yml)
 [![Support on Boosty](https://raw.githubusercontent.com/druidqwerty/DirtTownModEconomy/1272b7e5d932eeaf730ded8424778f5606591219/docs/banner.png)](https://boosty.to/lrgpp)
@@ -6,7 +6,7 @@
 > Free and open source. The code is written by an AI; the direction, the testing and the time are mine. If the mod made your game better: [support on Boosty](https://boosty.to/lrgpp).
 
 - **Steam Workshop (Primary Install):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
-- **GitHub Releases (`v1.1.1`, Alternative Install):** https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.1.1
+- **GitHub Releases (`v1.1.2`, Alternative Install):** https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.1.2
 - **Required Game Build:** **`staging4` (Staging 4)** test branch in Steam (see switching guide below)
 - **Steam Workshop Required Items are OPTIONAL:** All 61 vehicle packs listed as Workshop dependencies are **100% optional** (they only indicate packs with hand-balanced prices & EN/RU descriptions — Mod Economy works with any subset and automatically prices any other Workshop vehicle mods!)
 
@@ -60,7 +60,7 @@ In Dirt Town (`0.2.0` **`staging4`**, build `20263572033`), `Game::is_owned()` u
 ### Option 2 (Alternative — GitHub Releases)
 
 1. Make sure Dirt Town is switched to **`staging4`** in Steam (see above).
-2. Download **`DirtTownModEconomy-v1.1.1-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) (identical CI-built binary with SLSA Build Provenance & `SHA256SUMS.txt`).
+2. Download **`DirtTownModEconomy-v1.1.2-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) (identical CI-built binary with SLSA Build Provenance & `SHA256SUMS.txt`).
 3. Extract **`VERSION.dll`** and **`mod_shop_prices.toml`** into the game root folder next to `dirttown.exe`.
 
 To uninstall, simply delete `VERSION.dll` and `mod_shop_prices.toml`.
@@ -131,13 +131,10 @@ cmake --build build
 python tools\verify_prices.py
 ```
 
-## Security, VirusTotal & Checksums (`v1.1.1`)
+## Security, VirusTotal & Checksums (`v1.1.2`)
 
 - **Transparent GitHub Actions CI & Build Provenance:** Every commit and release tag is built publicly on GitHub's `windows-latest` runners via [`.github/workflows/release.yml`](.github/workflows/release.yml), verified by 13 automated unit/PE/codec/HMAC-ledger test suites (`KERNEL32.dll`-only + 17 exports), and signed with cryptographic SLSA Build Provenance (`actions/attest-build-provenance`).
-- **Exact CI-attested `v1.1.1` checksums (`SHA256SUMS.txt`):**
-  - `VERSION.dll` (`545,280` B): `SHA-256 = B36A42D46B17AE13BD70F1D8AD55F8F0E05BD77773ED4A5C3EA1D29459CEAB90`
-  - `mod_shop_prices.toml`: `SHA-256 = 400A4213A06C8426A5C08252DB1EBA8988862C3DF87211D4D884D3E054253F1F`
-  - `DirtTownModEconomy-v1.1.1-win64.zip` (`283,512` B): `SHA-256 = 04D492E6377716EFBB8D1AA76B67C6B04E111C36DD4BE95BF22F59651BF95578`
+- **Exact CI-attested `v1.1.2` checksums:** Verified in **`SHA256SUMS.txt`** attached to the [GitHub Release `v1.1.2`](https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.1.2).
 - **VirusTotal reference scan (`v1.0.0` release ZIP):** [1/65 — 64/65 Undetected](https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e)
   - **Why 1/65 (`Tamiza: Heur.Win32.DllSideload.ProxyHijack`)?** That single generic heuristic triggers on unsigned Windows proxy DLLs named `VERSION.dll` that forward exports to `C:\Windows\System32\version.dll` — the exact same loading mechanism used by BepInEx, UE4SS, ReShade, and other game mod loaders. You can inspect the entire 17-line proxy forwarder in [`src/version_proxy.cpp`](src/version_proxy.cpp) or build from source yourself.
 

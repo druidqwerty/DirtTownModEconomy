@@ -1,5 +1,5 @@
 ========================================================================
-Dirt Town: Mod Economy v1.1.1 — Installation & Configuration Guide
+Dirt Town: Mod Economy v1.1.2 — Installation & Configuration Guide
 ========================================================================
 
 [ENGLISH]
@@ -41,7 +41,7 @@ Install — Option 1 (Recommended: from Steam Workshop folder):
 
 Install — Option 2 (Alternative: from GitHub Releases archive):
 1. Switch Dirt Town to the "staging4" branch in Steam (see above).
-2. Download DirtTownModEconomy-v1.1.1-win64.zip from:
+2. Download DirtTownModEconomy-v1.1.2-win64.zip from:
    https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
 3. Extract BOTH VERSION.dll and mod_shop_prices.toml next to dirttown.exe.
 
@@ -110,7 +110,7 @@ Uninstall / Save-Guard:
 
 Установка — Способ 2 (альтернативный: архив с GitHub Releases):
 1. Переключите Dirt Town на ветку «staging4» в Steam (инструкция выше).
-2. Скачайте DirtTownModEconomy-v1.1.1-win64.zip с:
+2. Скачайте DirtTownModEconomy-v1.1.2-win64.zip с:
    https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
 3. Распакуйте ОБА файла (VERSION.dll и mod_shop_prices.toml) рядом с dirttown.exe.
 

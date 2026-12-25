@@ -1,5 +1,17 @@
 # MODLOG — Dirt Town: Mod Economy
 
+## v1.1.2 (2026-12-25)
+
+### UX Fix: Visible On-Screen Toast Details & Localized Engine Spawn-Refusal Hints (EN / RU)
+- **Root cause verified in `dirttown.exe` (`show_toast` `0x140cc3270` → `0x14095f903` → `0x1413254b0`):** Dirt Town renders ONLY arg2 (`rdx`) on screen and only echoes arg3 (`r8`) into `run.*.log` (`toast: ...`). Previously, Sell refunds (`+41,600 кр`), Test Drive fees (`3м (-18,250 кр)`), and engine spawn refusal reasons (`this site has no room for another bed`, caused by the engine's hard 16-container site limit at `0x141027f04`) were passed in `r8`, leaving only *"Тест-драйв недоступен"* visible on screen.
+- **Fix (`src/economy_features.cpp`):**
+  - Updated `ShowGameToast` to combine `title` and `subtitle` (`title - subtitle`) into the visible on-screen string (`rdx`) and echo the same string to `r8`.
+  - Added `FormatNativeBringError` translating all native Dirt Town bring-refusal strings (`no room for another bed/bucket/hopper`, `no room beside the station`, `cannot be spawned`, `no numbers left for another machine`, `not in the editor`, `not while a take plays`, `Test drive denied`) into clear, actionable **EN / RU** on-screen notifications while preserving the raw engine string in `dirttown_mod_economy.log`.
+  - Clarified co-op client refusal toast in `Hook_apply_brought_wrapper` and deduplicated the detach-attachment toast.
+- **Verification:** MSVC x64 Release (`/MT /W4 /WX`, 0 warnings), `13/13` unit/PE tests PASS (`69/69` live AOBs, strictly `KERNEL32.dll`-only + 17/17 forwarders), `verify_prices.py` (`61` mods / `257` items) + `--ci` PASS.
+
+---
+
 ## v1.1.1 (2026-12-25)
 
 ### +23 New Steam Workshop Modpacks (+131 Items → 61 Mods / 257 Items) & Optional Workshop Dependencies
