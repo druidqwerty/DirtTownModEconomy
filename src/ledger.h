@@ -47,6 +47,7 @@ public:
     bool IsLoaded() const;
     size_t EntryCount() const;
     const std::wstring& PlayerDir() const;
+    const std::map<std::string, double>& Entries() const { return entries_; }
 
 private:
     std::wstring player_dir_;

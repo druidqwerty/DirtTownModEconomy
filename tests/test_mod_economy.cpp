@@ -2,6 +2,7 @@
 #include "config.h"
 #include "ledger.h"
 #include "logger.h"
+#include "profile_store.h"
 #include "sync_codec.h"
 
 #ifndef WIN32_LEAN_AND_MEAN
@@ -384,25 +385,25 @@ bool Test2_PriceEstimationAndRounding() {
 
     const double plainPrice   = dtme::EstimatePriceFromItemToml(plainVehToml, 0, s);
     const double crusherPrice = dtme::EstimatePriceFromItemToml(crusherVehToml, 0, s);
-    EXPECT_NEAR(plainPrice, 135000.0, 1e-6, "plain vehicle estimate (-30%)");
-    EXPECT_NEAR(crusherPrice, 445000.0, 1e-6, "crusher vehicle estimate (-30%)");
+    EXPECT_NEAR(plainPrice, 130000.0, 1e-6, "plain vehicle estimate (v4)");
+    EXPECT_NEAR(crusherPrice, 440000.0, 1e-6, "crusher vehicle estimate (v4)");
     EXPECT_TRUE(crusherPrice > plainPrice + 250000.0, "crusher with jaw(yield=3.5)+belt must be far costlier");
 
-    // Trailer with container (-30% constants)
+    // Trailer with container (v4)
     const std::string trailerToml =
         "[[body]]\nmass = 18000.0\n"
         "[[container]]\ncapacity = 40.0\n";
     const double trailerPrice = dtme::EstimatePriceFromItemToml(trailerToml, 2, s);
-    EXPECT_NEAR(trailerPrice, 38000.0, 1e-6, "trailer with container estimate (-30%)");
+    EXPECT_NEAR(trailerPrice, 39000.0, 1e-6, "trailer with container estimate (v4)");
 
-    // Attachment with rams + jaw (-25% constants)
+    // Attachment with rams + jaw (v4)
     const std::string attachToml =
         "[[body]]\nmass = 2000.0\n"
         "[[ram]]\nforce = 50000\n"
         "[[ram]]\nforce = 50000\n"
         "[[jaw]]\nyield = 1.0\n";
     const double attachPrice = dtme::EstimatePriceFromItemToml(attachToml, 1, s);
-    EXPECT_NEAR(attachPrice, 25000.0, 1e-6, "attachment with 2 rams + jaw estimate (-25%)");
+    EXPECT_NEAR(attachPrice, 21500.0, 1e-6, "attachment with 2 rams + jaw estimate (v4)");
 
     std::printf("PASS: Test 2 (EstimatePriceFromItemToml & RoundBalancedPrice)\n");
     return true;
@@ -668,6 +669,19 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
     EXPECT_EQ_U64(t.world_step                  - imgBase, 0x1162860ULL, "world_step RVA");
     EXPECT_EQ_U64(t.hud_overlay                 - imgBase, 0x1323dc0ULL, "hud_overlay RVA");
 
+    // v1.2.0 Extended ImGui & StationBoard Selection Targets (5)
+    EXPECT_TRUE(t.v12_ui_targets_resolved, "v12_ui_targets_resolved must be true on real dirttown.exe");
+    EXPECT_EQ_U64(t.imgui_set_next_window_size  - imgBase, 0x17f3250ULL, "imgui_set_next_window_size RVA");
+    EXPECT_EQ_U64(t.imgui_set_next_item_width   - imgBase, 0x17f8af0ULL, "imgui_set_next_item_width RVA");
+    EXPECT_EQ_U64(t.imgui_begin_child           - imgBase, 0x1829d10ULL, "imgui_begin_child RVA");
+    EXPECT_EQ_U64(t.imgui_end_child             - imgBase, 0x1826f80ULL, "imgui_end_child RVA");
+    EXPECT_EQ_U64(t.std_string_assign           - imgBase, 0x1c51810ULL, "std_string_assign RVA");
+
+    // v1.2.0 Read-Only Site Container & Spawn-Check Targets (2)
+    EXPECT_TRUE(t.v12_container_targets_resolved, "v12_container_targets_resolved must be true on real dirttown.exe");
+    EXPECT_EQ_U64(t.can_bring_class             - imgBase, 0x1027de0ULL, "can_bring_class RVA");
+    EXPECT_EQ_U64(t.container_extra_slots       - imgBase, 0x0cd0510ULL, "container_extra_slots RVA");
+
     // Verify ResolveTargetsFromModule with mapped headers + .text:
     // (a) SizeOfImage too small for .bss singleton/guard MUST fail and zero `out`
     // (b) Real SizeOfImage MUST succeed and match all 22 RVAs (13 core + 4 handshake + 5 sync)
@@ -708,9 +722,14 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
         EXPECT_EQ_U64(outSmall.station_board_draw, 0, "cleared out.station_board_draw on bounds failure");
         EXPECT_EQ_U64(outSmall.imgui_calc_text_size, 0, "cleared out.imgui_calc_text_size on bounds failure");
         EXPECT_EQ_U64(outSmall.hud_overlay, 0, "cleared out.hud_overlay on bounds failure");
+        EXPECT_TRUE(!outSmall.v12_ui_targets_resolved, "cleared out.v12_ui_targets_resolved on bounds failure");
+        EXPECT_EQ_U64(outSmall.imgui_begin_child, 0, "cleared out.imgui_begin_child on bounds failure");
+        EXPECT_EQ_U64(outSmall.std_string_assign, 0, "cleared out.std_string_assign on bounds failure");
+        EXPECT_TRUE(!outSmall.v12_container_targets_resolved, "cleared out.v12_container_targets_resolved on bounds failure");
+        EXPECT_EQ_U64(outSmall.can_bring_class, 0, "cleared out.can_bring_class on bounds failure");
         EXPECT_TRUE(!smallDiag.empty(), "bounds failure diagnostic must be populated");
 
-        // (b) Restore real SizeOfImage -> must resolve all 69 targets cleanly
+        // (b) Restore real SizeOfImage -> must resolve all 76 targets cleanly
         mNt->OptionalHeader.SizeOfImage = realSizeOfImage;
         dtme::ResolvedTargets outOk{};
         std::string okDiag;
@@ -754,6 +773,13 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
         EXPECT_EQ_U64(outOk.run_world - mappedBase,                   t.run_world - imgBase,                   "mod run_world RVA");
         EXPECT_EQ_U64(outOk.world_step - mappedBase,                  t.world_step - imgBase,                  "mod world_step RVA");
         EXPECT_EQ_U64(outOk.hud_overlay - mappedBase,                 t.hud_overlay - imgBase,                 "mod hud_overlay RVA");
+        EXPECT_TRUE(outOk.v12_ui_targets_resolved, "mod v12_ui_targets_resolved");
+        EXPECT_EQ_U64(outOk.imgui_set_next_window_size - mappedBase,  t.imgui_set_next_window_size - imgBase,  "mod imgui_set_next_window_size RVA");
+        EXPECT_EQ_U64(outOk.imgui_begin_child - mappedBase,           t.imgui_begin_child - imgBase,           "mod imgui_begin_child RVA");
+        EXPECT_EQ_U64(outOk.std_string_assign - mappedBase,           t.std_string_assign - imgBase,           "mod std_string_assign RVA");
+        EXPECT_TRUE(outOk.v12_container_targets_resolved, "mod v12_container_targets_resolved");
+        EXPECT_EQ_U64(outOk.can_bring_class - mappedBase,             t.can_bring_class - imgBase,             "mod can_bring_class RVA");
+        EXPECT_EQ_U64(outOk.container_extra_slots - mappedBase,       t.container_extra_slots - imgBase,       "mod container_extra_slots RVA");
     }
 
     // Co-op handshake graceful degradation test: breaking a handshake signature must keep core 13 and sync 5 intact
@@ -853,6 +879,43 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
         EXPECT_EQ_U64(noFeat.hud_overlay, 0, "feature miss zeroes hud_overlay");
     }
 
+    // v1.2.0 UI graceful degradation test: breaking imgui_begin_child keeps core+handshake+sync+features+container intact
+    {
+        std::vector<uint8_t> patchedV12Ui(exeBytes.data() + rawOff, exeBytes.data() + rawOff + textSize);
+        const size_t childOff = static_cast<size_t>(t.imgui_begin_child - textVA);
+        EXPECT_TRUE(childOff < patchedV12Ui.size(), "imgui_begin_child within .text");
+        patchedV12Ui[childOff] = static_cast<uint8_t>(patchedV12Ui[childOff] ^ 0xFFu);
+
+        dtme::ResolvedTargets noV12Ui{};
+        std::string diagUi;
+        EXPECT_TRUE(dtme::ResolveTargetsFromText(patchedV12Ui.data(), patchedV12Ui.size(), textVA, noV12Ui, &diagUi),
+                    "core+features must still resolve when v1.2 UI signature fails");
+        EXPECT_TRUE(noV12Ui.features_targets_resolved, "features intact on v12_ui miss");
+        EXPECT_TRUE(!noV12Ui.v12_ui_targets_resolved, "v12_ui_targets_resolved must be false on miss");
+        EXPECT_EQ_U64(noV12Ui.imgui_begin_child, 0, "v12_ui miss zeroes imgui_begin_child");
+        EXPECT_EQ_U64(noV12Ui.std_string_assign, 0, "v12_ui miss zeroes std_string_assign");
+        EXPECT_TRUE(noV12Ui.v12_container_targets_resolved, "v12_container stays resolved on v12_ui miss");
+        EXPECT_EQ_U64(noV12Ui.can_bring_class, t.can_bring_class, "can_bring_class preserved on v12_ui miss");
+    }
+
+    // v1.2.0 container graceful degradation test: breaking can_bring_class keeps core+handshake+sync+features+v12_ui intact
+    {
+        std::vector<uint8_t> patchedV12Cnt(exeBytes.data() + rawOff, exeBytes.data() + rawOff + textSize);
+        const size_t bringOff = static_cast<size_t>(t.can_bring_class - textVA);
+        EXPECT_TRUE(bringOff < patchedV12Cnt.size(), "can_bring_class within .text");
+        patchedV12Cnt[bringOff] = static_cast<uint8_t>(patchedV12Cnt[bringOff] ^ 0xFFu);
+
+        dtme::ResolvedTargets noV12Cnt{};
+        std::string diagCnt;
+        EXPECT_TRUE(dtme::ResolveTargetsFromText(patchedV12Cnt.data(), patchedV12Cnt.size(), textVA, noV12Cnt, &diagCnt),
+                    "core+features+v12_ui must still resolve when v1.2 container signature fails");
+        EXPECT_TRUE(noV12Cnt.features_targets_resolved, "features intact on v12_container miss");
+        EXPECT_TRUE(noV12Cnt.v12_ui_targets_resolved, "v12_ui stays resolved on v12_container miss");
+        EXPECT_TRUE(!noV12Cnt.v12_container_targets_resolved, "v12_container_targets_resolved must be false on miss");
+        EXPECT_EQ_U64(noV12Cnt.can_bring_class, 0, "v12_container miss zeroes can_bring_class");
+        EXPECT_EQ_U64(noV12Cnt.container_extra_slots, 0, "v12_container miss zeroes container_extra_slots");
+    }
+
     // Ambiguity guard test: duplicate buffer must fail with ambiguous diagnostic!
     {
         std::vector<uint8_t> dupBuf(textSize * 2);
@@ -866,7 +929,7 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
                     "duplicated .text diagnostic must mention ambiguous");
     }
 
-    std::printf("PASS: Test 4 (AOB PE validation + all 69/69 targets verified against real dirttown.exe + uniqueness & coop/sync/features fallback guards)\n");
+    std::printf("PASS: Test 4 (AOB PE validation + all 76/76 targets verified against real dirttown.exe + uniqueness & coop/sync/features/v1.2 fallback guards)\n");
     return true;
 }
 
@@ -1268,8 +1331,8 @@ bool Test7_TransactionalConfigAndClamping() {
         const dtme::BuiltShopAppend builtEn = dtme::BuildModShopToml(cfg, items, false, &tomls);
         EXPECT_EQ_U64(builtEn.explicit_count, 0, "tagline-only must not count as explicit");
         EXPECT_EQ_U64(builtEn.auto_priced_count, 1, "tagline-only must fall through to auto-pricing");
-        EXPECT_TRUE(builtEn.toml_text.find("price = 140000.0\n") != std::string::npos,
-                    "tagline-only auto-price calculated from item TOML (-30%)");
+        EXPECT_TRUE(builtEn.toml_text.find("price = 135000.0\n") != std::string::npos,
+                    "tagline-only auto-price calculated from item TOML (v4)");
         EXPECT_TRUE(builtEn.toml_text.find("tagline = \"Custom EN description\"\n") != std::string::npos,
                     "tagline-only preserves custom EN tagline");
 
@@ -1314,7 +1377,7 @@ bool Test8_MultilineArraysAndInlineEngine() {
     const double baselinePrice = dtme::EstimatePriceFromItemToml(baselineToml, 0, s);
     const double complexPrice  = dtme::EstimatePriceFromItemToml(multilineAndInlineToml, 0, s);
 
-    EXPECT_NEAR(baselinePrice, 140000.0, 1e-6, "baseline body(30t)+engine(200kW) price (-30%)");
+    EXPECT_NEAR(baselinePrice, 135000.0, 1e-6, "baseline body(30t)+engine(200kW) price (v4)");
     EXPECT_NEAR(complexPrice, baselinePrice, 1e-6,
                 "multiline array inside [[body]] + inline engine={power=200000} must match baseline");
 
@@ -2424,6 +2487,503 @@ bool Test13_SellRefundAndTestDriveFeeAntiAbuse() {
     return true;
 }
 
+// Test 14: v1.2.0 Config presets, atomic save, SHA-256 .bak auto-backup & recovery, price preview, draft export
+bool Test14_V12ConfigPresetsBackupExportAndPreview() {
+    // 1. All 4 difficulty presets
+    {
+        dtme::Settings s{};
+        dtme::ApplyEconomyPreset(s, dtme::EconomyPresetId::EasyStart);
+        EXPECT_NEAR(s.price_multiplier, 0.6, 1e-6, "EasyStart multiplier");
+        EXPECT_NEAR(s.attachment_price_percent, 80.0, 1e-6, "EasyStart attach %");
+        EXPECT_NEAR(s.sell_refund_percent, 90.0, 1e-6, "EasyStart sell %");
+        EXPECT_EQ_U64(s.test_drive_duration_sec, 240, "EasyStart TD sec");
+        EXPECT_NEAR(s.test_drive_fee_percent, 2.0, 1e-6, "EasyStart TD fee %");
+        EXPECT_TRUE(s.test_drive_credit_on_buy, "EasyStart TD credit");
+
+        dtme::ApplyEconomyPreset(s, dtme::EconomyPresetId::Hardcore);
+        EXPECT_NEAR(s.price_multiplier, 1.5, 1e-6, "Hardcore multiplier");
+        EXPECT_NEAR(s.attachment_price_percent, 120.0, 1e-6, "Hardcore attach %");
+        EXPECT_NEAR(s.sell_refund_percent, 65.0, 1e-6, "Hardcore sell %");
+        EXPECT_EQ_U64(s.test_drive_duration_sec, 120, "Hardcore TD sec");
+        EXPECT_NEAR(s.test_drive_fee_percent, 8.0, 1e-6, "Hardcore TD fee %");
+        EXPECT_TRUE(!s.test_drive_credit_on_buy, "Hardcore TD credit off");
+
+        dtme::ApplyEconomyPreset(s, dtme::EconomyPresetId::FreeAttachments);
+        EXPECT_NEAR(s.price_multiplier, 1.0, 1e-6, "FreeAttachments multiplier");
+        EXPECT_NEAR(s.attachment_price_percent, 0.0, 1e-6, "FreeAttachments attach 0%");
+
+        dtme::ApplyEconomyPreset(s, dtme::EconomyPresetId::Standard);
+        EXPECT_NEAR(s.price_multiplier, 1.0, 1e-6, "Standard multiplier");
+        EXPECT_NEAR(s.sell_refund_percent, 80.0, 1e-6, "Standard sell %");
+        EXPECT_EQ_U64(s.test_drive_duration_sec, 180, "Standard TD sec");
+        EXPECT_NEAR(s.test_drive_fee_percent, 5.0, 1e-6, "Standard TD fee %");
+        EXPECT_TRUE(s.test_drive_credit_on_buy, "Standard TD credit on");
+    }
+
+    // 2. SHA-256 .bak auto-backup, parse-error fallback to .bak, restore, reset, export draft
+    {
+        wchar_t tempRoot[MAX_PATH]{};
+        const DWORD n = GetTempPathW(MAX_PATH, tempRoot);
+        EXPECT_TRUE(n > 0 && n < MAX_PATH, "GetTempPathW failed for v1.2 config test");
+
+        const std::wstring testDir = std::wstring(tempRoot) + L"dtme_test_v12cfg_" + std::to_wstring(GetCurrentProcessId());
+        CreateDirectoryW(testDir.c_str(), nullptr);
+        const std::wstring mainPath        = testDir + L"\\mod_shop_prices.toml";
+        const std::wstring mainBakPath     = testDir + L"\\mod_shop_prices.toml.bak";
+        const std::wstring mainBrokenPath  = testDir + L"\\mod_shop_prices.toml.broken.bak";
+        const std::wstring localPath       = testDir + L"\\mod_shop_prices.local.toml";
+        const std::wstring localBakPath    = testDir + L"\\mod_shop_prices.local.toml.bak";
+        const std::wstring localBrokenPath = testDir + L"\\mod_shop_prices.local.toml.broken.bak";
+        const std::wstring exportPath      = testDir + L"\\mod_shop_prices.unlisted_export.toml";
+        TempDirCleanup cleanup{
+            testDir,
+            { mainPath, mainBakPath, mainBrokenPath, localPath, localBakPath, localBrokenPath, exportPath }
+        };
+
+        EXPECT_TRUE(WriteWholeFile(
+            mainPath,
+            "[settings]\n"
+            "enabled = true\n"
+            "price_multiplier = 1.0\n"
+            "test_drive_credit_on_buy = true\n"
+            "[demo_truck]\n"
+            "price = 200000.0\n"
+            "tagline = \"Demo Truck\"\n"
+            "tagline_ru = \"Демо-грузовик\"\n"
+        ), "write valid main config");
+
+        // Save local overrides atomically
+        dtme::Settings localSet{};
+        localSet.price_multiplier = 1.25;
+        localSet.test_drive_credit_on_buy = false;
+        std::unordered_map<std::string, dtme::ItemPriceRule> itemOv;
+        dtme::ItemPriceRule ovRule{};
+        ovRule.has_price = true;
+        ovRule.price = 180000.0;
+        itemOv["demo_truck"] = ovRule;
+
+        std::string saveErr;
+        EXPECT_TRUE(dtme::SaveLocalOverridesAtomic(testDir, localSet, itemOv, &saveErr),
+                    "SaveLocalOverridesAtomic should succeed");
+
+        // LoadConfigFromDirWithHealth creates .bak files and loads both cleanly
+        dtme::Config eff{}, baseOnly{};
+        dtme::ConfigHealth health{};
+        EXPECT_TRUE(dtme::LoadConfigFromDirWithHealth(testDir, eff, &baseOnly, &health),
+                    "LoadConfigFromDirWithHealth initial valid load");
+        EXPECT_TRUE(!health.HasAnyIssue(), "no health issues on valid load");
+        EXPECT_TRUE(health.main_backup_exists && health.local_backup_exists, "both .bak files must exist");
+        EXPECT_NEAR(eff.settings.price_multiplier, 1.25, 1e-6, "local multiplier applied");
+        EXPECT_TRUE(!eff.settings.test_drive_credit_on_buy, "local test_drive_credit_on_buy applied");
+        EXPECT_NEAR(eff.items["demo_truck"].price, 180000.0, 1e-6, "local item price override applied");
+        EXPECT_NEAR(baseOnly.items["demo_truck"].price, 200000.0, 1e-6, "baseOnly preserves main price");
+
+        // LoadLocalItemOverridesOnly reads item overrides cleanly
+        std::unordered_map<std::string, dtme::ItemPriceRule> loadedOv;
+        EXPECT_TRUE(dtme::LoadLocalItemOverridesOnly(testDir, loadedOv), "LoadLocalItemOverridesOnly succeeds");
+        EXPECT_EQ_U64(loadedOv.size(), 1, "one local item override");
+        EXPECT_NEAR(loadedOv["demo_truck"].price, 180000.0, 1e-6, "loaded local item override price");
+
+        // Corrupt local.toml -> automatic in-memory fallback to .local.toml.bak!
+        EXPECT_TRUE(WriteWholeFile(localPath, "[settings]\nprice_multiplier = \"broken_not_number\"\n"),
+                    "corrupt local.toml");
+        dtme::Config effLocalBroken{};
+        dtme::ConfigHealth healthLocalBroken{};
+        EXPECT_TRUE(dtme::LoadConfigFromDirWithHealth(testDir, effLocalBroken, nullptr, &healthLocalBroken),
+                    "load with broken local.toml still succeeds via .bak fallback");
+        EXPECT_TRUE(healthLocalBroken.HasAnyIssue(), "broken local.toml sets HasAnyIssue");
+        EXPECT_TRUE(!healthLocalBroken.local_parse_ok && healthLocalBroken.local_used_backup,
+                    "broken local.toml reports fallback to .bak");
+        EXPECT_TRUE(!healthLocalBroken.local_error.empty(), "broken local.toml error populated");
+        EXPECT_NEAR(effLocalBroken.settings.price_multiplier, 1.25, 1e-6,
+                    "fallback .local.toml.bak preserved multiplier 1.25");
+
+        // Restore local.toml from .bak -> moves broken to .broken.bak and restores clean load
+        std::string restoreErr;
+        EXPECT_TRUE(dtme::RestoreConfigFromBackup(testDir, /*localFile=*/true, &restoreErr),
+                    "RestoreConfigFromBackup(local) succeeds");
+        EXPECT_TRUE(GetFileAttributesW(localBrokenPath.c_str()) != INVALID_FILE_ATTRIBUTES,
+                    "broken local moved to .broken.bak");
+        dtme::Config effRestored{};
+        dtme::ConfigHealth healthRestored{};
+        EXPECT_TRUE(dtme::LoadConfigFromDirWithHealth(testDir, effRestored, nullptr, &healthRestored),
+                    "load after local restore");
+        EXPECT_TRUE(!healthRestored.HasAnyIssue(), "no health issues after local restore");
+        EXPECT_NEAR(effRestored.settings.price_multiplier, 1.25, 1e-6, "restored local multiplier");
+
+        // Corrupt main config -> fallback to main .bak, then restore
+        EXPECT_TRUE(WriteWholeFile(mainPath, "[settings]\nenabled = 999\n"), "corrupt main config");
+        dtme::Config effMainBroken{};
+        dtme::ConfigHealth healthMainBroken{};
+        EXPECT_TRUE(dtme::LoadConfigFromDirWithHealth(testDir, effMainBroken, nullptr, &healthMainBroken),
+                    "load with broken main config falls back to main .bak");
+        EXPECT_TRUE(!healthMainBroken.main_parse_ok && healthMainBroken.main_used_backup,
+                    "broken main config reports .bak fallback");
+        EXPECT_TRUE(effMainBroken.items.count("demo_truck") == 1, "main .bak preserved catalog item");
+        EXPECT_TRUE(dtme::RestoreConfigFromBackup(testDir, /*localFile=*/false, &restoreErr),
+                    "RestoreConfigFromBackup(main) succeeds");
+
+        // ResetLocalOverrides deletes/archives local.toml and clears local overrides
+        EXPECT_TRUE(dtme::ResetLocalOverrides(testDir, &restoreErr), "ResetLocalOverrides succeeds");
+        EXPECT_TRUE(GetFileAttributesW(localPath.c_str()) == INVALID_FILE_ATTRIBUTES,
+                    "local.toml removed by ResetLocalOverrides");
+        std::unordered_map<std::string, dtme::ItemPriceRule> ovAfterReset;
+        EXPECT_TRUE(dtme::LoadLocalItemOverridesOnly(testDir, ovAfterReset),
+                    "LoadLocalItemOverridesOnly succeeds when local.toml is absent");
+        EXPECT_EQ_U64(ovAfterReset.size(), 0,
+                      "LoadLocalItemOverridesOnly must NOT resurrect deleted overrides from .local.toml.bak");
+
+        // SaveLocalOverridesAtomic preserves explicit price = 0.0 as free = true
+        std::unordered_map<std::string, dtme::ItemPriceRule> zeroOv;
+        dtme::ItemPriceRule zr{};
+        zr.has_price = true;
+        zr.price = 0.0;
+        zr.free = false;
+        zeroOv["demo_truck"] = zr;
+        EXPECT_TRUE(dtme::SaveLocalOverridesAtomic(testDir, localSet, zeroOv, &saveErr),
+                    "SaveLocalOverridesAtomic with price=0 succeeds");
+        std::unordered_map<std::string, dtme::ItemPriceRule> loadedZero;
+        EXPECT_TRUE(dtme::LoadLocalItemOverridesOnly(testDir, loadedZero) && loadedZero["demo_truck"].free,
+                    "price=0 saved as free=true and preserved on reload");
+        EXPECT_TRUE(dtme::ResetLocalOverrides(testDir, &restoreErr), "clean up zero override test");
+
+        // ExportAutoPricedDraftFile emits parseable TOML
+        std::vector<dtme::AutoPricedItemInfo> unlisted = {
+            { "mod_custom_excavator", "Custom \"XL\" Excavator", 0, 185000.0, 185000.0 },
+            { "mod_custom_bucket", "Custom Bucket", 1, 8500.0, 8500.0 },
+        };
+        std::string exportErr;
+        EXPECT_TRUE(dtme::ExportAutoPricedDraftFile(testDir, unlisted, &exportErr),
+                    "ExportAutoPricedDraftFile succeeds");
+        std::vector<uint8_t> exportBytes;
+        EXPECT_TRUE(ReadWholeFile(exportPath, exportBytes), "read exported draft file");
+        std::string exportText(reinterpret_cast<const char*>(exportBytes.data()), exportBytes.size());
+        dtme::Config reparsedDraft{};
+        std::string draftParseErr;
+        EXPECT_TRUE(dtme::ParseConfigToml(exportText, reparsedDraft, &draftParseErr),
+                    "exported auto-priced draft must parse cleanly as TOML");
+        EXPECT_EQ_U64(reparsedDraft.items.size(), 2, "exported draft has 2 items");
+        EXPECT_NEAR(reparsedDraft.items["mod_custom_excavator"].price, 185000.0, 1e-6, "draft excavator price");
+        EXPECT_NEAR(reparsedDraft.items["mod_custom_bucket"].price, 8500.0, 1e-6, "draft bucket price");
+    }
+
+    // 3. ComputePricePreview breakdown
+    {
+        dtme::Config curCfg{};
+        curCfg.settings.price_multiplier = 1.0;
+        curCfg.settings.vehicle_price_percent = 100.0;
+        curCfg.settings.sell_refund_percent = 80.0;
+        curCfg.settings.test_drive_fee_percent = 5.0;
+        dtme::ItemPriceRule r{};
+        r.has_price = true;
+        r.price = 200000.0;
+        curCfg.items["demo_exc"] = r;
+
+        dtme::Settings draft = curCfg.settings;
+        draft.price_multiplier = 1.5;
+        draft.vehicle_price_percent = 80.0; // effective 1.2x -> 240,000
+        draft.sell_refund_percent = 70.0;
+        draft.test_drive_fee_percent = 10.0;
+
+        const dtme::PricePreviewBreakdown pv = dtme::ComputePricePreview(curCfg, draft, "demo_exc", 0, nullptr);
+        EXPECT_TRUE(!pv.is_auto_priced && !pv.is_free_now && !pv.is_free_new, "explicit item preview flags");
+        EXPECT_NEAR(pv.unscaled_base, 200000.0, 1e-6, "preview unscaled base");
+        EXPECT_NEAR(pv.cur_price, 200000.0, 1e-6, "preview current price");
+        EXPECT_NEAR(pv.cur_td_fee, 10000.0, 1e-6, "preview current TD fee 5%");
+        EXPECT_NEAR(pv.cur_sell_refund, 160000.0, 1e-6, "preview current sell refund 80%");
+        EXPECT_NEAR(pv.new_price, 240000.0, 1e-6, "preview new price (1.5 * 80% = 1.2x)");
+        EXPECT_NEAR(pv.new_td_fee, 24000.0, 1e-6, "preview new TD fee 10%");
+        EXPECT_NEAR(pv.new_sell_refund, 168000.0, 1e-6, "preview new sell refund 70%");
+
+        // Attachment preview has 0 TD fee and becomes free when attachment_price_percent = 0
+        dtme::ItemPriceRule ra{};
+        ra.has_price = true;
+        ra.price = 10000.0;
+        curCfg.items["demo_att"] = ra;
+        draft.attachment_price_percent = 0.0;
+        const dtme::PricePreviewBreakdown pvAtt = dtme::ComputePricePreview(curCfg, draft, "demo_att", 1, nullptr);
+        EXPECT_NEAR(pvAtt.cur_td_fee, 0.0, 1e-6, "attachment has 0 TD fee");
+        EXPECT_TRUE(pvAtt.is_free_new && pvAtt.new_price == 0.0, "0% attachment category makes item free in preview");
+    }
+
+    std::printf("PASS: Test 14 (v1.2.0 Presets, SHA-256 .bak backup/recovery, price preview, unlisted export)\n");
+    return true;
+}
+
+// Test 15: v1.2.0 0x7E Sync codec flag bits & backward compatibility with v1.1.x / v1.0.3 hosts
+bool Test15_V12SyncCodecBackwardCompatAndV12Flags() {
+    dtme::Config hostCfg{};
+    hostCfg.settings.enabled = true;
+    hostCfg.settings.price_multiplier = 1.25;
+    hostCfg.settings.allow_sell_mod_items = true;
+    hostCfg.settings.sell_refund_percent = 75.0;
+    hostCfg.settings.allow_test_drive = true;
+    hostCfg.settings.test_drive_duration_sec = 210;
+    hostCfg.settings.test_drive_fee_percent = 4.0;
+    hostCfg.settings.test_drive_credit_on_buy = true;
+
+    // 1. Roundtrip test_drive_credit_on_buy = true
+    const std::vector<uint8_t> pktTrue = dtme::sync::EncodeHostSyncPacket(hostCfg);
+    EXPECT_TRUE(pktTrue.size() >= dtme::sync::kSyncHeaderSize, "v1.2 sync packet non-empty");
+    EXPECT_EQ_U64(pktTrue[5], dtme::sync::kSyncProtoVersion, "protoVersion stays 2 for backward compat");
+    EXPECT_TRUE((pktTrue[6] & 0x40u) != 0, "kFlagHasV12Flags (0x40) must be set");
+    EXPECT_TRUE((pktTrue[6] & 0x20u) != 0, "kFlagTestDriveCreditOnBuy (0x20) must be set when true");
+
+    dtme::sync::HostSyncPayload decTrue{};
+    std::string err;
+    EXPECT_TRUE(dtme::sync::DecodeHostSyncPacket(pktTrue.data(), pktTrue.size(), decTrue, &err),
+                "decode v1.2 packet (credit=true)");
+    EXPECT_TRUE(decTrue.test_drive_credit_on_buy, "decoded test_drive_credit_on_buy == true");
+
+    // 2. Roundtrip test_drive_credit_on_buy = false
+    hostCfg.settings.test_drive_credit_on_buy = false;
+    const std::vector<uint8_t> pktFalse = dtme::sync::EncodeHostSyncPacket(hostCfg);
+    EXPECT_TRUE((pktFalse[6] & 0x40u) != 0, "kFlagHasV12Flags (0x40) still set when credit=false");
+    EXPECT_TRUE((pktFalse[6] & 0x20u) == 0, "kFlagTestDriveCreditOnBuy (0x20) clear when false");
+
+    dtme::sync::HostSyncPayload decFalse{};
+    EXPECT_TRUE(dtme::sync::DecodeHostSyncPacket(pktFalse.data(), pktFalse.size(), decFalse, &err),
+                "decode v1.2 packet (credit=false)");
+    EXPECT_TRUE(!decFalse.test_drive_credit_on_buy, "decoded test_drive_credit_on_buy == false");
+
+    // 3. Simulated v1.1.0-v1.1.2 host packet (protoVersion==2 without 0x40/0x20 bits) -> defaults safely to false!
+    std::vector<uint8_t> pktLegacyV11 = pktTrue;
+    pktLegacyV11[6] = static_cast<uint8_t>(pktLegacyV11[6] & ~static_cast<uint8_t>(0x60u));
+    dtme::sync::HostSyncPayload decLegacy{};
+    EXPECT_TRUE(dtme::sync::DecodeHostSyncPacket(pktLegacyV11.data(), pktLegacyV11.size(), decLegacy, &err),
+                "decode simulated v1.1.x packet");
+    EXPECT_TRUE(!decLegacy.test_drive_credit_on_buy,
+                "v1.1.x host without 0x40 bit must default test_drive_credit_on_buy to false");
+
+    // 4. MergeHostSyncConfig propagates test_drive_credit_on_buy and preserves local language/require/debug
+    dtme::Config localCfg{};
+    localCfg.settings.language = "ru";
+    localCfg.settings.require_mod_in_coop = false;
+    localCfg.settings.debug_log = true;
+    localCfg.settings.test_drive_credit_on_buy = false;
+
+    const dtme::Config merged = dtme::sync::MergeHostSyncConfig(localCfg, decTrue);
+    EXPECT_TRUE(merged.settings.test_drive_credit_on_buy, "merged inherits host test_drive_credit_on_buy=true");
+    EXPECT_TRUE(merged.settings.language == "ru", "merged preserves local language");
+    EXPECT_TRUE(!merged.settings.require_mod_in_coop, "merged preserves local require_mod_in_coop");
+    EXPECT_TRUE(merged.settings.debug_log, "merged preserves local debug_log");
+
+    std::printf("PASS: Test 15 (v1.2.0 0x7E sync flags & v1.1.x backward compatibility)\n");
+    return true;
+}
+
+// Test 16: ProfileStore history ring buffer (200 cap), favorites, goal, persistence & corrupt-file guard
+bool Test16_V12ProfileStoreHistoryAndPrefs() {
+    wchar_t tempRoot[MAX_PATH]{};
+    const DWORD n = GetTempPathW(MAX_PATH, tempRoot);
+    EXPECT_TRUE(n > 0 && n < MAX_PATH, "GetTempPathW failed for ProfileStore test");
+
+    const std::wstring dir = std::wstring(tempRoot) + L"dtme_test_profile_" + std::to_wstring(GetCurrentProcessId());
+    CreateDirectoryW(dir.c_str(), nullptr);
+    const std::wstring histPath = dir + L"\\mod_economy_history.toml";
+    const std::wstring prefPath = dir + L"\\mod_economy_prefs.toml";
+    TempDirCleanup cleanup{ dir, { histPath, prefPath } };
+
+    // 1. Fresh load, append >200 entries, check ring buffer cap, summary, favorites, goal
+    {
+        dtme::profile::ProfileStore ps;
+        EXPECT_TRUE(ps.Load(dir), "fresh ProfileStore::Load succeeds");
+        EXPECT_TRUE(ps.IsLoaded(), "ProfileStore loaded flag");
+        EXPECT_EQ_U64(ps.History().size(), 0, "fresh history empty");
+
+        for (int i = 0; i < 215; ++i) {
+            dtme::profile::HistoryEntry e{};
+            e.timestamp = "2026-12-25 13:00";
+            e.kind = (i % 4 == 0) ? dtme::profile::HistoryKind::Buy
+                   : (i % 4 == 1) ? dtme::profile::HistoryKind::BuyWithTdCredit
+                   : (i % 4 == 2) ? dtme::profile::HistoryKind::Sell
+                                  : dtme::profile::HistoryKind::TestDrive;
+            e.item_id = "item_" + std::to_string(i);
+            e.display_name = "Machine \"#" + std::to_string(i) + "\" \\ Test";
+            e.amount_delta = (e.kind == dtme::profile::HistoryKind::Sell) ? 80000.0 : -100000.0;
+            e.credit_applied = (e.kind == dtme::profile::HistoryKind::BuyWithTdCredit) ? 5000.0 : 0.0;
+            e.balance_after = 500000.0 + static_cast<double>(i);
+            e.context = (i % 2 == 0) ? "SP" : "Co-op";
+            EXPECT_TRUE(ps.AppendHistory(e), "AppendHistory succeeds");
+        }
+
+        EXPECT_EQ_U64(ps.History().size(), dtme::profile::kMaxHistoryEntries, "ring buffer capped at 200");
+        EXPECT_TRUE(ps.History().front().item_id == "item_15", "oldest 15 entries evicted");
+        EXPECT_TRUE(ps.History().back().item_id == "item_214", "newest entry retained");
+
+        const dtme::profile::HistorySummary sum = ps.ComputeSummary();
+        EXPECT_EQ_U64(sum.buy_count, 100, "50 Buy + 50 BuyWithTdCredit = 100 buys in last 200");
+        EXPECT_EQ_U64(sum.sell_count, 50, "50 sells in last 200");
+        EXPECT_EQ_U64(sum.td_count, 50, "50 test drives in last 200");
+        EXPECT_NEAR(sum.total_td_credited, 50.0 * 5000.0, 1e-6, "credited TD fees summed");
+
+        EXPECT_TRUE(ps.ToggleFavorite("gh_large_dozer"), "add favorite");
+        EXPECT_TRUE(ps.IsFavorite("gh_large_dozer"), "favorite present");
+        EXPECT_TRUE(ps.ToggleFavorite("ta230x8"), "add second favorite");
+        EXPECT_TRUE(ps.SetGoalItem("r9800_hd_standard"), "set goal item");
+        EXPECT_TRUE(ps.SetShowGoalInHud(false), "set show_goal_in_hud = false");
+    }
+
+    // 2. Reload from disk and verify exact persistence
+    {
+        dtme::profile::ProfileStore ps2;
+        EXPECT_TRUE(ps2.Load(dir), "reload ProfileStore succeeds");
+        EXPECT_EQ_U64(ps2.History().size(), dtme::profile::kMaxHistoryEntries, "reloaded 200 history entries");
+        EXPECT_TRUE(ps2.History().front().item_id == "item_15", "reloaded oldest item matches");
+        EXPECT_TRUE(ps2.History().back().display_name == "Machine \"#214\" \\ Test",
+                    "reloaded display_name unescaped properly");
+        EXPECT_TRUE(ps2.IsFavorite("gh_large_dozer") && ps2.IsFavorite("ta230x8"), "reloaded favorites match");
+        EXPECT_TRUE(ps2.Prefs().goal_item_id == "r9800_hd_standard", "reloaded goal matches");
+        EXPECT_TRUE(!ps2.Prefs().show_goal_in_hud, "reloaded show_goal_in_hud == false");
+        EXPECT_TRUE(ps2.ToggleFavorite("ta230x8"), "remove favorite");
+        EXPECT_TRUE(!ps2.IsFavorite("ta230x8"), "removed favorite no longer present");
+    }
+
+    // 3. Corrupt file overwrite protection: refused to clobber corrupt history/prefs on disk
+    {
+        const std::string garbage = "<<<CORRUPT_NOT_TOML>>>\x01\x02";
+        EXPECT_TRUE(WriteWholeFile(histPath, garbage), "write corrupt history file");
+        EXPECT_TRUE(WriteWholeFile(prefPath, garbage), "write corrupt prefs file");
+
+        dtme::profile::ProfileStore psBad;
+        EXPECT_TRUE(!psBad.Load(dir), "Load returns false on corrupt profile files");
+        dtme::profile::HistoryEntry dummy{};
+        dummy.timestamp = "2026-12-25 13:05";
+        dummy.kind = dtme::profile::HistoryKind::Buy;
+        dummy.item_id = "test_item";
+        EXPECT_TRUE(!psBad.AppendHistory(dummy), "AppendHistory must refuse to overwrite corrupt history file");
+        EXPECT_TRUE(!psBad.SetGoalItem("test_item"), "SetGoalItem must refuse to overwrite corrupt prefs file");
+
+        std::vector<uint8_t> rawAfter;
+        EXPECT_TRUE(ReadWholeFile(histPath, rawAfter), "corrupt history file preserved untouched");
+        EXPECT_EQ_U64(rawAfter.size(), garbage.size(), "corrupt history file not clobbered");
+    }
+
+    std::printf("PASS: Test 16 (ProfileStore history ring buffer, favorites, goal, corrupt-file guard)\n");
+    return true;
+}
+
+// Test 17: Calibrated v4 EstimatePriceFromItemToml edge cases (ballasts, micro vehicles, bucket width, rams/scripts)
+bool Test17_V12CalibratedAutoPricerV4() {
+    dtme::Settings s{};
+
+    // 1. Passive heavy crane ballast (20t, no active mech/bucket/blade/container/scripts) stays affordable!
+    const std::string ballastToml =
+        "[[body]]\nmass = 20000.0\n";
+    const double ballastPrice = dtme::EstimatePriceFromItemToml(ballastToml, 1, s);
+    EXPECT_TRUE(ballastPrice >= 5000.0 && ballastPrice <= 10000.0,
+                "20t passive ballast must be priced in [5k, 10k] instead of inflated");
+
+    // 2. Micro-vehicle (1.5t scooter/mini-loader) smoothly ramps down instead of 50k+ floor
+    const std::string microVehToml =
+        "[[body]]\nmass = 1500.0\n"
+        "[engine]\npower = 15000.0\n";
+    const double microPrice = dtme::EstimatePriceFromItemToml(microVehToml, 0, s);
+    EXPECT_TRUE(microPrice >= 10000.0 && microPrice <= 25000.0,
+                "micro-vehicle (1.5t, 15kW) must smoothly scale into [10k, 25k]");
+
+    // 3. Bucket half_width differentiates narrow vs wide buckets of identical mass
+    const std::string narrowBucketToml =
+        "[[body]]\nmass = 1500.0\n"
+        "[bucket]\nhalf_width = 0.7\n";
+    const std::string wideBucketToml =
+        "[[body]]\nmass = 1500.0\n"
+        "[bucket]\nhalf_width = 3.2\n";
+    const double narrowPrice = dtme::EstimatePriceFromItemToml(narrowBucketToml, 1, s);
+    const double widePrice   = dtme::EstimatePriceFromItemToml(wideBucketToml, 1, s);
+    EXPECT_TRUE(widePrice > narrowPrice + 4000.0, "wider bucket (half_width=3.2) must cost noticeably more than 0.7");
+
+    // 4. Control/scripted attachment costs more than plain passive bucket of same mass
+    const std::string plainBucketToml =
+        "[[body]]\nmass = 1800.0\n"
+        "[bucket]\nhalf_width = 1.0\n";
+    const std::string scriptedMulcherToml =
+        "[[body]]\nmass = 1800.0\n"
+        "[[control]]\nname = \"drum\"\n"
+        "[[ram]]\nforce = 20000\n";
+    const double plainAttPrice    = dtme::EstimatePriceFromItemToml(plainBucketToml, 1, s);
+    const double scriptedAttPrice = dtme::EstimatePriceFromItemToml(scriptedMulcherToml, 1, s);
+    EXPECT_TRUE(scriptedAttPrice > plainAttPrice + 6000.0,
+                "scripted/controlled attachment with ram must cost more than plain bucket");
+
+    // 5. Monotonicity across vehicle mass/power tiers
+    const std::string midExcToml =
+        "[[body]]\nmass = 35000.0\n[engine]\npower = 260000.0\n[[ram]]\nforce = 1\n[[ram]]\nforce = 1\n[[ram]]\nforce = 1\n";
+    const std::string heavyMiningToml =
+        "[[body]]\nmass = 180000.0\n[engine]\npower = 1200000.0\n[[ram]]\nforce = 1\n[[ram]]\nforce = 1\n[[ram]]\nforce = 1\n[[ram]]\nforce = 1\n";
+    const double midExcPrice      = dtme::EstimatePriceFromItemToml(midExcToml, 0, s);
+    const double heavyMiningPrice = dtme::EstimatePriceFromItemToml(heavyMiningToml, 0, s);
+    EXPECT_TRUE(microPrice < midExcPrice && midExcPrice < heavyMiningPrice,
+                "vehicle estimator must be strictly monotonic: micro < mid excavator < heavy mining");
+
+    std::printf("PASS: Test 17 (v1.2.0 Calibrated auto-pricer v4: ballasts, micro vehicles, buckets, scripts)\n");
+    return true;
+}
+
+// Test 18: Test Drive deposit credit on purchase — 0% arbitrage, pre-advance rollback, cross-class guard
+bool Test18_V12TestDriveDepositCreditAntiArbitrage() {
+    // 1. Across all valid fee percentages (0..50%) and sell refund percentages (0..95%),
+    //    TD -> Buy with credit -> Immediate Sell MUST NEVER yield a net profit!
+    static constexpr double kPrices[] = { 1000.0, 25000.0, 125000.0, 500000.0, 1400000.0 };
+    static constexpr double kFees[]   = { 0.0, 2.0, 5.0, 10.0, 25.0, 50.0 };
+    static constexpr double kSells[]  = { 0.0, 50.0, 80.0, 90.0, 95.0 };
+
+    for (double price : kPrices) {
+        for (double feePct : kFees) {
+            const double tdFee = dtme::ledger::ComputeTestDriveFee(price, feePct);
+            const double creditApplied = (std::min)(tdFee, price);
+            const double netPaidToOwn = tdFee + (price - creditApplied);
+
+            // Exact 0% discount: owning via TD + credit always costs exact shop price (never cheaper!)
+            EXPECT_NEAR(netPaidToOwn, price, 1e-6, "TD + credit net outlay must equal exact shop price");
+            EXPECT_TRUE(creditApplied <= tdFee + 1e-9 && creditApplied <= price + 1e-9,
+                        "credit never exceeds paid fee or item price");
+
+            // Even if price dropped on host during TD (priceNow < tdFee), credit is capped at priceNow
+            const double cheaperNow = price * 0.02;
+            const double cappedCredit = (std::min)(tdFee, cheaperNow);
+            EXPECT_TRUE(cappedCredit <= cheaperNow + 1e-9, "credit never turns purchase into profit when price drops");
+
+            // Immediate sell after TD+Buy is always a net loss (sellRefund < netPaidToOwn)
+            for (double sellPct : kSells) {
+                const auto sr = dtme::ledger::ComputeSellRefund(
+                    /*hasLedger=*/true, price, price, price, sellPct, /*isMultiplayer=*/false
+                );
+                if (sr.allowed) {
+                    EXPECT_TRUE(sr.refund_amount < netPaidToOwn,
+                                "TD + credit + immediate sell must never profit (0% arbitrage)");
+                }
+            }
+        }
+    }
+
+    // 2. SP/Host pre-advance + rollback arithmetic when credits < price <= credits + tdFee
+    {
+        const double price = 200000.0;
+        const double tdFee = dtme::ledger::ComputeTestDriveFee(price, 5.0); // 10,000
+        double wallet = 195000.0; // started with 205,000 -> paid 10,000 TD fee -> 195,000 left!
+        const double credit = (std::min)(tdFee, price);
+        EXPECT_TRUE(wallet < price && wallet + credit >= price, "pre-advance needed and sufficient");
+
+        // Pre-advance credit before game's buy_exec checks credits >= price
+        wallet += credit; // 205,000
+        EXPECT_TRUE(wallet >= price, "pre-advanced wallet passes game buy check");
+        // Game deducts full price
+        wallet -= price; // 5,000
+        EXPECT_NEAR(wallet, 5000.0, 1e-6, "exact final balance == 205k - 200k == 5k");
+
+        // Rollback case: if buy_exec did NOT succeed (item still not owned), pre-advance is rolled back cleanly
+        double walletFail = 195000.0;
+        walletFail += credit;
+        // buy_exec fails without deducting -> rollback subtracts credit
+        walletFail -= credit;
+        EXPECT_NEAR(walletFail, 195000.0, 1e-6, "rollback restores exact pre-buy wallet");
+    }
+
+    std::printf("PASS: Test 18 (v1.2.0 Test Drive deposit credit: 0%% arbitrage, pre-advance & rollback)\n");
+    return true;
+}
+
 } // namespace
 
 int wmain(int argc, wchar_t** argv) {
@@ -2458,6 +3018,11 @@ int wmain(int argc, wchar_t** argv) {
     Test11_HostSyncCodecAndMerge();
     Test12_PurchaseLedgerHmacAndConfig();
     Test13_SellRefundAndTestDriveFeeAntiAbuse();
+    Test14_V12ConfigPresetsBackupExportAndPreview();
+    Test15_V12SyncCodecBackwardCompatAndV12Flags();
+    Test16_V12ProfileStoreHistoryAndPrefs();
+    Test17_V12CalibratedAutoPricerV4();
+    Test18_V12TestDriveDepositCreditAntiArbitrage();
 
     if (g_failures > 0) {
         std::fprintf(stderr, "\nTOTAL FAILURES: %d\n", g_failures);

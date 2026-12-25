@@ -885,6 +885,121 @@ void ResolveFeatureTargets(
     }
 }
 
+void ResolveV12Targets(
+    const uint8_t* textBytes,
+    size_t textSize,
+    uintptr_t textVA,
+    ResolvedTargets& res
+) {
+    // 12a. Optional v1.2.0 extended ImGui & StationBoard selection targets (5).
+    static constexpr int16_t kPatImguiSetNextWindowSize[] = {
+        0x48, 0x8B, 0x05, -1, -1, -1, -1,
+        0x48, 0x8B, 0x09,
+        0x83, 0x88, 0x58, 0x20, 0x00, 0x00, 0x02,
+        0x48, 0x89, 0x88, 0x7C, 0x20, 0x00, 0x00,
+        0xB9, 0x01, 0x00, 0x00, 0x00
+    };
+    static constexpr int16_t kPatImguiSetNextItemWidth[] = {
+        0x48, 0x8B, 0x05, -1, -1, -1, -1,
+        0x83, 0x88, 0xD0, 0x1F, 0x00, 0x00, 0x01,
+        0xF3, 0x0F, 0x11, 0x80, 0xE8, 0x1F, 0x00, 0x00,
+        0xC3
+    };
+    static constexpr int16_t kPatImguiBeginChild[] = {
+        0x41, 0x54, 0x55, 0x57, 0x56, 0x53,
+        0x48, 0x83, 0xEC, 0x40,
+        0x48, 0x8B, 0x05, -1, -1, -1, -1,
+        0x48, 0x8B, 0xB0, 0x20, 0x16, 0x00, 0x00,
+        0x48, 0x8B, 0x86, 0x50, 0x01, 0x00, 0x00,
+        0xC6, 0x86, 0x0B, 0x01, 0x00, 0x00, 0x01,
+        0x48, 0x89, 0xD7,
+        0x48, 0x63, 0x96, 0x48, 0x01, 0x00, 0x00
+    };
+    static constexpr int16_t kPatImguiEndChild[] = {
+        0x57, 0x56, 0x53,
+        0x48, 0x81, 0xEC, 0xA0, 0x00, 0x00, 0x00,
+        0x0F, 0x11, 0x74, 0x24, 0x60,
+        0x0F, 0x11, 0x7C, 0x24, 0x70,
+        0x44, 0x0F, 0x11, 0x84, 0x24, 0x80, 0x00, 0x00, 0x00
+    };
+    static constexpr int16_t kPatStdStringAssign[] = {
+        0x53, 0x48, 0x83, 0xEC, 0x40,
+        0x49, 0x89, 0xC9,
+        0x49, 0x89, 0xD2,
+        0x48, 0x39, 0xD1, 0x74, 0x2F,
+        0x48, 0x8B, 0x01,
+        0x48, 0x8D, 0x59, 0x10,
+        0x4C, 0x8B, 0x5A, 0x08,
+        0x48, 0x39, 0xC3
+    };
+
+    size_t setNextWinSizeOff = 0;
+    size_t setNextItemWOff = 0;
+    size_t beginChildOff = 0;
+    size_t endChildOff = 0;
+    size_t stdStrAssignOff = 0;
+
+    const bool uiOk =
+        FindUniqueInRange(textBytes, textSize, 0, textSize, kPatImguiSetNextWindowSize, "imgui_set_next_window_size", setNextWinSizeOff, nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize, kPatImguiSetNextItemWidth,  "imgui_set_next_item_width",  setNextItemWOff,   nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize, kPatImguiBeginChild,        "imgui_begin_child",          beginChildOff,     nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize, kPatImguiEndChild,          "imgui_end_child",            endChildOff,       nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize, kPatStdStringAssign,        "std_string_assign",          stdStrAssignOff,   nullptr);
+
+    if (uiOk) {
+        res.imgui_set_next_window_size = textVA + setNextWinSizeOff;
+        res.imgui_set_next_item_width  = textVA + setNextItemWOff;
+        res.imgui_begin_child          = textVA + beginChildOff;
+        res.imgui_end_child            = textVA + endChildOff;
+        res.std_string_assign          = textVA + stdStrAssignOff;
+        res.v12_ui_targets_resolved    = true;
+    } else {
+        res.imgui_set_next_window_size = 0;
+        res.imgui_set_next_item_width  = 0;
+        res.imgui_begin_child          = 0;
+        res.imgui_end_child            = 0;
+        res.std_string_assign          = 0;
+        res.v12_ui_targets_resolved    = false;
+    }
+
+    // 12b. Optional v1.2.0 read-only site container & spawn-check targets (2).
+    static constexpr int16_t kPatCanBringClass[] = {
+        0x57, 0x56, 0x53,
+        0x48, 0x83, 0xEC, 0x30,
+        0x48, 0x8B, 0x42, 0x08,
+        0x48, 0x89, 0xCE,
+        0x48, 0x8B, 0x0A,
+        0x48, 0x89, 0xD3,
+        0x48, 0x89, 0x44, 0x24, 0x20,
+        0x48, 0x89, 0x4C, 0x24, 0x28
+    };
+    static constexpr int16_t kPatContainerExtraSlots[] = {
+        0x41, 0x56, 0x55, 0x57, 0x56, 0x53,
+        0x48, 0x83, 0xEC, 0x20,
+        0x48, 0x89, 0xCF,
+        0x80, 0xB9, 0xE2, 0x21, 0x01, 0x00, 0x00,
+        0x0F, 0x85, 0x16, 0x02, 0x00, 0x00,
+        0x80, 0xB9, 0x20, 0xD9, 0x00, 0x00, 0x00
+    };
+
+    size_t canBringOff = 0;
+    size_t extraSlotsOff = 0;
+
+    const bool containerOk =
+        FindUniqueInRange(textBytes, textSize, 0, textSize, kPatCanBringClass,       "can_bring_class",       canBringOff,   nullptr) &&
+        FindUniqueInRange(textBytes, textSize, 0, textSize, kPatContainerExtraSlots, "container_extra_slots", extraSlotsOff, nullptr);
+
+    if (containerOk) {
+        res.can_bring_class                = textVA + canBringOff;
+        res.container_extra_slots          = textVA + extraSlotsOff;
+        res.v12_container_targets_resolved = true;
+    } else {
+        res.can_bring_class                = 0;
+        res.container_extra_slots          = 0;
+        res.v12_container_targets_resolved = false;
+    }
+}
+
 } // namespace
 
 bool ResolveTargetsFromText(
@@ -1308,6 +1423,9 @@ bool ResolveTargetsFromText(
 
     // 11. Optional v1.1.0 feature targets (best-effort; independent of core 13, handshake 4, and sync 5).
     ResolveFeatureTargets(textBytes, textSize, textVA, res);
+
+    // 12. Optional v1.2.0 extended UI & container diagnostic targets.
+    ResolveV12Targets(textBytes, textSize, textVA, res);
 
     out = res;
     return true;

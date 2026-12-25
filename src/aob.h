@@ -90,6 +90,19 @@ struct ResolvedTargets {
     uintptr_t world_step = 0;                  // RVA 0x1162860
     uintptr_t hud_overlay = 0;                 // RVA 0x1323dc0
     bool features_targets_resolved = false;
+
+    // Optional v1.2.0 extended ImGui & StationBoard selection targets (5; independent graceful degradation).
+    uintptr_t imgui_set_next_window_size = 0;  // RVA 0x17f3250
+    uintptr_t imgui_set_next_item_width = 0;   // RVA 0x17f8af0
+    uintptr_t imgui_begin_child = 0;           // RVA 0x1829d10
+    uintptr_t imgui_end_child = 0;             // RVA 0x1826f80
+    uintptr_t std_string_assign = 0;           // RVA 0x1c51810
+    bool v12_ui_targets_resolved = false;
+
+    // Optional v1.2.0 read-only site container & spawn-check targets (2; independent graceful degradation).
+    uintptr_t can_bring_class = 0;             // RVA 0x1027de0
+    uintptr_t container_extra_slots = 0;       // RVA 0x0cd0510
+    bool v12_container_targets_resolved = false;
 };
 
 // Resolve the 13 core targets (required), 4 optional co-op handshake targets,

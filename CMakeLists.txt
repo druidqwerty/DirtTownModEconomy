@@ -30,8 +30,10 @@ add_library(VERSION SHARED
     src/logger.cpp
     src/config.cpp
     src/ledger.cpp
+    src/profile_store.cpp
     src/sync_codec.cpp
     src/aob.cpp
+    src/economy_ui.cpp
     src/economy_features.cpp
     src/hooks.cpp
     src/dllmain.cpp
@@ -61,6 +63,7 @@ add_executable(test_mod_economy
     src/logger.cpp
     src/config.cpp
     src/ledger.cpp
+    src/profile_store.cpp
     src/sync_codec.cpp
     src/aob.cpp
 )

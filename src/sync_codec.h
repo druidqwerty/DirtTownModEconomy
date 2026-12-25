@@ -42,6 +42,7 @@ struct HostSyncPayload {
     bool allow_test_drive = true;
     int test_drive_duration_sec = 180;
     double test_drive_fee_percent = 5.0;
+    bool test_drive_credit_on_buy = true;
     std::vector<HostSyncItemRule> items;
 };
 

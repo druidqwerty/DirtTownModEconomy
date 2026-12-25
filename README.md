@@ -1,4 +1,4 @@
-# Dirt Town: Mod Economy (`v1.1.2`)
+# Dirt Town: Mod Economy (`v1.2.0`)
 
 [![Build, Test & Attest Release](https://github.com/druidqwerty/DirtTownModEconomy/actions/workflows/release.yml/badge.svg)](https://github.com/druidqwerty/DirtTownModEconomy/actions/workflows/release.yml)
 [![Support on Boosty](https://raw.githubusercontent.com/druidqwerty/DirtTownModEconomy/1272b7e5d932eeaf730ded8424778f5606591219/docs/banner.png)](https://boosty.to/lrgpp)
@@ -6,7 +6,7 @@
 > Free and open source. The code is written by an AI; the direction, the testing and the time are mine. If the mod made your game better: [support on Boosty](https://boosty.to/lrgpp).
 
 - **Steam Workshop (Primary Install):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
-- **GitHub Releases (`v1.1.2`, Alternative Install):** https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.1.2
+- **GitHub Releases (`v1.2.0`, Alternative Install):** https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.2.0
 - **Required Game Build:** **`staging4` (Staging 4)** test branch in Steam (see switching guide below)
 - **Steam Workshop Required Items are OPTIONAL:** All 61 vehicle packs listed as Workshop dependencies are **100% optional** (they only indicate packs with hand-balanced prices & EN/RU descriptions — Mod Economy works with any subset and automatically prices any other Workshop vehicle mods!)
 
@@ -21,12 +21,16 @@ In Dirt Town (`0.2.0` **`staging4`**, build `20263572033`), `Game::is_owned()` u
 **Dirt Town: Mod Economy** solves this cleanly via a minimal, open-source `VERSION.dll` proxy (`KERNEL32.dll`-only, 17 standard exports forwarded to `System32\version.dll`):
 
 - **Full In-Game Shop Integration:** Injects balanced prices and localized **EN / RU** taglines directly into the engine's native `shop.toml` parser (`parse_shop`), automatically displaying modded items under the **MACHINES** and **ATTACHMENTS** tabs with their native mod thumbnails (`mod-pictures/`).
-- **257 Hand-Balanced Items across 61 Workshop Modpacks:** Calibrated against Dirt Town's vanilla economy and each item's real specs (operating mass, engine kW/torque, rimpull, container volume m³, crusher yield/speed, intake L/s, hydraulic complexity, and operator electronics) — `550 – 1,295,000 cr` across vehicles, trailers, cranes, crushers, spreaders, tractors, and attachments. *(All 61 packs listed in Steam's "Required Items" sidebar are **100% optional** — the mod works with any subset and automatically prices any other Workshop vehicle mods!)*
+- **266 Hand-Balanced Items across 61 Workshop Modpacks:** Calibrated against Dirt Town's vanilla economy and each item's real specs (operating mass, engine kW/torque, rimpull, container volume m³, crusher yield/speed, intake L/s, hydraulic complexity, and operator electronics) — `550 – 1,295,000 cr` across vehicles, trailers, cranes, crushers, spreaders, tractors, and attachments. *(All 61 packs listed in Steam's "Required Items" sidebar are **100% optional** — the mod works with any subset and automatically prices any other Workshop vehicle mods!)*
+- **In-Game 4-Tab Economy Panel (`Forward Station`):** Open via the compact top-right **`Mod Economy [containers/max]`** button right inside Forward Station:
+  - **Settings Tab:** Live editor for multiplier, category `%`, Sell, Test Drive, deposit credit, Co-op mod requirement, and language; **1-click Difficulty Presets** (`Easy Start`, `Standard`, `Hardcore`, `Free Attachments`); **Live Price Impact Preview** (`Base x Mult x Cat% -> Final` + TD/Sell); **Quick Per-Item Override** (`-25%`..`+25%`, `Make Free`, `Reset Price`) saved to `mod_shop_prices.local.toml` with live `0x7E` broadcast to connected modded co-op peers; and **Auto-Backup `.bak` + In-Game Parse-Error Recovery Banner**.
+  - **Catalog Tab:** Fast filter/sort across all installed modded items (status, category, price tier, `A-Z`, **installed Mod Pack**, **Favorites**), 1-click selection in Forward Station, **Mod-Pack Bundle** view (full & remaining set cost), **Savings Goal** pinning, and **Side-by-Side Machine Comparison (`A vs B`)** (price & diff, TD fee, sell refund, mass `t`, power `kW`, `cr/t`, container slot, hydraulic rams).
+  - **History & Portfolio Tabs:** 200-entry local transaction log (`Buy`/`Buy(-TD)`/`Sell`/`TestDrive`, informational from `v1.2.0+`), Savings Goal HUD badge (`Goal: Name [78%]`), modded fleet portfolio summary, **live site voxel container counter (`active / max`, base 16 + extra)** + spawn check, health diagnostics, and **Auto-Priced Unlisted Mods Inspector** with 1-click draft TOML export (`mod_shop_prices.unlisted_export.toml`).
 - **Per-Category Percentage Scaling:** Adjust vehicles, trailers, and attachments independently in plain percentages (`vehicle_price_percent`, `trailer_price_percent`, `attachment_price_percent` — `100` = default, `75` = -25%, `150` = +50%, `0` = free category) alongside global `price_multiplier`.
 - **In-Game Sell Button (`80%` Refund, Modded Only):** Sell any owned **modded** vehicle, trailer, or attachment right from the Forward Station Shop (2-step confirmation) for **80%** (`sell_refund_percent`) of the **actual purchase price** recorded in a tamper-evident per-profile HMAC-SHA256 ledger (`mod_economy_ledger.toml`). Vanilla items can never be sold; deployed units block sale; co-op caps refunds to prevent singleplayer→co-op arbitrage.
-- **In-Game 3-Minute Test Drive (`5%` Fee, Vehicles Only):** Try any unowned paid modded vehicle or trailer for **3 minutes** (`test_drive_duration_sec = 180`) at **5%** (`test_drive_fee_percent = 5.0`) of its shop price (attachments & vanilla excluded). Features a live HUD countdown + **End Now**, charges only on confirmed spawn, never writes rented machines into `owned.toml` or `.save` files, detaches coupled attachments safely on despawn, and enforces timers/limits authoritatively on `v1.1.0+` co-op hosts.
-- **Host-Authoritative Co-op Sync v2 & Enforcement:** Modded hosts automatically push all active economy, Sell, and Test Drive settings (`0x7E` v2 + `0x7F` host enforcement) to every connected modded friend, while `require_mod_in_coop = true` (default, toggleable) rejects unmodded joiners so nobody can bypass the economy. Disconnecting cleanly restores your local config.
-- **Automatic Future-Mod Pricing:** Any new Workshop mod you subscribe to later is automatically estimated from its `.toml` specs (mass, engine power/torque, jaw crusher yield, belts, container, winch, rams) and added to the shop — no update required!
+- **In-Game 3-Minute Test Drive (`5%` Fee, Deposit Credit & Buy-from-HUD, Vehicles Only):** Try any unowned paid modded vehicle or trailer for **3 minutes** (`test_drive_duration_sec = 180`) at **5%** (`test_drive_fee_percent = 5.0`) of its shop price (attachments & vanilla excluded). Features a live HUD countdown, 30s warning toast, **Buy-from-HUD** (2-click confirm) with honest **Test Drive deposit credit** (`test_drive_credit_on_buy = true`, 0% arbitrage — paid fee counts toward purchase), **End Now**, zero leaks into `owned.toml` or `.save` files, safe detachment of coupled attachments, and authoritative host enforcement in co-op.
+- **Host-Authoritative Co-op Sync v2 & Enforcement:** Modded hosts automatically push all active economy, Sell, and Test Drive settings (`0x7E` v2 + `0x7F` host enforcement) on join AND live when edited in-game to every connected modded friend, while `require_mod_in_coop = true` (default, toggleable) rejects unmodded joiners so nobody can bypass the economy. Disconnecting cleanly restores your local config.
+- **Calibrated Auto-Pricer v4 for Future Mods:** Any new Workshop mod you subscribe to later is automatically estimated from its real `.toml` specs (mass, heavy passive ballast detection, micro-vehicle ramp, bucket width, engine power/torque, jaw crusher yield, belts, container, winch, rams, scripts) — **94.2%** within `0.5x–2.0x` of hand-balanced prices.
 - **Persistent Ownership & Save-Guard Safe:** Purchased mod items are saved to `player/owned.toml` using the game's native save flow. Safe to add to and safe to remove from existing saves at any time.
 - **Hot Reload & Patch Resilience:** Automatically rebuilds the shop when mods are reloaded in the main menu (`mod_gen` tracking, preventing the vanilla `ud2` crash on removed entries). Uses 100% unique AOB signature scanning (no hardcoded RVAs) and safely disables itself if a future game update changes the binary.
 
@@ -60,7 +64,7 @@ In Dirt Town (`0.2.0` **`staging4`**, build `20263572033`), `Game::is_owned()` u
 ### Option 2 (Alternative — GitHub Releases)
 
 1. Make sure Dirt Town is switched to **`staging4`** in Steam (see above).
-2. Download **`DirtTownModEconomy-v1.1.2-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) (identical CI-built binary with SLSA Build Provenance & `SHA256SUMS.txt`).
+2. Download **`DirtTownModEconomy-v1.2.0-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) (identical CI-built binary with SLSA Build Provenance & `SHA256SUMS.txt`).
 3. Extract **`VERSION.dll`** and **`mod_shop_prices.toml`** into the game root folder next to `dirttown.exe`.
 
 To uninstall, simply delete `VERSION.dll` and `mod_shop_prices.toml`.
@@ -87,6 +91,7 @@ sell_refund_percent = 80.0       # Sell refund % of recorded purchase price (0..
 allow_test_drive = true          # Enable in-game Test Drive button for unowned modded vehicles/trailers (never attachments)
 test_drive_duration_sec = 180    # Test Drive duration in seconds (30..600; default 180 = 3 minutes)
 test_drive_fee_percent = 5.0     # Test Drive fee % of current shop price (0..50; default 5%)
+test_drive_credit_on_buy = true  # Credit paid Test Drive fee toward purchase while active (0% arbitrage)
 debug_log = false
 ```
 
@@ -95,7 +100,7 @@ debug_log = false
 - In co-op, all connected modded players automatically obey the **host's** economy settings (while keeping their own local `language`).
 - Diagnostic logs are written to `dirttown_mod_economy.log` next to `dirttown.exe`.
 
-## Price Tier Overview (61 Workshop Packs / 257 Items)
+## Price Tier Overview (61 Workshop Packs / 266 Items)
 
 | Tier | Range (cr) | Representative Modded Equipment |
 |---|---:|---|
@@ -105,7 +110,7 @@ debug_log = false
 | Heavy Quarry & Mid-Late Fleet | `180,000 – 575,000` | Liebherr PR 736–776 Dozers (`190k – 515k`), Liebherr R 936–R 956 Excavators (`195k – 305k`), Chargeuse Carrière (`195k`), Chip Spreader XL (`205k`), MAZ-537 8x8 Crane (`220k`), Volvo A60 / L350H / R100 (`250k – 300k`), RockMaw RM490 Road Mill (`315k`), Cat D11 Mining Dozer (`365k`), GH EarthMover (`380k`), KAT 895 Bedrock (`390k / 415k`), LTM 11200 5t (`365k – 410k`), LYNX 992 / Chains (`525k / 575k`), LTM 1650-8.1 Crane (`560k`), TA 270 (`575k`) |
 | Endgame Megamachines & OP Yield | `615,000 – 1,295,000` | Vertex JC1813 High-Yield 6× (`615k`), KAT 1120 Rampart (`625k`), LTM 11200 210t–392t (`645k – 870k`), Rivet BW-50 (`685k`), TA 290 (`770k`), Grabenfraese GF 68 (`805k`), MASSFORGE L250 (`825k`), CAT 8200 Dragline (`875k`), Vertex JC1813X High-Yield 8× (`895k`), Boeschungsfraese BF 45 (`945k`), Cat 6090 FS Mining Shovel (`960k`), Liebherr R 9800 HD (`1.015M`), MASSFORGE H400 Colossus 178 m³ (`1.295M`) |
 
-*(Full 257-item schedule: see [`config/mod_shop_prices.toml`](config/mod_shop_prices.toml). All 61 Workshop packs in Steam's Required Items list are optional — see [`workshop/dependencies.txt`](workshop/dependencies.txt).)*
+*(Full 266-item schedule: see [`config/mod_shop_prices.toml`](config/mod_shop_prices.toml). All 61 Workshop packs in Steam's Required Items list are optional — see [`workshop/dependencies.txt`](workshop/dependencies.txt).)*
 
 ## Save-Guard & Multiplayer Compatibility
 
@@ -131,13 +136,10 @@ cmake --build build
 python tools\verify_prices.py
 ```
 
-## Security, VirusTotal & Checksums (`v1.1.2`)
+## Security, VirusTotal & Checksums (`v1.2.0`)
 
-- **Transparent GitHub Actions CI & Build Provenance:** Every commit and release tag is built publicly on GitHub's `windows-latest` runners via [`.github/workflows/release.yml`](.github/workflows/release.yml), verified by 13 automated unit/PE/codec/HMAC-ledger test suites (`KERNEL32.dll`-only + 17 exports), and signed with cryptographic SLSA Build Provenance (`actions/attest-build-provenance`).
-- **Exact CI-attested `v1.1.2` checksums (`SHA256SUMS.txt`):**
-  - `VERSION.dll` (`550,400` B): `SHA-256 = E70D3DF27F3A05CE52516412516E4B962227CE9617C86102808DB4DCF529F8DD`
-  - `mod_shop_prices.toml`: `SHA-256 = 400A4213A06C8426A5C08252DB1EBA8988862C3DF87211D4D884D3E054253F1F`
-  - `DirtTownModEconomy-v1.1.2-win64.zip` (`285,649` B): `SHA-256 = CD49E9405284A0BA5C91B316A3DDFA8E30545A3C0EC1C6EF37D435E55D4A6744`
+- **Transparent GitHub Actions CI & Build Provenance:** Every commit and release tag is built publicly on GitHub's `windows-latest` runners via [`.github/workflows/release.yml`](.github/workflows/release.yml), verified by 18 automated unit/PE/codec/HMAC-ledger/ProfileStore/auto-pricer/anti-arbitrage test suites (`KERNEL32.dll`-only + 17 exports), and signed with cryptographic SLSA Build Provenance (`actions/attest-build-provenance`).
+- **Exact CI-attested `v1.2.0` checksums (`SHA256SUMS.txt`):** published automatically with the `v1.2.0` GitHub Release (synced here immediately after CI attestation).
 - **VirusTotal reference scan (`v1.0.0` release ZIP):** [1/65 — 64/65 Undetected](https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e)
   - **Why 1/65 (`Tamiza: Heur.Win32.DllSideload.ProxyHijack`)?** That single generic heuristic triggers on unsigned Windows proxy DLLs named `VERSION.dll` that forward exports to `C:\Windows\System32\version.dll` — the exact same loading mechanism used by BepInEx, UE4SS, ReShade, and other game mod loaders. You can inspect the entire 17-line proxy forwarder in [`src/version_proxy.cpp`](src/version_proxy.cpp) or build from source yourself.
 

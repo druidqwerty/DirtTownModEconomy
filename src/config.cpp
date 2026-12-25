@@ -1,4 +1,5 @@
 #include "config.h"
+#include "ledger.h"
 #include "logger.h"
 
 #ifndef WIN32_LEAN_AND_MEAN
@@ -10,6 +11,7 @@
 #include <Windows.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <cerrno>
 #include <cmath>
@@ -1296,6 +1298,13 @@ bool ParseConfigToml(const std::string& content, Config& cfg, std::string* errOu
                             return false;
                         }
                         tmp.settings.test_drive_fee_percent = SanitizeTestDriveFeePercent(d);
+                    } else if (key == "test_drive_credit_on_buy") {
+                        bool b = false;
+                        if (!ParseTomlBool(val, b)) {
+                            SetError(errOut, lineNum, "expected boolean for settings.test_drive_credit_on_buy");
+                            return false;
+                        }
+                        tmp.settings.test_drive_credit_on_buy = b;
                     } else if (key == "debug_log") {
                         bool b = false;
                         if (!ParseTomlBool(val, b)) {
@@ -1383,39 +1392,727 @@ bool ParseConfigToml(const std::string& content, Config& cfg, std::string* errOu
     return true;
 }
 
-bool LoadConfigFromDir(const std::wstring& dir, Config& cfg) {
+namespace {
+
+bool FileExistsW(const std::wstring& path) {
+    const DWORD attrs = GetFileAttributesW(path.c_str());
+    return attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY) == 0;
+}
+
+bool AtomicWriteUtf8(const std::wstring& path, const std::string& content) {
+    const std::wstring tmpPath = path + L".tmp";
+    HANDLE h = CreateFileW(
+        tmpPath.c_str(),
+        GENERIC_WRITE,
+        0,
+        nullptr,
+        CREATE_ALWAYS,
+        FILE_ATTRIBUTE_NORMAL,
+        nullptr
+    );
+    if (h == INVALID_HANDLE_VALUE) {
+        return false;
+    }
+
+    size_t writtenTotal = 0;
+    bool ok = true;
+    while (writtenTotal < content.size()) {
+        const DWORD chunk = static_cast<DWORD>((std::min)(
+            content.size() - writtenTotal,
+            static_cast<size_t>(65536)
+        ));
+        DWORD written = 0;
+        if (!WriteFile(h, content.data() + writtenTotal, chunk, &written, nullptr) || written != chunk) {
+            ok = false;
+            break;
+        }
+        writtenTotal += written;
+    }
+    if (ok) {
+        ok = (FlushFileBuffers(h) != FALSE);
+    }
+    CloseHandle(h);
+
+    if (!ok) {
+        DeleteFileW(tmpPath.c_str());
+        return false;
+    }
+    if (!MoveFileExW(tmpPath.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        DeleteFileW(tmpPath.c_str());
+        return false;
+    }
+    return true;
+}
+
+void UpdateBackupIfChanged(const std::wstring& sourcePath, const std::string& validContent) {
+    const std::wstring bakPath = sourcePath + L".bak";
+    std::string existingBak;
+    if (ReadFileUtf8(bakPath, kMaxConfigBytes, existingBak)) {
+        const auto curHash = dtme::ledger::Sha256(
+            reinterpret_cast<const uint8_t*>(validContent.data()), validContent.size()
+        );
+        const auto bakHash = dtme::ledger::Sha256(
+            reinterpret_cast<const uint8_t*>(existingBak.data()), existingBak.size()
+        );
+        if (curHash == bakHash) {
+            return;
+        }
+    }
+    if (!AtomicWriteUtf8(bakPath, validContent)) {
+        log::Debug("Could not update config backup file");
+    }
+}
+
+std::string FormatSettingFloat(double v, int decimals) {
+    if (!std::isfinite(v)) {
+        v = 0.0;
+    }
+    char buf[64]{};
+    if (decimals == 3) {
+        _snprintf_s(buf, sizeof(buf), _TRUNCATE, "%.3f", v);
+    } else if (decimals == 2) {
+        _snprintf_s(buf, sizeof(buf), _TRUNCATE, "%.2f", v);
+    } else {
+        _snprintf_s(buf, sizeof(buf), _TRUNCATE, "%.1f", v);
+    }
+    return buf;
+}
+
+struct ParsedItemSpecs {
+    double totalMass = 0.0;
+    double maxPowerW = 0.0;
+    double maxTorque = 0.0;
+    double maxYield = 0.0;
+    double maxBucketHalfWidth = 0.0;
+    bool hasJaw = false;
+    bool hasBelt = false;
+    bool hasContainer = false;
+    bool hasWinch = false;
+    bool hasScreen = false;
+    bool hasBucket = false;
+    bool hasBlade = false;
+    bool hasScripts = false;
+    bool hasControl = false;
+    size_t ramCount = 0;
+};
+
+ParsedItemSpecs ParseItemSpecsFromToml(const std::string& itemTomlText) {
+    ParsedItemSpecs sp{};
+    if (itemTomlText.empty()) {
+        return sp;
+    }
+
+    std::string_view view(itemTomlText);
+    StripUtf8Bom(view);
+
+    std::string currentSection;
+    TomlScanState scanState;
+    bool inInlineEngine = false;
+    int inlineEngineDepth = 0;
+
+    size_t pos = 0;
+    while (pos <= view.size()) {
+        size_t nl = view.find('\n', pos);
+        std::string_view rawLine = (nl == std::string_view::npos)
+            ? view.substr(pos)
+            : view.substr(pos, nl - pos);
+
+        const TomlMultilineMode prevMultiline = scanState.multiline;
+        const int prevBracketDepth = scanState.bracketDepth;
+        const int prevBraceDepth = scanState.braceDepth;
+        const bool startedInsideValue = (prevMultiline != TomlMultilineMode::None) ||
+                                        (prevBracketDepth > 0) ||
+                                        (prevBraceDepth > 0);
+
+        std::string line = ScanTomlLine(rawLine, scanState);
+        if (startedInsideValue) {
+            if (inInlineEngine &&
+                prevMultiline == TomlMultilineMode::None &&
+                prevBracketDepth == 0 &&
+                prevBraceDepth == inlineEngineDepth &&
+                !line.empty()) {
+                ExtractPowerFromInlineTable(line, false, sp.maxPowerW);
+            }
+            if (inInlineEngine && scanState.braceDepth < inlineEngineDepth) {
+                inInlineEngine = false;
+                inlineEngineDepth = 0;
+            }
+        } else if (!line.empty()) {
+            if (line.front() == '[') {
+                std::string secName;
+                if (line.size() >= 4 && line[1] == '[' && line[line.size() - 2] == ']' && line.back() == ']') {
+                    secName = Trim(std::string_view(line).substr(2, line.size() - 4));
+                } else if (line.size() >= 3 && line.back() == ']') {
+                    secName = Trim(std::string_view(line).substr(1, line.size() - 2));
+                }
+                currentSection = ToLowerAscii(secName);
+                if (currentSection == "jaw") {
+                    sp.hasJaw = true;
+                } else if (currentSection == "belt") {
+                    sp.hasBelt = true;
+                } else if (currentSection == "container") {
+                    sp.hasContainer = true;
+                } else if (currentSection == "winch") {
+                    sp.hasWinch = true;
+                } else if (currentSection == "screen") {
+                    sp.hasScreen = true;
+                } else if (currentSection == "bucket") {
+                    sp.hasBucket = true;
+                } else if (currentSection == "blade") {
+                    sp.hasBlade = true;
+                } else if (currentSection == "scripts") {
+                    sp.hasScripts = true;
+                } else if (currentSection == "control") {
+                    sp.hasControl = true;
+                } else if (currentSection == "ram") {
+                    ++sp.ramCount;
+                }
+            } else {
+                std::string key;
+                std::string val;
+                if (SplitKeyValue(line, key, val)) {
+                    const std::string keyLower = ToLowerAscii(key);
+                    double num = 0.0;
+                    if (currentSection == "body" && keyLower == "mass") {
+                        if (ParseTomlDouble(val, num) && num > 0.0) {
+                            sp.totalMass += num;
+                        }
+                    } else if ((currentSection == "engine" && keyLower == "power") || keyLower == "engine.power") {
+                        if (ParseTomlDouble(val, num) && num > sp.maxPowerW) {
+                            sp.maxPowerW = num;
+                        }
+                    } else if (keyLower == "engine" && !val.empty() && val.front() == '{') {
+                        ExtractPowerFromInlineTable(val, true, sp.maxPowerW);
+                        if (scanState.braceDepth > 0) {
+                            inInlineEngine = true;
+                            inlineEngineDepth = scanState.braceDepth;
+                        }
+                    } else if (keyLower == "engine_torque") {
+                        if (ParseTomlDouble(val, num) && num > sp.maxTorque) {
+                            sp.maxTorque = num;
+                        }
+                    } else if (currentSection == "jaw" && keyLower == "yield") {
+                        if (ParseTomlDouble(val, num) && num > sp.maxYield) {
+                            sp.maxYield = num;
+                        }
+                    } else if (currentSection == "bucket" && keyLower == "half_width") {
+                        if (ParseTomlDouble(val, num) && num > sp.maxBucketHalfWidth) {
+                            sp.maxBucketHalfWidth = num;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (nl == std::string_view::npos) {
+            break;
+        }
+        pos = nl + 1;
+    }
+    return sp;
+}
+
+} // namespace
+
+bool LoadConfigFromDirWithHealth(
+    const std::wstring& dir,
+    Config& cfg,
+    Config* baseOnlyOut,
+    ConfigHealth* healthOut
+) {
+    if (healthOut) {
+        *healthOut = ConfigHealth{};
+    }
+    if (baseOnlyOut) {
+        *baseOnlyOut = Config{};
+    }
     if (dir.empty()) {
         return false;
     }
 
+    ConfigHealth health{};
     const std::wstring mainPath = JoinPath(dir, L"mod_shop_prices.toml");
+    const std::wstring mainBakPath = mainPath + L".bak";
+    health.main_present = FileExistsW(mainPath);
+    health.main_backup_exists = FileExistsW(mainBakPath);
+
     std::string content;
-    if (ReadFileUtf8(mainPath, kMaxConfigBytes, content)) {
+    if (health.main_present && ReadFileUtf8(mainPath, kMaxConfigBytes, content)) {
         std::string err;
         if (ParseConfigToml(content, cfg, &err)) {
             cfg.loaded_from_file = true;
             cfg.primary_path = mainPath;
+            health.main_parse_ok = true;
+            UpdateBackupIfChanged(mainPath, content);
+            health.main_backup_exists = FileExistsW(mainBakPath);
         } else {
+            health.main_parse_ok = false;
+            health.main_error = err;
             log::Warn("Failed to parse mod_shop_prices.toml: %s", err.c_str());
+
+            std::string bakContent;
+            if (health.main_backup_exists && ReadFileUtf8(mainBakPath, kMaxConfigBytes, bakContent)) {
+                std::string bakErr;
+                if (ParseConfigToml(bakContent, cfg, &bakErr)) {
+                    cfg.loaded_from_file = true;
+                    cfg.primary_path = mainBakPath;
+                    health.main_used_backup = true;
+                    log::Warn("Recovered base economy prices in memory from mod_shop_prices.toml.bak");
+                }
+            }
         }
+    } else if (health.main_present) {
+        health.main_parse_ok = false;
+        health.main_error = "I/O error reading mod_shop_prices.toml";
+    }
+
+    if (baseOnlyOut) {
+        *baseOnlyOut = cfg;
     }
 
     const std::wstring localPath = JoinPath(dir, L"mod_shop_prices.local.toml");
+    const std::wstring localBakPath = localPath + L".bak";
+    health.local_present = FileExistsW(localPath);
+    health.local_backup_exists = FileExistsW(localBakPath);
+
     std::string localContent;
-    if (ReadFileUtf8(localPath, kMaxConfigBytes, localContent)) {
+    if (health.local_present && ReadFileUtf8(localPath, kMaxConfigBytes, localContent)) {
         std::string err;
         if (ParseConfigToml(localContent, cfg, &err)) {
             if (!cfg.loaded_from_file) {
                 cfg.loaded_from_file = true;
                 cfg.primary_path = localPath;
             }
+            health.local_parse_ok = true;
+            UpdateBackupIfChanged(localPath, localContent);
+            health.local_backup_exists = FileExistsW(localBakPath);
             log::Info("Applied local override mod_shop_prices.local.toml");
         } else {
+            health.local_parse_ok = false;
+            health.local_error = err;
             log::Warn("Failed to parse mod_shop_prices.local.toml: %s", err.c_str());
+
+            std::string bakContent;
+            if (health.local_backup_exists && ReadFileUtf8(localBakPath, kMaxConfigBytes, bakContent)) {
+                std::string bakErr;
+                if (ParseConfigToml(bakContent, cfg, &bakErr)) {
+                    if (!cfg.loaded_from_file) {
+                        cfg.loaded_from_file = true;
+                        cfg.primary_path = localBakPath;
+                    }
+                    health.local_used_backup = true;
+                    log::Warn("Recovered local overrides in memory from mod_shop_prices.local.toml.bak");
+                }
+            }
+        }
+    } else if (health.local_present) {
+        health.local_parse_ok = false;
+        health.local_error = "I/O error reading mod_shop_prices.local.toml";
+    }
+
+    if (healthOut) {
+        *healthOut = std::move(health);
+    }
+    return cfg.loaded_from_file;
+}
+
+bool LoadConfigFromDir(const std::wstring& dir, Config& cfg) {
+    return LoadConfigFromDirWithHealth(dir, cfg, nullptr, nullptr);
+}
+
+bool LoadLocalItemOverridesOnly(
+    const std::wstring& dir,
+    std::unordered_map<std::string, ItemPriceRule>& outOverrides
+) {
+    outOverrides.clear();
+    if (dir.empty()) {
+        return false;
+    }
+    const std::wstring localPath = JoinPath(dir, L"mod_shop_prices.local.toml");
+    // If mod_shop_prices.local.toml does not exist (fresh install or after ResetLocalOverrides),
+    // never resurrect deleted overrides from an older .local.toml.bak!
+    const DWORD attrs = GetFileAttributesW(localPath.c_str());
+    if (attrs == INVALID_FILE_ATTRIBUTES || (attrs & FILE_ATTRIBUTE_DIRECTORY) != 0) {
+        return true;
+    }
+
+    std::string content;
+    Config tmp{};
+    if (!ReadFileUtf8(localPath, kMaxConfigBytes, content) || !ParseConfigToml(content, tmp, nullptr)) {
+        const std::wstring bakPath = localPath + L".bak";
+        std::string bakContent;
+        if (!ReadFileUtf8(bakPath, kMaxConfigBytes, bakContent) || !ParseConfigToml(bakContent, tmp, nullptr)) {
+            return false;
+        }
+    }
+    outOverrides = std::move(tmp.items);
+    return true;
+}
+
+bool SaveLocalOverridesAtomic(
+    const std::wstring& dir,
+    const Settings& settings,
+    const std::unordered_map<std::string, ItemPriceRule>& localItemOverrides,
+    std::string* errOut
+) {
+    if (errOut) {
+        errOut->clear();
+    }
+    if (dir.empty()) {
+        if (errOut) {
+            *errOut = "empty config directory";
+        }
+        return false;
+    }
+
+    const std::wstring localPath = JoinPath(dir, L"mod_shop_prices.local.toml");
+    std::string prevContent;
+    if (ReadFileUtf8(localPath, kMaxConfigBytes, prevContent)) {
+        Config probe{};
+        if (ParseConfigToml(prevContent, probe, nullptr)) {
+            UpdateBackupIfChanged(localPath, prevContent);
         }
     }
 
-    return cfg.loaded_from_file;
+    const double mult = (std::isfinite(settings.price_multiplier) && settings.price_multiplier > 0.0)
+        ? std::clamp(settings.price_multiplier, kMinMultiplier, kMaxMultiplier)
+        : 1.0;
+    const double vehPct = SanitizeCategoryPercent(settings.vehicle_price_percent);
+    const double trlPct = SanitizeCategoryPercent(settings.trailer_price_percent);
+    const double attPct = SanitizeCategoryPercent(settings.attachment_price_percent);
+    const double defVeh = std::isfinite(settings.default_vehicle_price)
+        ? std::clamp(settings.default_vehicle_price, 0.0, kMaxShopPrice)
+        : kDefaultVehiclePrice;
+    const double defTrl = std::isfinite(settings.default_trailer_price)
+        ? std::clamp(settings.default_trailer_price, 0.0, kMaxShopPrice)
+        : kDefaultTrailerPrice;
+    const double defAtt = std::isfinite(settings.default_attachment_price)
+        ? std::clamp(settings.default_attachment_price, 0.0, kMaxShopPrice)
+        : kDefaultAttachmentPrice;
+    const double sellPct = SanitizeSellRefundPercent(settings.sell_refund_percent);
+    const int tdDur = SanitizeTestDriveDurationInt(settings.test_drive_duration_sec);
+    const double tdFee = SanitizeTestDriveFeePercent(settings.test_drive_fee_percent);
+
+    std::string lang = ToLowerAscii(Trim(settings.language));
+    if (lang != "en" && lang != "ru") {
+        lang = "auto";
+    }
+
+    std::string out;
+    out.reserve(1024 + localItemOverrides.size() * 96);
+    out += "# Dirt Town: Mod Economy — Local User Overrides (auto-saved from in-game Economy Panel)\n";
+    out += "# Safe to edit manually; a backup is kept in mod_shop_prices.local.toml.bak.\n\n";
+    out += "[settings]\n";
+    out += std::string("enabled = ") + (settings.enabled ? "true" : "false") + "\n";
+    out += "language = \"" + lang + "\"\n";
+    out += "price_multiplier = " + FormatSettingFloat(mult, 3) + "\n";
+    out += "vehicle_price_percent = " + FormatSettingFloat(vehPct, 1) + "\n";
+    out += "trailer_price_percent = " + FormatSettingFloat(trlPct, 1) + "\n";
+    out += "attachment_price_percent = " + FormatSettingFloat(attPct, 1) + "\n";
+    out += std::string("auto_price_unlisted = ") + (settings.auto_price_unlisted ? "true" : "false") + "\n";
+    out += "default_vehicle_price = " + FormatTomlPrice(defVeh) + "\n";
+    out += "default_trailer_price = " + FormatTomlPrice(defTrl) + "\n";
+    out += "default_attachment_price = " + FormatTomlPrice(defAtt) + "\n";
+    out += std::string("require_mod_in_coop = ") + (settings.require_mod_in_coop ? "true" : "false") + "\n";
+    out += std::string("allow_sell_mod_items = ") + (settings.allow_sell_mod_items ? "true" : "false") + "\n";
+    out += "sell_refund_percent = " + FormatSettingFloat(sellPct, 1) + "\n";
+    out += std::string("allow_test_drive = ") + (settings.allow_test_drive ? "true" : "false") + "\n";
+    out += "test_drive_duration_sec = " + std::to_string(tdDur) + "\n";
+    out += "test_drive_fee_percent = " + FormatSettingFloat(tdFee, 1) + "\n";
+    out += std::string("test_drive_credit_on_buy = ") + (settings.test_drive_credit_on_buy ? "true" : "false") + "\n";
+    out += std::string("debug_log = ") + (settings.debug_log ? "true" : "false") + "\n";
+
+    std::vector<std::string> sortedIds;
+    sortedIds.reserve(localItemOverrides.size());
+    for (const auto& kv : localItemOverrides) {
+        if (IsValidItemId(kv.first)) {
+            sortedIds.push_back(kv.first);
+        }
+    }
+    std::sort(sortedIds.begin(), sortedIds.end());
+
+    for (const std::string& id : sortedIds) {
+        const ItemPriceRule& r = localItemOverrides.at(id);
+        if (!r.free && !r.has_price && r.tagline_en.empty() && r.tagline_ru.empty()) {
+            continue;
+        }
+        out += "\n[" + id + "]\n";
+        if (r.free || (r.has_price && (!std::isfinite(r.price) || r.price <= 0.0))) {
+            out += "free = true\n";
+        } else if (r.has_price) {
+            out += "price = " + FormatTomlPrice((std::min)(r.price, kMaxShopPrice)) + "\n";
+        }
+        if (!r.tagline_en.empty()) {
+            out += "tagline = \"" + EscapeTomlString(r.tagline_en) + "\"\n";
+        }
+        if (!r.tagline_ru.empty()) {
+            out += "tagline_ru = \"" + EscapeTomlString(r.tagline_ru) + "\"\n";
+        }
+    }
+
+    // Validate generated TOML before touching disk
+    Config verifyCfg{};
+    std::string parseErr;
+    if (!ParseConfigToml(out, verifyCfg, &parseErr)) {
+        if (errOut) {
+            *errOut = "internal validation failed: " + parseErr;
+        }
+        return false;
+    }
+
+    if (!AtomicWriteUtf8(localPath, out)) {
+        if (errOut) {
+            *errOut = "failed to write mod_shop_prices.local.toml";
+        }
+        return false;
+    }
+    UpdateBackupIfChanged(localPath, out);
+    return true;
+}
+
+bool RestoreConfigFromBackup(
+    const std::wstring& dir,
+    bool localFile,
+    std::string* errOut
+) {
+    if (errOut) {
+        errOut->clear();
+    }
+    if (dir.empty()) {
+        if (errOut) {
+            *errOut = "empty config directory";
+        }
+        return false;
+    }
+    const std::wstring targetPath = JoinPath(dir, localFile ? L"mod_shop_prices.local.toml" : L"mod_shop_prices.toml");
+    const std::wstring bakPath = targetPath + L".bak";
+    std::string bakContent;
+    if (!ReadFileUtf8(bakPath, kMaxConfigBytes, bakContent)) {
+        if (errOut) {
+            *errOut = "backup file not found";
+        }
+        return false;
+    }
+    Config probe{};
+    std::string parseErr;
+    if (!ParseConfigToml(bakContent, probe, &parseErr)) {
+        if (errOut) {
+            *errOut = "backup file is also invalid: " + parseErr;
+        }
+        return false;
+    }
+    if (FileExistsW(targetPath)) {
+        const std::wstring brokenPath = targetPath + L".broken.bak";
+        MoveFileExW(targetPath.c_str(), brokenPath.c_str(), MOVEFILE_REPLACE_EXISTING);
+    }
+    if (!AtomicWriteUtf8(targetPath, bakContent)) {
+        if (errOut) {
+            *errOut = "failed to write restored config file";
+        }
+        return false;
+    }
+    return true;
+}
+
+bool ResetLocalOverrides(const std::wstring& dir, std::string* errOut) {
+    if (errOut) {
+        errOut->clear();
+    }
+    if (dir.empty()) {
+        if (errOut) {
+            *errOut = "empty config directory";
+        }
+        return false;
+    }
+    const std::wstring localPath = JoinPath(dir, L"mod_shop_prices.local.toml");
+    if (!FileExistsW(localPath)) {
+        return true;
+    }
+    std::string prevContent;
+    if (ReadFileUtf8(localPath, kMaxConfigBytes, prevContent)) {
+        Config probe{};
+        if (ParseConfigToml(prevContent, probe, nullptr)) {
+            UpdateBackupIfChanged(localPath, prevContent);
+        } else {
+            const std::wstring brokenPath = localPath + L".broken.bak";
+            MoveFileExW(localPath.c_str(), brokenPath.c_str(), MOVEFILE_REPLACE_EXISTING);
+            return true;
+        }
+    }
+    if (!DeleteFileW(localPath.c_str())) {
+        if (errOut) {
+            *errOut = "failed to delete mod_shop_prices.local.toml";
+        }
+        return false;
+    }
+    return true;
+}
+
+bool ExportAutoPricedDraftFile(
+    const std::wstring& dir,
+    const std::vector<AutoPricedItemInfo>& items,
+    std::string* errOut
+) {
+    if (errOut) {
+        errOut->clear();
+    }
+    if (dir.empty()) {
+        if (errOut) {
+            *errOut = "empty config directory";
+        }
+        return false;
+    }
+    const std::wstring exportPath = JoinPath(dir, L"mod_shop_prices.unlisted_export.toml");
+    std::string out;
+    out.reserve(items.size() * 140 + 256);
+    out += "# Dirt Town: Mod Economy — Auto-Priced Unlisted Workshop Mods Draft\n";
+    out += "# Copy any section into mod_shop_prices.local.toml to fine-tune its price or tagline.\n\n";
+    for (const AutoPricedItemInfo& item : items) {
+        if (!IsValidItemId(item.id)) {
+            continue;
+        }
+        const char* catLabel = (item.cat == 1) ? "attachment" : ((item.cat == 2) ? "trailer" : "vehicle");
+        out += "# " + item.display_name + " (" + catLabel + ")\n";
+        out += "[" + item.id + "]\n";
+        out += "price = " + FormatTomlPrice(item.unscaled_base) + "\n";
+        out += "tagline = \"" + EscapeTomlString(item.display_name) + "\"\n\n";
+    }
+    if (!AtomicWriteUtf8(exportPath, out)) {
+        if (errOut) {
+            *errOut = "failed to write mod_shop_prices.unlisted_export.toml";
+        }
+        return false;
+    }
+    return true;
+}
+
+void ApplyEconomyPreset(Settings& settings, EconomyPresetId preset) {
+    switch (preset) {
+        case EconomyPresetId::EasyStart:
+            settings.enabled = true;
+            settings.price_multiplier = 0.6;
+            settings.vehicle_price_percent = 100.0;
+            settings.trailer_price_percent = 100.0;
+            settings.attachment_price_percent = 80.0;
+            settings.allow_sell_mod_items = true;
+            settings.sell_refund_percent = 90.0;
+            settings.allow_test_drive = true;
+            settings.test_drive_duration_sec = 240;
+            settings.test_drive_fee_percent = 2.0;
+            settings.test_drive_credit_on_buy = true;
+            break;
+        case EconomyPresetId::Standard:
+            settings.enabled = true;
+            settings.price_multiplier = 1.0;
+            settings.vehicle_price_percent = 100.0;
+            settings.trailer_price_percent = 100.0;
+            settings.attachment_price_percent = 100.0;
+            settings.allow_sell_mod_items = true;
+            settings.sell_refund_percent = 80.0;
+            settings.allow_test_drive = true;
+            settings.test_drive_duration_sec = 180;
+            settings.test_drive_fee_percent = 5.0;
+            settings.test_drive_credit_on_buy = true;
+            break;
+        case EconomyPresetId::Hardcore:
+            settings.enabled = true;
+            settings.price_multiplier = 1.5;
+            settings.vehicle_price_percent = 100.0;
+            settings.trailer_price_percent = 100.0;
+            settings.attachment_price_percent = 120.0;
+            settings.allow_sell_mod_items = true;
+            settings.sell_refund_percent = 65.0;
+            settings.allow_test_drive = true;
+            settings.test_drive_duration_sec = 120;
+            settings.test_drive_fee_percent = 8.0;
+            settings.test_drive_credit_on_buy = false;
+            break;
+        case EconomyPresetId::FreeAttachments:
+            settings.enabled = true;
+            settings.price_multiplier = 1.0;
+            settings.vehicle_price_percent = 100.0;
+            settings.trailer_price_percent = 100.0;
+            settings.attachment_price_percent = 0.0;
+            settings.allow_sell_mod_items = true;
+            settings.sell_refund_percent = 80.0;
+            settings.allow_test_drive = true;
+            settings.test_drive_duration_sec = 180;
+            settings.test_drive_fee_percent = 5.0;
+            settings.test_drive_credit_on_buy = true;
+            break;
+    }
+}
+
+PricePreviewBreakdown ComputePricePreview(
+    const Config& curCfg,
+    const Settings& draftSettings,
+    const std::string& itemId,
+    uint8_t cat,
+    const std::string* unlistedTomlText
+) {
+    PricePreviewBreakdown out{};
+    if (!IsValidItemId(itemId)) {
+        return out;
+    }
+
+    auto it = curCfg.items.find(itemId);
+    const ItemPriceRule* rulePtr = (it != curCfg.items.end()) ? &it->second : nullptr;
+    const bool explicitFree = (rulePtr && rulePtr->free);
+    const bool explicitPriced = (rulePtr && rulePtr->has_price && std::isfinite(rulePtr->price) && rulePtr->price > 0.0);
+    out.is_auto_priced = (!explicitFree && !explicitPriced);
+
+    auto evalOne = [&](const Settings& st, double& outMult, double& outCatPct, double& outBase, double& outFinal, bool& outFree, double& outTdFee, double& outSellRef) {
+        outMult = (std::isfinite(st.price_multiplier) && st.price_multiplier > 0.0)
+            ? std::clamp(st.price_multiplier, kMinMultiplier, kMaxMultiplier)
+            : 1.0;
+        const double rawCat = (cat == 1)
+            ? st.attachment_price_percent
+            : ((cat == 2) ? st.trailer_price_percent : st.vehicle_price_percent);
+        outCatPct = SanitizeCategoryPercent(rawCat);
+        if (!st.enabled || explicitFree || outCatPct <= 0.0) {
+            outFree = true;
+            outFinal = 0.0;
+            outTdFee = 0.0;
+            outSellRef = 0.0;
+            return;
+        }
+        if (explicitPriced) {
+            outBase = (std::min)(rulePtr->price, kMaxShopPrice);
+        } else if (st.auto_price_unlisted) {
+            const std::string empty;
+            outBase = EstimatePriceFromItemToml(unlistedTomlText ? *unlistedTomlText : empty, cat, st);
+        } else {
+            outBase = 0.0;
+        }
+        if (!std::isfinite(outBase) || outBase <= 0.0) {
+            outFree = true;
+            outFinal = 0.0;
+            outTdFee = 0.0;
+            outSellRef = 0.0;
+            return;
+        }
+        outFree = false;
+        const double effMult = outMult * (outCatPct / 100.0);
+        if (explicitPriced && std::fabs(effMult - 1.0) <= 1e-9) {
+            outFinal = std::clamp(outBase, 1.0, kMaxShopPrice);
+        } else {
+            outFinal = ScaleRoundedShopPrice(outBase * effMult);
+        }
+        outTdFee = (cat != 1 && cat != 3 && st.allow_test_drive)
+            ? dtme::ledger::ComputeTestDriveFee(outFinal, st.test_drive_fee_percent)
+            : 0.0;
+        const double sellPct = SanitizeSellRefundPercent(st.sell_refund_percent);
+        outSellRef = (st.allow_sell_mod_items && sellPct > 0.0)
+            ? std::floor(outFinal * (sellPct / 100.0) + 1e-6)
+            : 0.0;
+    };
+
+    double curBase = 0.0;
+    double newBase = 0.0;
+    evalOne(curCfg.settings, out.cur_multiplier, out.cur_cat_percent, curBase, out.cur_price, out.is_free_now, out.cur_td_fee, out.cur_sell_refund);
+    evalOne(draftSettings, out.new_multiplier, out.new_cat_percent, newBase, out.new_price, out.is_free_new, out.new_td_fee, out.new_sell_refund);
+    out.unscaled_base = (newBase > 0.0) ? newBase : curBase;
+    return out;
 }
 
 bool ShouldUseRussian(const Settings& settings) {
@@ -1427,6 +2124,17 @@ bool ShouldUseRussian(const Settings& settings) {
         return false;
     }
 
+    // Cache auto-detected game/OS language for 5s so per-frame HUD/UI callers never scan %APPDATA% at 60+ FPS
+    static std::atomic<uint64_t> s_lastProbeMs{ 0 };
+    static std::atomic<int> s_cachedAutoRu{ -1 };
+    const uint64_t nowMs = GetTickCount64();
+    const uint64_t prevMs = s_lastProbeMs.load(std::memory_order_acquire);
+    const int cached = s_cachedAutoRu.load(std::memory_order_acquire);
+    if (cached >= 0 && prevMs != 0 && (nowMs - prevMs) < 5000ULL) {
+        return cached != 0;
+    }
+
+    bool detectedRu = ((GetUserDefaultUILanguage() & 0x3FFu) == 0x19u); // LANG_RUSSIAN
     std::wstring appData;
     if (GetEnvVarW(L"APPDATA", appData)) {
         const std::wstring dtRoot = JoinPath(appData, L"Dirt Town");
@@ -1437,16 +2145,17 @@ bool ShouldUseRussian(const Settings& settings) {
             if (ReadFileUtf8(machineToml, kMaxSettingsBytes, content)) {
                 const std::string machineLang = ExtractLanguageFromMachineSettings(content);
                 if (machineLang == "ru") {
-                    return true;
-                }
-                if (machineLang == "en") {
-                    return false;
+                    detectedRu = true;
+                } else if (machineLang == "en") {
+                    detectedRu = false;
                 }
             }
         }
     }
 
-    return (GetUserDefaultUILanguage() & 0x3FFu) == 0x19u; // LANG_RUSSIAN
+    s_cachedAutoRu.store(detectedRu ? 1 : 0, std::memory_order_release);
+    s_lastProbeMs.store(nowMs, std::memory_order_release);
+    return detectedRu;
 }
 
 double RoundBalancedPrice(double raw) {
@@ -1486,132 +2195,55 @@ double EstimatePriceFromItemToml(const std::string& itemTomlText, uint8_t cat, c
         return RoundBalancedPrice(defPrice);
     }
 
-    std::string_view view(itemTomlText);
-    StripUtf8Bom(view);
-
-    double totalMass = 0.0;
-    double maxPowerW = 0.0;
-    double maxTorque = 0.0;
-    double maxYield = 0.0;
-    bool hasJaw = false;
-    bool hasBelt = false;
-    bool hasContainer = false;
-    bool hasWinch = false;
-    bool hasScreen = false;
-    size_t ramCount = 0;
-
-    std::string currentSection;
-    TomlScanState scanState;
-    bool inInlineEngine = false;
-    int inlineEngineDepth = 0;
-
-    size_t pos = 0;
-    while (pos <= view.size()) {
-        size_t nl = view.find('\n', pos);
-        std::string_view rawLine = (nl == std::string_view::npos)
-            ? view.substr(pos)
-            : view.substr(pos, nl - pos);
-
-        const TomlMultilineMode prevMultiline = scanState.multiline;
-        const int prevBracketDepth = scanState.bracketDepth;
-        const int prevBraceDepth = scanState.braceDepth;
-        const bool startedInsideValue = (prevMultiline != TomlMultilineMode::None) ||
-                                        (prevBracketDepth > 0) ||
-                                        (prevBraceDepth > 0);
-
-        std::string line = ScanTomlLine(rawLine, scanState);
-        if (startedInsideValue) {
-            if (inInlineEngine &&
-                prevMultiline == TomlMultilineMode::None &&
-                prevBracketDepth == 0 &&
-                prevBraceDepth == inlineEngineDepth &&
-                !line.empty()) {
-                ExtractPowerFromInlineTable(line, false, maxPowerW);
-            }
-            if (inInlineEngine && scanState.braceDepth < inlineEngineDepth) {
-                inInlineEngine = false;
-                inlineEngineDepth = 0;
-            }
-        } else if (!line.empty()) {
-            if (line.front() == '[') {
-                std::string secName;
-                if (line.size() >= 4 && line[1] == '[' && line[line.size() - 2] == ']' && line.back() == ']') {
-                    secName = Trim(std::string_view(line).substr(2, line.size() - 4));
-                } else if (line.size() >= 3 && line.back() == ']') {
-                    secName = Trim(std::string_view(line).substr(1, line.size() - 2));
-                }
-                currentSection = ToLowerAscii(secName);
-                if (currentSection == "jaw") {
-                    hasJaw = true;
-                } else if (currentSection == "belt") {
-                    hasBelt = true;
-                } else if (currentSection == "container") {
-                    hasContainer = true;
-                } else if (currentSection == "winch") {
-                    hasWinch = true;
-                } else if (currentSection == "screen") {
-                    hasScreen = true;
-                } else if (currentSection == "ram") {
-                    ++ramCount;
-                }
-            } else {
-                std::string key;
-                std::string val;
-                if (SplitKeyValue(line, key, val)) {
-                    const std::string keyLower = ToLowerAscii(key);
-                    double num = 0.0;
-                    if (currentSection == "body" && keyLower == "mass") {
-                        if (ParseTomlDouble(val, num) && num > 0.0) {
-                            totalMass += num;
-                        }
-                    } else if ((currentSection == "engine" && keyLower == "power") || keyLower == "engine.power") {
-                        if (ParseTomlDouble(val, num) && num > maxPowerW) {
-                            maxPowerW = num;
-                        }
-                    } else if (keyLower == "engine" && !val.empty() && val.front() == '{') {
-                        ExtractPowerFromInlineTable(val, true, maxPowerW);
-                        if (scanState.braceDepth > 0) {
-                            inInlineEngine = true;
-                            inlineEngineDepth = scanState.braceDepth;
-                        }
-                    } else if (keyLower == "engine_torque") {
-                        if (ParseTomlDouble(val, num) && num > maxTorque) {
-                            maxTorque = num;
-                        }
-                    } else if (currentSection == "jaw" && keyLower == "yield") {
-                        if (ParseTomlDouble(val, num) && num > maxYield) {
-                            maxYield = num;
-                        }
-                    }
-                }
-            }
-        }
-
-        if (nl == std::string_view::npos) {
-            break;
-        }
-        pos = nl + 1;
-    }
-
+    const ParsedItemSpecs sp = ParseItemSpecsFromToml(itemTomlText);
+    const double m = sp.totalMass;
     double raw = 0.0;
     if (cat == 1) {
-        raw = 2625.0 + totalMass * 2.25 + static_cast<double>(ramCount) * 4500.0 + (hasJaw ? 9000.0 : 0.0);
-        raw = (std::max)(550.0, (std::min)(90000.0, raw));
+        const bool hasActiveMech = sp.ramCount > 0 || sp.hasJaw || sp.hasBelt || sp.hasScreen || sp.hasControl;
+        // Passive heavy counterweights/ballasts/rigging without hydraulics, bucket, blade, container, or scripts
+        if (m >= 3200.0 && !hasActiveMech && !sp.hasBucket && !sp.hasBlade && !sp.hasContainer && !sp.hasScripts) {
+            raw = 1400.0 + m * 0.30;
+            raw = (std::max)(1000.0, (std::min)(18000.0, raw));
+        } else {
+            const double scale = (std::min)(1.0, (std::max)(0.28, m / 1400.0));
+            const double base = 550.0 + (std::min)(m, 1200.0) * 1.40;
+            const double massPart = (std::min)(m, 3500.0) * 2.15 + (std::max)(0.0, m - 3500.0) * 0.65;
+            const double bucketWidthPart = sp.hasBucket
+                ? (std::max)(0.0, sp.maxBucketHalfWidth - 0.8) * 3200.0
+                : 0.0;
+            const size_t cappedRams1 = (std::min)(sp.ramCount, static_cast<size_t>(3));
+            const size_t cappedRams2 = (sp.ramCount > 3)
+                ? (std::min)(sp.ramCount, static_cast<size_t>(6)) - 3
+                : 0;
+            const double ramPart = (static_cast<double>(cappedRams1) * 2800.0 +
+                                    static_cast<double>(cappedRams2) * 600.0) * scale;
+            const double ctrlPart = (sp.hasControl ? 6500.0 : (sp.hasScripts ? 4200.0 : 0.0)) * scale;
+            raw = base + massPart + bucketWidthPart + ramPart + ctrlPart +
+                  (sp.hasJaw ? 9500.0 : 0.0) +
+                  (sp.hasBelt ? 4000.0 : 0.0) +
+                  (sp.hasScreen ? 6000.0 : 0.0);
+            raw = (std::max)(550.0, (std::min)(42000.0, raw));
+        }
     } else if (cat == 2) {
-        raw = 10500.0 + totalMass * 1.05 + (hasContainer ? 8400.0 : 0.0);
-        raw = (std::max)(5600.0, (std::min)(175000.0, raw));
+        const size_t cappedRams = (std::min)(sp.ramCount, static_cast<size_t>(4));
+        raw = 9500.0 + m * 1.15 + (sp.hasContainer ? 9000.0 : 0.0) + static_cast<double>(cappedRams) * 2500.0;
+        raw = (std::max)(5500.0, (std::min)(160000.0, raw));
     } else {
-        const double kw = maxPowerW / 1000.0;
-        const double jawFactor = maxYield > 2.0 ? maxYield : 1.5;
-        raw = 31500.0 +
-              totalMass * 2.94 +
-              kw * 98.0 +
-              maxTorque * 12.6 +
-              (hasJaw ? 63000.0 * jawFactor : 0.0) +
-              (hasBelt ? 42000.0 : 0.0) +
-              (hasWinch ? 21000.0 : 0.0) +
-              (hasScreen ? 7000.0 : 0.0);
-        raw = (std::max)(5600.0, (std::min)(1750000.0, raw));
+        const double kw = sp.maxPowerW / 1000.0;
+        const double jawFactor = sp.maxYield > 2.0 ? sp.maxYield : 1.5;
+        const double base = 4500.0 + ((std::min)(m, 6000.0) / 6000.0) * 27000.0;
+        const double massPart = (std::min)(m, 80000.0) * 2.85 + (std::max)(0.0, m - 80000.0) * 1.95;
+        const size_t cappedRams = (std::min)(sp.ramCount, static_cast<size_t>(10));
+        raw = base +
+              massPart +
+              kw * 96.0 +
+              sp.maxTorque * 12.0 +
+              static_cast<double>(cappedRams) * 1500.0 +
+              (sp.hasJaw ? 63000.0 * jawFactor : 0.0) +
+              (sp.hasBelt ? 42000.0 : 0.0) +
+              (sp.hasWinch ? 21000.0 : 0.0) +
+              (sp.hasScreen ? 7000.0 : 0.0);
+        raw = (std::max)(5000.0, (std::min)(1400000.0, raw));
     }
 
     return RoundBalancedPrice(raw);
@@ -1834,6 +2466,202 @@ std::unordered_map<std::string, std::string> ScanUnlistedModItemTomls(const std:
     return result;
 }
 
+std::unordered_map<std::string, ModItemCatalogMeta> ScanInstalledModCatalogMeta() {
+    std::unordered_map<std::string, ModItemCatalogMeta> result;
+    std::wstring appData;
+    if (!GetEnvVarW(L"APPDATA", appData)) {
+        return result;
+    }
+
+    struct MetaCandidate {
+        size_t profileRank = 0;
+        bool isLocalMod = false;
+        std::string version;
+        std::string modId;
+        std::string modName;
+        std::wstring itemPath;
+    };
+
+    std::unordered_map<std::string, std::vector<MetaCandidate>> candidates;
+    const std::wstring dtRoot = JoinPath(appData, L"Dirt Town");
+    const std::vector<ProfileEntry> profiles = ListSortedProfiles(dtRoot);
+
+    for (size_t profileRank = 0; profileRank < profiles.size(); ++profileRank) {
+        const std::wstring& profileDir = profiles[profileRank].dir;
+        struct SubRootSpec {
+            const wchar_t* name;
+            bool isLocal;
+        };
+        const SubRootSpec subRoots[2] = {
+            {L"mods", true},
+            {L"workshop-mods", false},
+        };
+
+        for (const SubRootSpec& subRoot : subRoots) {
+            const std::wstring modsRoot = JoinPath(profileDir, subRoot.name);
+            std::vector<std::wstring> modDirs = ListSubdirectories(modsRoot);
+            std::sort(modDirs.begin(), modDirs.end());
+
+            for (const std::wstring& modDir : modDirs) {
+                const std::wstring modTomlPath = JoinPath(modDir, L"mod.toml");
+                std::string modToml;
+                if (!ReadFileUtf8(modTomlPath, kMaxModFileBytes, modToml)) {
+                    continue;
+                }
+
+                std::string_view view(modToml);
+                StripUtf8Bom(view);
+
+                bool inTopLevel = true;
+                bool inItem = false;
+                std::string modVersion;
+                std::string modId;
+                std::string modName;
+                std::string itemId;
+                std::string itemFile;
+                TomlScanState scanState;
+
+                auto flushItem = [&]() {
+                    if (!inItem) {
+                        return;
+                    }
+                    if (!itemId.empty() && IsValidItemId(itemId)) {
+                        MetaCandidate cand;
+                        cand.profileRank = profileRank;
+                        cand.isLocalMod = subRoot.isLocal;
+                        cand.version = modVersion;
+                        cand.modId = modId.empty() ? itemId : modId;
+                        cand.modName = modName.empty() ? cand.modId : modName;
+                        if (!itemFile.empty() && IsSafeRelativeFilePath(itemFile)) {
+                            std::string normalized = itemFile;
+                            std::replace(normalized.begin(), normalized.end(), '/', '\\');
+                            std::wstring wideRel;
+                            if (Utf8ToWide(normalized, wideRel)) {
+                                cand.itemPath = JoinPath(modDir, wideRel);
+                            }
+                        }
+                        candidates[itemId].push_back(std::move(cand));
+                    }
+                    itemId.clear();
+                    itemFile.clear();
+                };
+
+                size_t pos = 0;
+                while (pos <= view.size()) {
+                    const size_t nl = view.find('\n', pos);
+                    const std::string_view rawLine = (nl == std::string_view::npos)
+                        ? view.substr(pos)
+                        : view.substr(pos, nl - pos);
+
+                    const bool startedInsideValue = (scanState.multiline != TomlMultilineMode::None) ||
+                                                    (scanState.bracketDepth > 0) ||
+                                                    (scanState.braceDepth > 0);
+                    const std::string line = ScanTomlLine(rawLine, scanState);
+                    if (!startedInsideValue && !line.empty()) {
+                        if (line.front() == '[') {
+                            flushItem();
+                            inTopLevel = false;
+                            if (line.size() >= 4 && line[1] == '[' && line[line.size() - 2] == ']' && line.back() == ']') {
+                                const std::string sec = ToLowerAscii(Trim(std::string_view(line).substr(2, line.size() - 4)));
+                                inItem = (sec == "item");
+                            } else {
+                                inItem = false;
+                            }
+                        } else if (inTopLevel) {
+                            std::string key;
+                            std::string val;
+                            if (SplitKeyValue(line, key, val)) {
+                                const std::string keyLower = ToLowerAscii(key);
+                                if (keyLower == "version") {
+                                    std::string parsedStr;
+                                    if (ParseTomlString(val, parsedStr)) {
+                                        modVersion = Trim(parsedStr);
+                                    } else {
+                                        modVersion = Trim(val);
+                                    }
+                                } else if (keyLower == "id") {
+                                    std::string s;
+                                    if (ParseTomlString(val, s)) {
+                                        modId = Trim(s);
+                                    }
+                                } else if (keyLower == "name") {
+                                    std::string s;
+                                    if (ParseTomlString(val, s)) {
+                                        modName = Trim(s);
+                                    }
+                                }
+                            }
+                        } else if (inItem) {
+                            std::string key;
+                            std::string val;
+                            if (SplitKeyValue(line, key, val)) {
+                                const std::string keyLower = ToLowerAscii(key);
+                                if (keyLower == "id") {
+                                    std::string s;
+                                    if (ParseTomlString(val, s)) {
+                                        itemId = std::move(s);
+                                    }
+                                } else if (keyLower == "file") {
+                                    std::string s;
+                                    if (ParseTomlString(val, s)) {
+                                        itemFile = std::move(s);
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (nl == std::string_view::npos) {
+                        break;
+                    }
+                    pos = nl + 1;
+                }
+                flushItem();
+            }
+        }
+    }
+
+    for (auto& kv : candidates) {
+        auto& list = kv.second;
+        std::sort(list.begin(), list.end(), [](const MetaCandidate& a, const MetaCandidate& b) {
+            if (a.profileRank != b.profileRank) {
+                return a.profileRank < b.profileRank;
+            }
+            if (a.isLocalMod != b.isLocalMod) {
+                return a.isLocalMod;
+            }
+            const int verCmp = CompareVersions(a.version, b.version);
+            if (verCmp != 0) {
+                return verCmp > 0;
+            }
+            return a.itemPath < b.itemPath;
+        });
+
+        const MetaCandidate& best = list.front();
+        ModItemCatalogMeta meta{};
+        meta.mod_id = best.modId;
+        meta.mod_name = best.modName;
+        if (!best.itemPath.empty()) {
+            std::string itemText;
+            if (ReadFileUtf8(best.itemPath, kMaxModFileBytes, itemText)) {
+                const ParsedItemSpecs sp = ParseItemSpecsFromToml(itemText);
+                meta.mass_kg = sp.totalMass;
+                meta.power_kw = sp.maxPowerW / 1000.0;
+                meta.ram_count = sp.ramCount;
+                meta.has_container = sp.hasContainer;
+                meta.has_bucket = sp.hasBucket;
+                meta.has_jaw = sp.hasJaw;
+                meta.has_belt = sp.hasBelt;
+                meta.has_winch = sp.hasWinch;
+                meta.specs_loaded = true;
+            }
+        }
+        result.emplace(kv.first, std::move(meta));
+    }
+
+    return result;
+}
+
 BuiltShopAppend BuildModShopToml(
     const Config& cfg,
     const std::vector<StationItemInfo>& modItems,
@@ -1919,6 +2747,13 @@ BuiltShopAppend BuildModShopToml(
             } else {
                 tagline = useRussian ? "Модовая техника (автоцена)." : "Modded vehicle (auto-priced).";
             }
+            AutoPricedItemInfo apInfo{};
+            apInfo.id = item.id;
+            apInfo.display_name = item.display_name.empty() ? item.id : item.display_name;
+            apInfo.cat = item.cat;
+            apInfo.unscaled_base = basePrice;
+            apInfo.final_price = finalPrice;
+            out.auto_priced_items.push_back(std::move(apInfo));
             ++out.auto_priced_count;
         }
 

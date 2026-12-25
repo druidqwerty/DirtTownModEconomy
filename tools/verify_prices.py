@@ -7,7 +7,7 @@ Works on Python 3.10+ without requiring third-party packages:
   - UTF-8 without BOM
   - No duplicate sections or duplicate keys
   - Strict string escaping & no control characters
-  - Exact 1-to-1 parity with all Workshop mod.toml [[item]] entries (61 mods / 257 items)
+  - Exact 1-to-1 parity with all Workshop mod.toml [[item]] entries (61 mods / 266 items)
   - Price family monotonicity & equality rules
 """
 
@@ -26,7 +26,7 @@ DEFAULT_CONFIG = PROJECT_ROOT / "config" / "mod_shop_prices.toml"
 DEFAULT_WORKSHOP = Path(r"G:\Steam\steamapps\workshop\content\5275590")
 
 EXPECTED_MOD_COUNT = 61
-EXPECTED_ITEM_COUNT = 257
+EXPECTED_ITEM_COUNT = 266
 
 REQUIRED_SETTINGS: Dict[str, type | Tuple[type, ...]] = {
     "enabled": bool,
@@ -45,6 +45,7 @@ REQUIRED_SETTINGS: Dict[str, type | Tuple[type, ...]] = {
     "allow_test_drive": bool,
     "test_drive_duration_sec": (int, float),
     "test_drive_fee_percent": (int, float),
+    "test_drive_credit_on_buy": bool,
     "debug_log": bool,
 }
 
@@ -410,7 +411,14 @@ def main() -> int:
         if len(vals) != 1:
             errors.append(f"Equality FAIL ({label}): " + ", ".join(f"{i}={prices[i]}" for i in ids))
 
-    check_lt("Maz Haulers L30D..L60D", ["hauler_l30d", "hauler_l40d", "hauler_l50d", "hauler_l60d"])
+    check_lt("Maz Haulers L30D..L60+ Sideboards", [
+        "hauler_l30d", "hauler_l40d",
+        "hauler_l50d", "hauler_l50d_boards", "hauler_l50p", "hauler_l50p_boards",
+        "hauler_l60d", "hauler_l60d_boards", "hauler_l60p", "hauler_l60p_boards",
+    ])
+    check_lt("G 350 d Pack 4x4..6x6", [
+        "dq_station_wagon45", "dq_g350d_lift", "dq_g350d_tracks", "dq_g350d_6x6",
+    ])
     check_lt("Liebherr TA 210..290", ["ta230x60", "ta230x70", "ta230x80", "ta230x90", "ta230x8"])
     check_eq("Tatra 813 Orange == Khaki == Blue", [
         "tatra813_drtikol", "tatra813_drtikol_khaki", "tatra813_drtikol_modra"
@@ -553,6 +561,14 @@ def main() -> int:
     check_lt("Rock crushers & mills TR-300 < RockMaw RM490 < JC1813 High", [
         "basalto_tr300", "rockmaw_rm490", "devon_jc1813_classic_high",
     ])
+
+    # 6) Verify workshop/content/mod_shop_prices.toml stays byte-identical to config/mod_shop_prices.toml
+    ws_copy = PROJECT_ROOT / "workshop" / "content" / "mod_shop_prices.toml"
+    if cfg_path.resolve() == DEFAULT_CONFIG.resolve() and ws_copy.is_file():
+        if ws_copy.read_bytes() != raw:
+            errors.append(
+                f"Workshop config drift: {ws_copy} differs from {DEFAULT_CONFIG} (must be byte-identical)"
+            )
 
     print(f"[INFO] Workshop mods: {len(mod_files)} | Workshop items: {len(ws_items)} | Config items: {len(cfg_items)}")
     if prices:

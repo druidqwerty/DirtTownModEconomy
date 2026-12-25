@@ -23,6 +23,8 @@ constexpr uint8_t kFlagAutoPriceUnlisted = 0x02u;
 constexpr uint8_t kFlagHasItems = 0x04u;
 constexpr uint8_t kFlagAllowSellModItems = 0x08u;
 constexpr uint8_t kFlagAllowTestDrive = 0x10u;
+constexpr uint8_t kFlagTestDriveCreditOnBuy = 0x20u;
+constexpr uint8_t kFlagHasV12Flags = 0x40u;
 
 constexpr uint8_t kItemFlagFree = 0x01u;
 constexpr uint8_t kItemFlagHasPrice = 0x02u;
@@ -251,6 +253,10 @@ std::vector<uint8_t> EncodeHostSyncPacket(const Config& hostCfg) {
     if (hostCfg.settings.allow_test_drive) {
         flags |= kFlagAllowTestDrive;
     }
+    flags |= kFlagHasV12Flags;
+    if (hostCfg.settings.test_drive_credit_on_buy) {
+        flags |= kFlagTestDriveCreditOnBuy;
+    }
 
     std::vector<uint8_t> packet;
     packet.reserve(totalBytes);
@@ -398,6 +404,7 @@ bool DecodeHostSyncPacket(
     bool allowTestDrive = false; // v1.0.3 hosts cannot enforce Test Drive timers/save-hiding
     int testDriveDurSec = kDefaultTestDriveDurationSec;
     double testDriveFeePct = kDefaultTestDriveFeePercent;
+    bool testDriveCreditOnBuy = false; // v1.0.3 and v1.1.x hosts do not set kFlagHasV12Flags
 
     if (protoVersion >= kSyncProtoVersion) {
         const double rawSellRefund = ReadDoubleLE(cursor); cursor += 8;
@@ -414,6 +421,9 @@ bool DecodeHostSyncPacket(
         allowTestDrive = (flags & kFlagAllowTestDrive) != 0;
         testDriveDurSec = SanitizeTestDriveDurationU32(rawTestDriveDur);
         testDriveFeePct = SanitizeTestDriveFeePercent(rawTestDriveFee);
+        if ((flags & kFlagHasV12Flags) != 0) {
+            testDriveCreditOnBuy = (flags & kFlagTestDriveCreditOnBuy) != 0;
+        }
     }
 
     const uint32_t itemCount = ReadU32LE(cursor);
@@ -445,6 +455,7 @@ bool DecodeHostSyncPacket(
     tmp.allow_test_drive = allowTestDrive;
     tmp.test_drive_duration_sec = testDriveDurSec;
     tmp.test_drive_fee_percent = testDriveFeePct;
+    tmp.test_drive_credit_on_buy = testDriveCreditOnBuy;
     tmp.items.reserve(itemCount);
 
     std::unordered_set<std::string> seenIds;
@@ -532,6 +543,7 @@ Config MergeHostSyncConfig(const Config& localCfg, const HostSyncPayload& hostSy
     merged.settings.allow_test_drive = hostSync.allow_test_drive;
     merged.settings.test_drive_duration_sec = SanitizeTestDriveDurationInt(hostSync.test_drive_duration_sec);
     merged.settings.test_drive_fee_percent = SanitizeTestDriveFeePercent(hostSync.test_drive_fee_percent);
+    merged.settings.test_drive_credit_on_buy = hostSync.test_drive_credit_on_buy;
 
     merged.items.reserve(hostSync.items.size() + localCfg.items.size());
 

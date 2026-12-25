@@ -1,5 +1,5 @@
 ========================================================================
-Dirt Town: Mod Economy v1.1.2 — Installation & Configuration Guide
+Dirt Town: Mod Economy v1.2.0 — Installation & Configuration Guide
 ========================================================================
 
 [ENGLISH]
@@ -18,13 +18,19 @@ What it does:
 - Makes all modded vehicles, heavy machinery, cranes, crushers, conveyors,
   and attachments purchasable in the in-game Forward Station Shop instead
   of spawning for free.
-- Includes hand-balanced prices and EN/RU shop descriptions for 257 mod
+- Includes hand-balanced prices and EN/RU shop descriptions for 266 mod
   items across 61 popular Steam Workshop packs (all listed Steam Workshop
-  dependencies are OPTIONAL), plus automatic pricing for any other mods.
-- Per-category percentage pricing (vehicles, trailers, attachments), in-game
-  Sell button for modded vehicles & attachments (80% of recorded purchase
-  price with HMAC anti-abuse), 3-minute Test Drive for modded vehicles (5%
-  fee, vehicles only), and automatic Host -> Client economy sync v2 in co-op.
+  dependencies are OPTIONAL), plus calibrated v4 automatic pricing for any
+  other mods.
+- In-game 4-tab Economy Panel inside Forward Station (live settings, 1-click
+  presets, price preview, quick item overrides, .bak recovery, Quick Catalog
+  with mod-pack/status/price filters & Favorites, Mod-Pack Bundles, Side-by-Side
+  Machine Compare A vs B, 200-entry Transaction History, Savings Goal HUD, and
+  Portfolio / site container slot counter).
+- In-game Sell button for modded vehicles & attachments (80% of recorded purchase
+  price with HMAC anti-abuse), 3-minute Test Drive for modded vehicles (5% fee,
+  Buy-from-HUD + deposit credit on buy, vehicles only), and live Host -> Client
+  economy sync v2 in co-op.
 
 Install — Option 1 (Recommended: from Steam Workshop folder):
 1. Switch Dirt Town to the "staging4" branch in Steam (see above).
@@ -41,7 +47,7 @@ Install — Option 1 (Recommended: from Steam Workshop folder):
 
 Install — Option 2 (Alternative: from GitHub Releases archive):
 1. Switch Dirt Town to the "staging4" branch in Steam (see above).
-2. Download DirtTownModEconomy-v1.1.2-win64.zip from:
+2. Download DirtTownModEconomy-v1.2.0-win64.zip from:
    https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
 3. Extract BOTH VERSION.dll and mod_shop_prices.toml next to dirttown.exe.
 
@@ -59,7 +65,9 @@ Customization (optional):
   - allow_test_drive = true          (in-game Test Drive for unowned modded vehicles only)
   - test_drive_duration_sec = 180    (duration in seconds, 30..600)
   - test_drive_fee_percent = 5.0     (fee % of shop price, 0..50)
+  - test_drive_credit_on_buy = true  (credit paid Test Drive fee toward purchase)
   - Set require_mod_in_coop = false on the host to allow unmodded friends to join (default: true).
+  - Or edit all settings right inside the game via the "Mod Economy" panel in Forward Station!
   - In co-op, connected modded players automatically adopt the host's economy settings.
   - Set language = "auto" | "en" | "ru".
 - Check dirttown_mod_economy.log next to dirttown.exe for diagnostics.
@@ -88,13 +96,19 @@ Uninstall / Save-Guard:
 - Делает всю технику, краны, дробилки, конвейеры и навесное оборудование
   из модов Steam Workshop платными в магазине передовой станции вместо
   бесплатного спавна.
-- Содержит вручную сбалансированные цены и описания (EN/RU) для 257
+- Содержит вручную сбалансированные цены и описания (EN/RU) для 266
   позиций из 61 популярного мода Workshop (все зависимости в Steam
-  Workshop ОПЦИОНАЛЬНЫ), а также авторасчёт цены для любых других модов.
-- Процентная настройка цен по категориям (техника, прицепы, обвесы),
-  продажа модовой техники и обвесов из магазина за 80% от цены покупки
+  Workshop ОПЦИОНАЛЬНЫ), а также калиброванный авторасчёт v4 для любых
+  других модов.
+- Внутриигровая 4-вкладочная панель «Экономика» в передовой станции (живые
+  настройки, пресеты в 1 клик, предпросмотр формул, правка цены выбранной
+  машины, авто-бэкап .bak, Быстрый каталог с фильтрами по мод-пакам/цене и
+  Избранным, Комплекты паков, Сравнение A vs B, История на 200 операций,
+  Цель накопления в HUD, Портфель и счётчик контейнеров на карте).
+- Продажа модовой техники и обвесов из магазина за 80% от цены покупки
   (с HMAC-защитой от абьюза), 3-минутный тест-драйв модовой техники за 5%
-  (без обвесов) и автосинхронизация всех настроек экономики от хоста (v2).
+  (кнопка «Купить» в HUD + зачёт 5% при покупке, без обвесов) и живая
+  синхронизация настроек от хоста (v2).
 
 Установка — Способ 1 (основной: из папки Steam Workshop):
 1. Переключите Dirt Town на ветку «staging4» в Steam (инструкция выше).
@@ -110,7 +124,7 @@ Uninstall / Save-Guard:
 
 Установка — Способ 2 (альтернативный: архив с GitHub Releases):
 1. Переключите Dirt Town на ветку «staging4» в Steam (инструкция выше).
-2. Скачайте DirtTownModEconomy-v1.1.2-win64.zip с:
+2. Скачайте DirtTownModEconomy-v1.2.0-win64.zip с:
    https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
 3. Распакуйте ОБА файла (VERSION.dll и mod_shop_prices.toml) рядом с dirttown.exe.
 
@@ -128,7 +142,9 @@ Uninstall / Save-Guard:
   - allow_test_drive = true          (тест-драйв модовой техники, без обвесов)
   - test_drive_duration_sec = 180    (длительность в секундах, 30..600)
   - test_drive_fee_percent = 5.0     (стоимость тест-драйва в %, 0..50)
+  - test_drive_credit_on_buy = true  (зачёт залога тест-драйва при выкупе)
   - Укажите require_mod_in_coop = false у хоста, чтобы пускать в кооп друзей без мода (по умолчанию true).
+  - Или меняйте все параметры прямо внутри игры через кнопку «Экономика» в передовой станции!
   - В коопе все подключившиеся игроки с модом автоматически прислушиваются к настройкам хоста.
   - Язык описаний: language = "auto" | "en" | "ru".
 - Лог работы пишется в dirttown_mod_economy.log рядом с dirttown.exe.

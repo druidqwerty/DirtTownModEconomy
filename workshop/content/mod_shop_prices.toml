@@ -1,6 +1,6 @@
 # ==============================================================================
 # Dirt Town Mod Economy — Balanced Shop Prices & Taglines
-# Covers all 61 subscribed Steam Workshop mods (257 items) for AppID 5275590.
+# Covers all 61 subscribed Steam Workshop mods (266 items) for AppID 5275590.
 # Place overrides in mod_shop_prices.local.toml (same folder) to customize
 # individual prices or settings without losing defaults on updates.
 # Encoding: UTF-8 without BOM.
@@ -23,6 +23,7 @@ sell_refund_percent = 80.0       # Sell refund % of actual purchase price (defau
 allow_test_drive = true          # In-game Test Drive rental button for modded vehicles only (no attachments)
 test_drive_duration_sec = 180    # Test Drive duration in seconds (default 180 = 3 minutes)
 test_drive_fee_percent = 5.0     # Test Drive fee % of vehicle shop price (default 5%)
+test_drive_credit_on_buy = true  # Credit paid Test Drive fee toward purchase while active (0% arbitrage)
 debug_log = false
 
 # ------------------------------------------------------------------------------
@@ -54,7 +55,7 @@ tagline = "74.5 t EarthMover crawler dozer, 750 kW. Wide blade mass and thrust f
 tagline_ru = "Сверхтяжёлый бульдозер EarthMover 74.5 т, 750 кВт. Широкий отвал и запас тяги для крупных выемок."
 
 # ------------------------------------------------------------------------------
-# Maz Haulers (Workshop 3855276851) — 4 items
+# Maz Haulers (Workshop 3855276851) — 10 items
 # ------------------------------------------------------------------------------
 
 [hauler_l30d]
@@ -72,10 +73,40 @@ price = 170000.0
 tagline = "Heavy articulated hauler, 422 kW. Strong quarry workhorse built for long high-volume runs."
 tagline_ru = "Тяжёлый шарнирно-сочленённый самосвал, 422 кВт. Надёжная машина для длинных карьерных рейсов."
 
+[hauler_l50d_boards]
+price = 180000.0
+tagline = "L50D articulated hauler with extended sideboards, 422 kW. Boosted bed capacity for loose soil and rock."
+tagline_ru = "Шарнирный самосвал L50D с наращёнными бортами, 422 кВт. Увеличенный объём кузова для грунта и породы."
+
+[hauler_l50p]
+price = 190000.0
+tagline = "Upgraded L50+ articulated hauler, 463 kW, 35 t. Stronger drivetrain and suspension for steep quarry ramps."
+tagline_ru = "Усиленный шарнирный самосвал L50+, 463 кВт, 35 т. Повышенная мощность и подвеска для крутых подъёмов."
+
+[hauler_l50p_boards]
+price = 200000.0
+tagline = "L50+ articulated hauler with high sideboards, 463 kW. High-capacity quarry hauler for fast bulk stripping."
+tagline_ru = "Шарнирный самосвал L50+ с высокими бортами, 463 кВт. Вместительный карьерный тягач для быстрой отсыпки."
+
 [hauler_l60d]
 price = 215000.0
-tagline = "Flagship Maz articulated hauler, 517 kW. Big-volume bed for nonstop mass excavation."
-tagline_ru = "Флагманский шарнирный самосвал Maz, 517 кВт. Вместительный кузов для непрерывной вскрыши."
+tagline = "Heavy Maz articulated hauler, 544 kW. Big-volume bed for nonstop mass excavation."
+tagline_ru = "Тяжёлый шарнирный самосвал Maz, 544 кВт. Вместительный кузов для непрерывной вскрыши."
+
+[hauler_l60d_boards]
+price = 225000.0
+tagline = "L60D articulated hauler with extended sideboards, 544 kW. Extra heap capacity for large excavator loading."
+tagline_ru = "Шарнирный самосвал L60D с наращёнными бортами, 544 кВт. Дополнительный объём под погрузку крупным экскаватором."
+
+[hauler_l60p]
+price = 240000.0
+tagline = "Flagship L60+ articulated hauler, 605 kW, 47 t. Top-tier quarry traction and dump torque."
+tagline_ru = "Флагманский шарнирный самосвал L60+, 605 кВт, 47 т. Максимальная тяга и крутящий момент для карьера."
+
+[hauler_l60p_boards]
+price = 250000.0
+tagline = "Flagship L60+ with high sideboards, 605 kW. Maximum articulated payload for bulk earthmoving."
+tagline_ru = "Флагманский L60+ с высокими бортами, 605 кВт. Максимальная загрузка для масштабных земляных работ."
 
 # ------------------------------------------------------------------------------
 # JK Equipment K8 (Workshop 3855705844) — 1 item
@@ -799,13 +830,28 @@ tagline = "Tracked mobile rock crusher, 190 kW. Compact crawler head pulverizes 
 tagline_ru = "Гусеничная мобильная дробилка TR-300, 190 кВт. Измельчает скальную породу прямо на уступе."
 
 # ------------------------------------------------------------------------------
-# G 350 d Station Wagon 4.5 (Workshop 3862313240) — 1 item
+# G 350 d | Station Wagon 4.5 Pack (Workshop 3862313240) — 4 items
 # ------------------------------------------------------------------------------
 
 [dq_station_wagon45]
 price = 52000.0
 tagline = "3.3 t 4x4 diesel SUV, 600 N-m, 125 km/h. Front 54 kN winch, trailer/HQ hitch, and 3 passenger seats."
 tagline_ru = "Внедорожник 4x4, 3.3 т, дизель 600 Н·м, 125 км/ч. Лебёдка 54 кН, фаркоп для прицепов/штаба и 3 пассажирских места."
+
+[dq_g350d_lift]
+price = 58000.0
+tagline = "Lifted 3.6 t 4x4 High Trail G 350 d. Extra ground clearance and off-road suspension for rutted mud sites."
+tagline_ru = "Лифтованный внедорожник G 350 d 4x4 High Trail, 3.6 т. Увеличенный клиренс и подвеска для глубокой колеи."
+
+[dq_g350d_tracks]
+price = 68000.0
+tagline = "4.0 t tracked Snowcat G 350 d. Four-track undercarriage for deep mud, loose slopes, and soft terrain."
+tagline_ru = "Гусеничный вездеход G 350 d Snowcat, 4.0 т. Четыре гусеничных модуля для вязкой грязи и крутых склонов."
+
+[dq_g350d_6x6]
+price = 78000.0
+tagline = "4.4 t 6x6 Expedition G 350 d. Tandem rear axle for maximum off-road traction and heavy trailer towing."
+tagline_ru = "Экспедиционный G 350 d 6x6, 4.4 т. Тандемная задняя ось для максимальной проходимости и буксировки прицепов."
 
 # === GH 290 D26 K 6x4 [MAIN] | 1.0.5 (beta) (Workshop 3855271098) ===
 
