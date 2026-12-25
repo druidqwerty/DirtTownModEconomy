@@ -10,6 +10,8 @@ Free and open source. The code is written by an AI; the direction, the testing a
 
 This addon moves all modded machinery into the in-game **Forward Station Shop** (`MACHINES` and `ATTACHMENTS` tabs) with native mod thumbnails, persistent purchases saved in `player/owned.toml`, and balanced prices calibrated against vanilla Dirt Town!
 
+> **Note — Steam Workshop Dependencies are OPTIONAL:** All 61 vehicle packs listed under Steam's *"Required Items"* sidebar are **100% optional** — they only list packs with hand-balanced prices & EN/RU descriptions. You do **NOT** need to subscribe to them: Mod Economy works with any subset of mods and automatically estimates prices for any other Workshop vehicle mods!
+>
 > **Required Game Build (`Staging 4`):** Requires the latest **`staging4`** test branch in Steam: right-click **Dirt Town** → **Properties...** → **Game Versions & Betas** → select **`staging4`** (*"The next build, before everyone gets it"*, no access code needed).
 
 ### Key Features
@@ -43,6 +45,8 @@ Copyright (c) 2026 druidqwerty. MIT License.
 
 Аддон переносит всю модовую технику в **магазин передовой станции** (вкладки «Машины» и «Навесное») с родными превью, постоянным сохранением покупок в `player/owned.toml` и сбалансированными ценами под экономику игры!
 
+> **Важно — зависимости в Steam Workshop опциональны:** все 61 мод техники в блоке «Необходимые предметы» — **строго необязательны** (это лишь список паков с ручным балансом цен и RU/EN описаниями). Подписываться на них **не нужно** — аддон работает с любым набором модов и автоматически рассчитывает цены для любых других модов!
+>
 > **Обязательный билд игры («Staging 4»):** требуется последняя тестовая ветка **`staging4`** в Steam: ПКМ по **Dirt Town** → **Свойства...** → **Версии и бета-версии** → выбрать **`staging4`** (*«The next build, before everyone gets it»*, код доступа не нужен).
 
 ### Основные возможности

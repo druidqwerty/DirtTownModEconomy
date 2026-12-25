@@ -8,6 +8,8 @@ description=
 description=In vanilla Dirt Town, every vehicle and attachment from Steam Workshop spawns completely [b]free[/b], skipping career progression.
 description=[b]Mod Economy[/b] turns all modded machinery into real [b]Forward Station Shop[/b] purchases with balanced prices, native mod previews, and localized EN/RU shop descriptions!
 description=
+description=[b]IMPORTANT — Required Items are OPTIONAL![/b] All 61 vehicle packs listed under Steam's [i]"Required Items"[/i] sidebar are [b]100% optional[/b] — they only list packs that already have hand-balanced prices & EN/RU descriptions. You do [b]NOT[/b] need to subscribe to them: Mod Economy works with any subset of mods and automatically calculates prices for any other Workshop vehicle mods!
+description=
 description=[h2]REQUIRED: "Staging 4" Test Build (staging4)[/h2]
 description=[b]This mod requires the latest "staging4" test build of Dirt Town in Steam[/b] (on the default public branch, it safely disables itself).
 description=[olist]
@@ -20,7 +22,6 @@ description=
 description=[h2]Key Features[/h2]
 description=[list]
 description=[*][b]257 hand-balanced items across 61 popular Workshop packs:[/b] excavators (Cat 6090 FS, Liebherr R 936–R 9800), dragline, bucket-wheel, dozers (Cat D11, PR 736–776, KAT/GH), graders, loaders (LYNX 966/992, LR 626/636, Chargeuses XP, Volvo, MASSFORGE), haulers, MAZ-537, JCB tractors, Bobcat & Cat 299D3 packs, SUVs, crushers (RockMaw RM490, Vertex), chip spreaders, conveyors, cranes (LTM 11200 / 1650), trailers/lowloaders, bridges, rigging, and 120+ attachments.
-description=[*][b]Optional Required Items list:[/b] all 61 vehicle packs listed under Steam's [i]"Required Items"[/i] sidebar are [b]100% OPTIONAL[/b] — they only list packs with hand-balanced prices & EN/RU descriptions. You do NOT need to subscribe to them: Mod Economy works with any subset and automatically prices any other Workshop vehicle mods!
 description=[*][b]Balanced pricing (550 cr – 1.295M cr):[/b] from [b]550–36k cr[/b] (mini tools, buckets, crushers/mulchers, crane ballasts & rigging) and [b]28k–68k cr[/b] (trailers/lowloaders) up to [b]24k–575k cr[/b] (compact to heavy quarry machines) and [b]615k–1.295M cr[/b] (endgame megamachines).
 description=[*][b]Category percentage settings & full customization:[/b] tune [code]vehicle_price_percent[/code], [code]trailer_price_percent[/code], and [code]attachment_price_percent[/code] in [code]mod_shop_prices.toml[/code] (or [code]mod_shop_prices.local.toml[/code]) — e.g. [code]100[/code] = default, [code]75[/code] = -25%, [code]150[/code] = +50%, [code]0[/code] = free category — plus [code]price_multiplier[/code], EN/RU language, and per-item [code]free = true[/code].
 description=[*][b]In-Game Sell (80% of purchase price, modded only):[/b] sell owned modded vehicles & attachments right inside the Forward Station Shop (2-step click) with HMAC-SHA256 purchase history, deployed-unit lock, and co-op anti-arbitrage protection (vanilla items can never be sold).

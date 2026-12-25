@@ -8,6 +8,7 @@
 - **Steam Workshop (Primary Install):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
 - **GitHub Releases (`v1.1.1`, Alternative Install):** https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.1.1
 - **Required Game Build:** **`staging4` (Staging 4)** test branch in Steam (see switching guide below)
+- **Steam Workshop Required Items are OPTIONAL:** All 61 vehicle packs listed as Workshop dependencies are **100% optional** (they only indicate packs with hand-balanced prices & EN/RU descriptions — Mod Economy works with any subset and automatically prices any other Workshop vehicle mods!)
 
 ![Dirt Town: Mod Economy Cover](docs/cover.jpg)
 
