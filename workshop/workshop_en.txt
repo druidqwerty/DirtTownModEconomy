@@ -1,4 +1,4 @@
-title=Dirt Town: Mod Economy — Paid Mod Shop (125+ Vehicles & Tools) [Manual Install]
+title=Dirt Town: Mod Economy — Paid Mod Shop (250+ Vehicles & Tools) [Manual Install]
 visibility=public
 description=[url=https://boosty.to/lrgpp][img]https://raw.githubusercontent.com/druidqwerty/DirtTownModEconomy/1272b7e5d932eeaf730ded8424778f5606591219/docs/banner.png[/img][/url]
 description=Free and open source. The code is written by an AI; the direction, the testing and the time are mine. If the mod made your game better: [url=https://boosty.to/lrgpp]support on Boosty[/url].
@@ -19,8 +19,9 @@ description=[/olist]
 description=
 description=[h2]Key Features[/h2]
 description=[list]
-description=[*][b]126 hand-balanced items across 38 popular Workshop packs:[/b] excavators, walking draglines, bucket-wheel excavators, heavy dozers, graders, wheel loaders, haulers, SUVs, jaw crushers, conveyors, cranes, lowloaders, modular bridges, rigging kits, and S70 / loader attachments.
-description=[*][b]Rebalanced pricing (v1.0.3: -30% vehicles, -25% attachments):[/b] from [b]550 cr[/b] (mini blade) and [b]2,200–36,000 cr[/b] (S70 tools & powered grapples/cutters) up to [b]52k–415k cr[/b] (compact to heavy quarry machines) and [b]545k–1.295M cr[/b] (endgame megamachines and high-yield crushers).
+description=[*][b]257 hand-balanced items across 61 popular Workshop packs:[/b] excavators (Cat 6090 FS, Liebherr R 936–R 9800), dragline, bucket-wheel, dozers (Cat D11, PR 736–776, KAT/GH), graders, loaders (LYNX 966/992, LR 626/636, Chargeuses XP, Volvo, MASSFORGE), haulers, MAZ-537, JCB tractors, Bobcat & Cat 299D3 packs, SUVs, crushers (RockMaw RM490, Vertex), chip spreaders, conveyors, cranes (LTM 11200 / 1650), trailers/lowloaders, bridges, rigging, and 120+ attachments.
+description=[*][b]Optional Required Items list:[/b] all 61 vehicle packs listed under Steam's [i]"Required Items"[/i] sidebar are [b]100% OPTIONAL[/b] — they only list packs with hand-balanced prices & EN/RU descriptions. You do NOT need to subscribe to them: Mod Economy works with any subset and automatically prices any other Workshop vehicle mods!
+description=[*][b]Balanced pricing (550 cr – 1.295M cr):[/b] from [b]550–36k cr[/b] (mini tools, buckets, crushers/mulchers, crane ballasts & rigging) and [b]28k–68k cr[/b] (trailers/lowloaders) up to [b]24k–575k cr[/b] (compact to heavy quarry machines) and [b]615k–1.295M cr[/b] (endgame megamachines).
 description=[*][b]Category percentage settings & full customization:[/b] tune [code]vehicle_price_percent[/code], [code]trailer_price_percent[/code], and [code]attachment_price_percent[/code] in [code]mod_shop_prices.toml[/code] (or [code]mod_shop_prices.local.toml[/code]) — e.g. [code]100[/code] = default, [code]75[/code] = -25%, [code]150[/code] = +50%, [code]0[/code] = free category — plus [code]price_multiplier[/code], EN/RU language, and per-item [code]free = true[/code].
 description=[*][b]In-Game Sell (80% of purchase price, modded only):[/b] sell owned modded vehicles & attachments right inside the Forward Station Shop (2-step click) with HMAC-SHA256 purchase history, deployed-unit lock, and co-op anti-arbitrage protection (vanilla items can never be sold).
 description=[*][b]3-Minute Test Drive (5% fee, modded vehicles only):[/b] rent any unowned modded vehicle/trailer for 3 min at 5% of its shop price (attachments excluded) with live HUD timer & End Now, zero save-file leaks, safe detachment of coupled attachments, and authoritative v1.1.0+ host enforcement in co-op.
@@ -38,7 +39,7 @@ description=[/olist]
 description=
 description=[h2]Alternative Install (Option 2 — GitHub Releases)[/h2]
 description=[olist]
-description=[*]Download [b]DirtTownModEconomy-v1.1.0-win64.zip[/b] from GitHub Releases (copy & remove the leading dot): [code].github.com/druidqwerty/DirtTownModEconomy/releases/latest[/code]
+description=[*]Download [b]DirtTownModEconomy-v1.1.1-win64.zip[/b] from GitHub Releases (copy & remove the leading dot): [code].github.com/druidqwerty/DirtTownModEconomy/releases/latest[/code]
 description=[*]Extract [b]both[/b] [code]VERSION.dll[/code] and [code]mod_shop_prices.toml[/code] next to [code]dirttown.exe[/code] (identical CI-built files with SLSA Build Provenance & [code]SHA256SUMS.txt[/code]).
 description=[/olist]
 description=
@@ -54,7 +55,7 @@ description=[*][b]Required build:[/b] Dirt Town [code]0.2.0[/code] [b]staging4[/
 description=[*][b]Minimal & Open Source (GitHub Actions CI):[/b] Imports strictly [code]KERNEL32.dll[/code] only — no DirectX hooks, no overlays, no external sockets. Publicly built via GitHub Actions with SLSA Build Provenance.
 description=[*][b]SHA-256 (v1.1.0 CI VERSION.dll):[/b] [code]58104547D9A00232F5688342DD80AF8C710B62BF76A6F4F7A8897C1C1199E900[/code] (ZIP: [code]8087987D9EDA8D342943880577F4EF63F106FC538D43524B5461E28F0596E0B5[/code], SLSA Build Provenance attested)
 description=[*][b]VirusTotal (v1.0.0 reference ZIP):[/b] [url=https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e]1/65 (64/65 clean)[/url] — single false-positive heuristic ([code]Tamiza: Heur.Win32.DllSideload.ProxyHijack[/code]) on unsigned [code]VERSION.dll[/code] export forwarding (same mechanism as BepInEx/UE4SS/ReShade; full 17-line proxy source in [code]src/version_proxy.cpp[/code]).
-description=[*][b]Source code, 126-item price list & changelog (remove the leading dot):[/b] [code].github.com/druidqwerty/DirtTownModEconomy[/code]
+description=[*][b]Source code, 257-item price list & changelog (remove the leading dot):[/b] [code].github.com/druidqwerty/DirtTownModEconomy[/code]
 description=[/list]
 description=
 description=© 2026 druidqwerty. MIT License.

@@ -1,4 +1,4 @@
-# Dirt Town: Mod Economy (`v1.1.0`)
+# Dirt Town: Mod Economy (`v1.1.1`)
 
 [![Build, Test & Attest Release](https://github.com/druidqwerty/DirtTownModEconomy/actions/workflows/release.yml/badge.svg)](https://github.com/druidqwerty/DirtTownModEconomy/actions/workflows/release.yml)
 [![Support on Boosty](https://raw.githubusercontent.com/druidqwerty/DirtTownModEconomy/1272b7e5d932eeaf730ded8424778f5606591219/docs/banner.png)](https://boosty.to/lrgpp)
@@ -6,7 +6,7 @@
 > Free and open source. The code is written by an AI; the direction, the testing and the time are mine. If the mod made your game better: [support on Boosty](https://boosty.to/lrgpp).
 
 - **Steam Workshop (Primary Install):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
-- **GitHub Releases (`v1.1.0`, Alternative Install):** https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.1.0
+- **GitHub Releases (`v1.1.1`, Alternative Install):** https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.1.1
 - **Required Game Build:** **`staging4` (Staging 4)** test branch in Steam (see switching guide below)
 
 ![Dirt Town: Mod Economy Cover](docs/cover.jpg)
@@ -20,7 +20,7 @@ In Dirt Town (`0.2.0` **`staging4`**, build `20263572033`), `Game::is_owned()` u
 **Dirt Town: Mod Economy** solves this cleanly via a minimal, open-source `VERSION.dll` proxy (`KERNEL32.dll`-only, 17 standard exports forwarded to `System32\version.dll`):
 
 - **Full In-Game Shop Integration:** Injects balanced prices and localized **EN / RU** taglines directly into the engine's native `shop.toml` parser (`parse_shop`), automatically displaying modded items under the **MACHINES** and **ATTACHMENTS** tabs with their native mod thumbnails (`mod-pictures/`).
-- **126 Hand-Balanced Items across 38 Workshop Modpacks:** Calibrated against Dirt Town's vanilla economy and each item's real specs (operating mass, engine kW/torque, rimpull, container volume m³, crusher yield/speed, intake L/s, hydraulic complexity, and operator electronics) — rebalanced in `v1.0.3` with **-30%** on vehicles/trailers and **-25%** on attachments (`550 – 1,295,000 cr`).
+- **257 Hand-Balanced Items across 61 Workshop Modpacks:** Calibrated against Dirt Town's vanilla economy and each item's real specs (operating mass, engine kW/torque, rimpull, container volume m³, crusher yield/speed, intake L/s, hydraulic complexity, and operator electronics) — `550 – 1,295,000 cr` across vehicles, trailers, cranes, crushers, spreaders, tractors, and attachments. *(All 61 packs listed in Steam's "Required Items" sidebar are **100% optional** — the mod works with any subset and automatically prices any other Workshop vehicle mods!)*
 - **Per-Category Percentage Scaling:** Adjust vehicles, trailers, and attachments independently in plain percentages (`vehicle_price_percent`, `trailer_price_percent`, `attachment_price_percent` — `100` = default, `75` = -25%, `150` = +50%, `0` = free category) alongside global `price_multiplier`.
 - **In-Game Sell Button (`80%` Refund, Modded Only):** Sell any owned **modded** vehicle, trailer, or attachment right from the Forward Station Shop (2-step confirmation) for **80%** (`sell_refund_percent`) of the **actual purchase price** recorded in a tamper-evident per-profile HMAC-SHA256 ledger (`mod_economy_ledger.toml`). Vanilla items can never be sold; deployed units block sale; co-op caps refunds to prevent singleplayer→co-op arbitrage.
 - **In-Game 3-Minute Test Drive (`5%` Fee, Vehicles Only):** Try any unowned paid modded vehicle or trailer for **3 minutes** (`test_drive_duration_sec = 180`) at **5%** (`test_drive_fee_percent = 5.0`) of its shop price (attachments & vanilla excluded). Features a live HUD countdown + **End Now**, charges only on confirmed spawn, never writes rented machines into `owned.toml` or `.save` files, detaches coupled attachments safely on despawn, and enforces timers/limits authoritatively on `v1.1.0+` co-op hosts.
@@ -59,7 +59,7 @@ In Dirt Town (`0.2.0` **`staging4`**, build `20263572033`), `Game::is_owned()` u
 ### Option 2 (Alternative — GitHub Releases)
 
 1. Make sure Dirt Town is switched to **`staging4`** in Steam (see above).
-2. Download **`DirtTownModEconomy-v1.1.0-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) (identical CI-built binary with SLSA Build Provenance & `SHA256SUMS.txt`).
+2. Download **`DirtTownModEconomy-v1.1.1-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) (identical CI-built binary with SLSA Build Provenance & `SHA256SUMS.txt`).
 3. Extract **`VERSION.dll`** and **`mod_shop_prices.toml`** into the game root folder next to `dirttown.exe`.
 
 To uninstall, simply delete `VERSION.dll` and `mod_shop_prices.toml`.
@@ -94,16 +94,17 @@ debug_log = false
 - In co-op, all connected modded players automatically obey the **host's** economy settings (while keeping their own local `language`).
 - Diagnostic logs are written to `dirttown_mod_economy.log` next to `dirttown.exe`.
 
-## Price Tier Overview (38 Workshop Packs / 126 Items)
+## Price Tier Overview (61 Workshop Packs / 257 Items)
 
 | Tier | Range (cr) | Representative Modded Equipment |
 |---|---:|---|
-| Attachments, Tools & Rigging (-25%) | `550 – 36,000` | Mini Scooter Blade (`550`), S70 Tool Pack (`2.2k – 29k`), RL586 / L350H / KAT 895 / HX-90 buckets & claws (`4.5k – 36k`), LTM ballasts/racks/slings/spreaders (`2.5k – 34k`), Modular Bridges (`13.5k – 32k`) |
-| Compact & Early-Mid Fleet (-30%) | `6,000 – 175,000` | Midpanic Scooter (`6k`), G 350 d Station Wagon (`52k`), RAM 1500 TRX / Tracked (`57k / 69k`), KAT R75 Roller (`64k`), Flowmaster V4.2 (`67k`), KAT T450 (`67k`), Kestrel S6 (`81k`), HD Stacker F (`81k`), Maz L30D–L50D (`100k – 170k`), 379 Dump (`105k`), MST-4000 Ramp (`115k`), Tatra 813 8×8 (`120k`), KAT G160 (`120k`), KAT D6 (`150k`), Vertex JC1813 Classic (`160k`), JK K6 (`165k`), CAT 160M Road (`170k`) |
-| Heavy Quarry & Mid-Late Fleet (-30%) | `180,000 – 415,000` | Rock Claw Loader (`180k`), BW TC16 Crane (`180k`), CAT 160M Snow (`185k`), GH RL586 (`185k`), Velvo FH16 (`190k`), Liebherr TA 210 (`195k`), Scoop Rouge (`200k`), Maz L60D (`215k`), Vertex JC1813X (`215k`), South Sucker 8×4 (`220k`), Long Reach Excavator (`235k`), BL8 Bucket-Ladder Excavator (`240k`), GH BD776 GradeMaster / PAT (`245k / 265k`), Volvo A60 (`250k`), Basalto TR-300 (`265k`), Volvo L350H (`270k`), PC700LC-11 (`290k`), TA 230 (`290k`), Volvo R100 (`300k`), KAT 755 Mammoth (`315k`), KAT 990 Ironclad (`320k`), JK K8 (`345k`), LTM 11200 5t (`365k – 410k`), GH EarthMover (`380k`), KAT 895 Bedrock Plain/Thumb (`390k / 415k`), TA 250 (`415k`) |
-| Endgame Megamachines & OP Yield (-30%) | `545,000 – 1,295,000` | Hexcavator HX-90 (`545k`), TA 270 (`575k`), Vertex JC1813 High-Yield 6× (`615k`), KAT 1120 Rampart (`625k`), LTM 11200 210t (`645k`), Rivet BW-50 Bucket Wheel (`685k`), TA 290 (`770k`), Grabenfraese GF 68 (`805k`), MASSFORGE L250 (`825k`), LTM 11200 392t (`825k – 870k`), CAT 8200 Dragline (`875k`), Vertex JC1813X High-Yield 8× (`895k`), Boeschungsfraese BF 45 (`945k`), Liebherr R 9800 HD (`1.015M`), MASSFORGE H400 Colossus 178 m³ (`1.295M`) |
+| Attachments, Tools & Rigging | `550 – 36,000` | Mini Scooter Blade (`550`), Bobcat E10/S70/299D3/LR buckets & tools (`900 – 28k`), Excavator buckets R970/PC700/CX750D (`12k – 21k`), LYNX 966/992 buckets (`7.5k – 26.5k`), LTM 11200 / 1650 ballasts, loads & 20 m jib (`2.5k – 34k`), RL586 / L350H / KAT 895 / HX-90 claws (`4.5k – 36k`), Modular Bridges (`13.5k – 32k`) |
+| Trailers & Lowloaders | `28,000 – 68,000` | POLIC3 Drop-Side Flatbed (`28k`), POLIC3 Equipment Ramp Trailer (`42k`), MAZ-537 Dump Trailer (`58k`), ChMZAP Heavy Tank Lowboy (`68k`) |
+| Compact & Early-Mid Fleet | `6,000 – 175,000` | Midpanic Scooter (`6k`), Bobcat E10–T770 & E245 (`24k – 155k`), Land Cruiser 79 (`48k / 54k`), G 350 d (`52k`), RAM 1500 (`57k / 69k`), JCB Fastrac 155–Two (`72k – 145k`), Cat 299D3 (`88k`), GH 290 6x4 (`95k`), Maz L30D–L50D (`100k – 170k`), Liebherr LR 626/636 (`115k – 150k`), Chargeuses XP (`120k – 155k`), MAZ-537 8x8 (`130k – 155k`), LYNX 966 (`160k`), Chip Spreader 10 ft (`165k`), CAT 160M Road (`170k`) |
+| Heavy Quarry & Mid-Late Fleet | `180,000 – 575,000` | Liebherr PR 736–776 Dozers (`190k – 515k`), Liebherr R 936–R 956 Excavators (`195k – 305k`), Chargeuse Carrière (`195k`), Chip Spreader XL (`205k`), MAZ-537 8x8 Crane (`220k`), Volvo A60 / L350H / R100 (`250k – 300k`), RockMaw RM490 Road Mill (`315k`), Cat D11 Mining Dozer (`365k`), GH EarthMover (`380k`), KAT 895 Bedrock (`390k / 415k`), LTM 11200 5t (`365k – 410k`), LYNX 992 / Chains (`525k / 575k`), LTM 1650-8.1 Crane (`560k`), TA 270 (`575k`) |
+| Endgame Megamachines & OP Yield | `615,000 – 1,295,000` | Vertex JC1813 High-Yield 6× (`615k`), KAT 1120 Rampart (`625k`), LTM 11200 210t–392t (`645k – 870k`), Rivet BW-50 (`685k`), TA 290 (`770k`), Grabenfraese GF 68 (`805k`), MASSFORGE L250 (`825k`), CAT 8200 Dragline (`875k`), Vertex JC1813X High-Yield 8× (`895k`), Boeschungsfraese BF 45 (`945k`), Cat 6090 FS Mining Shovel (`960k`), Liebherr R 9800 HD (`1.015M`), MASSFORGE H400 Colossus 178 m³ (`1.295M`) |
 
-*(Full 126-item schedule: see [`config/mod_shop_prices.toml`](config/mod_shop_prices.toml).)*
+*(Full 257-item schedule: see [`config/mod_shop_prices.toml`](config/mod_shop_prices.toml). All 61 Workshop packs in Steam's Required Items list are optional — see [`workshop/dependencies.txt`](workshop/dependencies.txt).)*
 
 ## Save-Guard & Multiplayer Compatibility
 
@@ -129,13 +130,10 @@ cmake --build build
 python tools\verify_prices.py
 ```
 
-## Security, VirusTotal & Checksums (`v1.1.0`)
+## Security, VirusTotal & Checksums (`v1.1.1`)
 
 - **Transparent GitHub Actions CI & Build Provenance:** Every commit and release tag is built publicly on GitHub's `windows-latest` runners via [`.github/workflows/release.yml`](.github/workflows/release.yml), verified by 13 automated unit/PE/codec/HMAC-ledger test suites (`KERNEL32.dll`-only + 17 exports), and signed with cryptographic SLSA Build Provenance (`actions/attest-build-provenance`).
-- **Exact CI-attested `v1.1.0` checksums (`SHA256SUMS.txt`):**
-  - `VERSION.dll` (`545,280` B): `SHA-256 = 58104547D9A00232F5688342DD80AF8C710B62BF76A6F4F7A8897C1C1199E900`
-  - `mod_shop_prices.toml`: `SHA-256 = FB64E8FB6A500C6A3F5B13506016EDDDADCCD471C660CBA566C405E1D5A2EDB0`
-  - `DirtTownModEconomy-v1.1.0-win64.zip` (`270,197` B): `SHA-256 = 8087987D9EDA8D342943880577F4EF63F106FC538D43524B5461E28F0596E0B5`
+- **Exact CI-attested `v1.1.1` checksums:** Verified in **`SHA256SUMS.txt`** attached to the [GitHub Release `v1.1.1`](https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.1.1).
 - **VirusTotal reference scan (`v1.0.0` release ZIP):** [1/65 — 64/65 Undetected](https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e)
   - **Why 1/65 (`Tamiza: Heur.Win32.DllSideload.ProxyHijack`)?** That single generic heuristic triggers on unsigned Windows proxy DLLs named `VERSION.dll` that forward exports to `C:\Windows\System32\version.dll` — the exact same loading mechanism used by BepInEx, UE4SS, ReShade, and other game mod loaders. You can inspect the entire 17-line proxy forwarder in [`src/version_proxy.cpp`](src/version_proxy.cpp) or build from source yourself.
 

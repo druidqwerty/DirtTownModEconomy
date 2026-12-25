@@ -1,6 +1,6 @@
 # ==============================================================================
 # Dirt Town Mod Economy — Balanced Shop Prices & Taglines
-# Covers all 38 subscribed Steam Workshop mods (126 items) for AppID 5275590.
+# Covers all 61 subscribed Steam Workshop mods (257 items) for AppID 5275590.
 # Place overrides in mod_shop_prices.local.toml (same folder) to customize
 # individual prices or settings without losing defaults on updates.
 # Encoding: UTF-8 without BOM.
@@ -806,3 +806,704 @@ tagline_ru = "Гусеничная мобильная дробилка TR-300, 1
 price = 52000.0
 tagline = "3.3 t 4x4 diesel SUV, 600 N-m, 125 km/h. Front 54 kN winch, trailer/HQ hitch, and 3 passenger seats."
 tagline_ru = "Внедорожник 4x4, 3.3 т, дизель 600 Н·м, 125 км/ч. Лебёдка 54 кН, фаркоп для прицепов/штаба и 3 пассажирских места."
+
+# === GH 290 D26 K 6x4 [MAIN] | 1.0.5 (beta) (Workshop 3855271098) ===
+
+[gh_dump_truck]
+price = 95000.0
+tagline = "11.5 t 6x4 tipping dump truck, 180 kW, 80 km/h. Road-fast tandem hauler with rock bed and rear tow pin."
+tagline_ru = "Самосвал 6x4, 11.5 т, 180 кВт, 80 км/ч. Быстрый трёхосный дорожный самосвал с кузовом и задней сцепкой."
+
+# === Liebherr Pack: R 956, R 938, R 936, Long Reach (Workshop 3856661761) ===
+
+[pelle_jaune]
+price = 195000.0
+tagline = "32.3 t tracked excavator Liebherr R 936, 299 kW, 13.2 km/h. Agile mid-heavy digger with quick coupler and grade hold."
+tagline_ru = "Гусеничный экскаватор Liebherr R 936, 32.3 т, 299 кВт, 13.2 км/ч. Манёвренная машина с быстросъёмом и удержанием уровня."
+
+[liebherr_r938]
+price = 215000.0
+tagline = "38.8 t tracked excavator Liebherr R 938, 220 kW, 11.9 km/h. Articulated two-piece boom and quick coupler for versatile trenching."
+tagline_ru = "Гусеничный экскаватор Liebherr R 938, 38.8 т, 220 кВт, 11.9 км/ч. Составная стрела и быстросъём для универсальной разработки."
+
+[pelle_longue_jaune]
+price = 240000.0
+tagline = "56.1 t long-reach excavator R 936 Long Reach, 375 kW, 13.2 km/h. 18 m extended boom built for slopes, banks, and deep ditches."
+tagline_ru = "Длиннорукий экскаватор R 936 Long Reach, 56.1 т, 375 кВт, 13.2 км/ч. 18-метровая стрела для откосов, берегов и глубоких каналов."
+
+[liebherr_r956]
+price = 265000.0
+tagline = "60.4 t heavy crawler excavator Liebherr R 956, 250 kW, 11.5 km/h. High-traction 2000 kN undercarriage for quarry digging."
+tagline_ru = "Тяжёлый гусеничный экскаватор Liebherr R 956, 60.4 т, 250 кВт, 11.5 км/ч. Тяговая ходовая 2000 кН для карьерной выемки."
+
+[r956_long_reach]
+price = 280000.0
+tagline = "56.5 t long-reach excavator Liebherr R 956 Long Reach, 250 kW. Heavy chassis stability paired with extended slope reach."
+tagline_ru = "Длиннорукий экскаватор Liebherr R 956 Long Reach, 56.5 т, 250 кВт. Устойчивая тяжёлая база с увеличенным вылетом стрелы."
+
+[r956_grappin]
+price = 305000.0
+tagline = "60.4 t Liebherr R 956 Long Reach Polypes, 250 kW. Extended boom with built-in multi-tine polyp grapple for rock and scrap."
+tagline_ru = "Экскаватор Liebherr R 956 Long Reach Polypes, 60.4 т, 250 кВт. Длинная стрела со встроенным многочелюстным грейфером для камня и лома."
+
+# === LYNX 992 (Workshop 3856856186) ===
+
+[kat992_1zu1_f60d]
+price = 525000.0
+tagline = "108.2 t mining wheel loader LYNX 992, 865 kW, 40 km/h. High-rimpull 1157 kN quarry loader; buckets sold separately."
+tagline_ru = "Карьерный фронтальный погрузчик LYNX 992, 108.2 т, 865 кВт, 40 км/ч. Тяговое усилие 1157 кН; ковши покупаются отдельно."
+
+[kat992_f60d_ketten]
+price = 575000.0
+tagline = "117 t LYNX 992 Chains mining loader, 935 kW, 40 km/h. Tire-chained wheels and 1251 kN rimpull for rocky quarry floors; buckets sold separately."
+tagline_ru = "Карьерный погрузчик LYNX 992 Chains, 117 т, 935 кВт, 40 км/ч. Колёсные цепи и тяга 1251 кН для скального забоя; ковши покупаются отдельно."
+
+[kat992_f60d_standard]
+price = 19500.0
+tagline = "12.7 t standard 11.4 m3 rock bucket for LYNX 992. Reinforced 4.6 m wide shell for heavy quarry loading."
+tagline_ru = "Стандартный скальный ковш 11.4 м³ (12.7 т) для LYNX 992. Усиленная ширина 4.6 м для тяжёлой карьерной погрузки."
+
+[kat992_f60d_fels145]
+price = 22000.0
+tagline = "10.4 t enlarged 13.3 m3 rock bucket for LYNX 992. Deeper 2.94 m profile moves blasted stone in fewer passes."
+tagline_ru = "Увеличенный скальный ковш 13.3 м³ (10.4 т) для LYNX 992. Глубокий профиль 2.94 м ускоряет погрузку взорванной породы."
+
+[kat992_f60d_gitter115]
+price = 24500.0
+tagline = "11.5 t 11.4 m3 grid screening bucket for LYNX 992. Separates fines from quarry boulders while loading."
+tagline_ru = "Решётчатый ковш 11.4 м³ (11.5 т) для LYNX 992. Просеивает мелкую фракцию и удерживает крупные валуны при погрузке."
+
+[kat992_f60d_kohle245]
+price = 26500.0
+tagline = "13.6 t high-volume 17.3 m3 coal bucket for LYNX 992. Massive 5.79 m width for rapid light-material stockpiling."
+tagline_ru = "Угольный ковш повышенного объёма 17.3 м³ (13.6 т) для LYNX 992. Ширина 5.79 м для быстрой перевалки лёгких грунтов."
+
+# === Liebherr Dozer Pack: PR 736, PR 746, PR 756, PR 766, PR 776 (Workshop 3857356071) ===
+
+[pr736]
+price = 190000.0
+tagline = "32.5 t hydrostatic crawler dozer Liebherr PR 736, 254 kW, 11 km/h. 661 kN thrust with front blade and rear ripper."
+tagline_ru = "Гидростатический бульдозер Liebherr PR 736, 32.5 т, 254 кВт, 11 км/ч. Тяга 661 кН, передний отвал и задний рыхлитель."
+
+[pr746]
+price = 235000.0
+tagline = "42.6 t heavy crawler dozer Liebherr PR 746, 333 kW, 11 km/h. 866 kN pushing force with blade and ripper for bulk cuts."
+tagline_ru = "Тяжёлый бульдозер Liebherr PR 746, 42.6 т, 333 кВт, 11 км/ч. Тяга 866 кН с отвалом и рыхлителем для крупных выемок."
+
+[pr756]
+price = 310000.0
+tagline = "59 t quarry crawler dozer Liebherr PR 756, 462 kW, 11 km/h. 1201 kN thrust clears compacted benches and haul pads."
+tagline_ru = "Карьерный бульдозер Liebherr PR 756, 59 т, 462 кВт, 11 км/ч. Тяга 1201 кН для разработки плотных уступов и площадок."
+
+[pr766]
+price = 395000.0
+tagline = "77 t heavy mining dozer Liebherr PR 766, 602 kW, 10.5 km/h. 1566 kN drawbar pull with 7.7 t blade and heavy ripper."
+tagline_ru = "Тяжёлый карьерный бульдозер Liebherr PR 766, 77 т, 602 кВт, 10.5 км/ч. Тяга 1566 кН, отвал 7.7 т и мощный рыхлитель."
+
+[pr776]
+price = 515000.0
+tagline = "103.4 t flagship mining dozer Liebherr PR 776, 809 kW, 10.5 km/h. 1990 kN thrust with 10.7 t blade and giant ripper."
+tagline_ru = "Флагманский карьерный бульдозер Liebherr PR 776, 103.4 т, 809 кВт, 10.5 км/ч. Тяга 1990 кН, отвал 10.7 т и тяжёлый рыхлитель."
+
+# === Liebherr Crawler Loader Pack: LR 626, LR 636 (Workshop 3857369226) ===
+
+[lr626_cp]
+price = 115000.0
+tagline = "16.3 t Liebherr LR 626 Counterweight crawler loader, 110 kW, 10 km/h. Rear ballast replaces ripper for steady heavy bucket lifts."
+tagline_ru = "Гусеничный погрузчик Liebherr LR 626 с противовесом, 16.3 т, 110 кВт, 10 км/ч. Задний балласт повышает устойчивость при погрузке."
+
+[lr626]
+price = 120000.0
+tagline = "15.4 t Liebherr LR 626 crawler loader, 110 kW, 10 km/h. Tracked versatility with hydraulic rear ripper and quick-attach bracket."
+tagline_ru = "Гусеничный погрузчик Liebherr LR 626, 15.4 т, 110 кВт, 10 км/ч. Универсальная машина с гидравлическим задним рыхлителем."
+
+[lr636_cp]
+price = 145000.0
+tagline = "21.3 t Liebherr LR 636 Counterweight crawler loader, 135 kW, 8 km/h. Heavy 423 kN track drive with extra rear counterweight."
+tagline_ru = "Гусеничный погрузчик Liebherr LR 636 с противовесом, 21.3 т, 135 кВт, 8 км/ч. Тяга 423 кН и усиленный задний противовес."
+
+[lr636]
+price = 150000.0
+tagline = "20.2 t Liebherr LR 636 crawler loader, 135 kW, 8 km/h. 423 kN tracked loader with hydraulic rear ripper for tough ground."
+tagline_ru = "Гусеничный погрузчик Liebherr LR 636, 20.2 т, 135 кВт, 8 км/ч. Тяга 423 кН и гидравлический задний рыхлитель для плотных грунтов."
+
+[lr_godet_depart]
+price = 5000.0
+tagline = "1.72 t general-purpose bucket (2.31 m wide) for LR 626/636. Everyday dirt and gravel bucket on quick-attach hooks."
+tagline_ru = "Универсальный ковш 1.72 т (ширина 2.31 м) для LR 626/636. Базовый рабочий ковш для грунта и щебня."
+
+# === Liebherr Crawler Loader Bucket Pack: LR 626, LR 636 (Workshop 3857434816) ===
+
+[lr_godet_standard]
+price = 5000.0
+tagline = "1.72 t standard general-purpose bucket (2.31 m wide) for LR 626/636. Balanced volume for daily loading and backfilling."
+tagline_ru = "Стандартный универсальный ковш 1.72 т (ширина 2.31 м) для LR 626/636. Сбалансирован для ежедневной погрузки и засыпки."
+
+[lr_godet_nivellement]
+price = 5500.0
+tagline = "1.65 t wide 2.57 m grading bucket for LR 626/636. Low-profile 1.54 m floor smooths pads and slopes cleanly."
+tagline_ru = "Широкий планировочный ковш 1.65 т (ширина 2.57 м) для LR 626/636. Длинное днище 1.54 м чисто выравнивает площадки и откосы."
+
+[lr_godet_dents]
+price = 6000.0
+tagline = "1.78 t toothed digging bucket (2.31 m wide) for LR 626/636. Cuts firmly into compacted clay and bank soil."
+tagline_ru = "Зубчатый копающий ковш 1.78 т (ширина 2.31 м) для LR 626/636. Уверенно врезается в плотную глину и слежавшийся грунт."
+
+[lr_godet_leger]
+price = 6500.0
+tagline = "1.98 t high-volume light-material bucket (2.48 m wide) for LR 626/636. Taller walls speed up sand and spoil transfer."
+tagline_ru = "Вместительный ковш для лёгких материалов 1.98 т (ширина 2.48 м) для LR 626/636. Ускоряет перевалку песка и сыпучих грузов."
+
+[lr_godet_roche]
+price = 7500.0
+tagline = "2.08 t heavy-duty rock bucket (2.25 m wide) for LR 626/636. Thick reinforced shell built for abrasive quarry stone."
+tagline_ru = "Усиленный скальный ковш HD 2.08 т (ширина 2.25 м) для LR 626/636. Толстая броня для работы с тяжёлым камнем."
+
+[lr_godet_grille]
+price = 8500.0
+tagline = "1.70 t skeleton screening bucket (2.31 m wide) for LR 626/636. Sifts fine soil through while retaining rocks and debris."
+tagline_ru = "Решётчатый просеивающий ковш 1.70 т (ширина 2.31 м) для LR 626/636. Пропускает мелкий грунт, задерживая камни и мусор."
+
+[godet_xp550]
+price = 5500.0
+tagline = "1.20 t 550-class wheel loader bucket (2.54 m wide). Clean fit for medium 19 t XP loaders and hook couplers."
+tagline_ru = "Ковш 1.20 т (ширина 2.54 м) для колёсного погрузчика класса 550. Подходит к средним погрузчикам XP 19 т и стандартным крюкам."
+
+[godet_xp566]
+price = 7000.0
+tagline = "1.55 t 566-class wheel loader bucket (2.65 m wide). Steps up scoop volume for 24 t class wheel loaders."
+tagline_ru = "Ковш 1.55 т (ширина 2.65 м) для колёсного погрузчика класса 566. Увеличенный объём для машин класса 24 т."
+
+[godet_xp586]
+price = 10500.0
+tagline = "2.95 t 586-class quarry rock bucket (3.01 m wide). Reinforced heavy loader bucket built for dense stone."
+tagline_ru = "Карьерный скальный ковш 2.95 т (ширина 3.01 м) класса 586. Усиленная конструкция для погрузки плотной породы."
+
+# === Excavator Buckets: Liebherr R970, Komatsu PC700, Case CX750D (Workshop 3858374131) ===
+
+[pc700_godet_capacite]
+price = 12000.0
+tagline = "5.92 t heavy-duty bucket (2.43 m wide) for Komatsu PC700LC-11. Deep 2.46 m scoop for high-output trenching."
+tagline_ru = "Усиленный ковш 5.92 т (ширина 2.43 м) для Komatsu PC700LC-11. Глубокий профиль 2.46 м для производительной выемки."
+
+[r970_godet_hd]
+price = 13500.0
+tagline = "6.53 t Liebherr R 970 SME TL 08 bucket (2.50 m wide). Heavy quarry shell tailored for dense rock banks."
+tagline_ru = "Карьерный ковш Liebherr R 970 SME TL 08, 6.53 т (ширина 2.50 м). Прочный корпус для тяжёлой скальной разработки."
+
+[cx750d_godet_me]
+price = 15000.0
+tagline = "7.78 t Case CX750D ME rock bucket (2.42 m wide). Mass-excavation build made for punishing quarry cycles."
+tagline_ru = "Скальный ковш Case CX750D ME, 7.78 т (ширина 2.42 м). Усилен для интенсивной массовой выемки породы."
+
+[r970_godet_pince]
+price = 21000.0
+tagline = "8.03 t Liebherr R 970 hydraulic grapple bucket (2.50 m wide). Integrated powered clamp secures massive boulders and slabs."
+tagline_ru = "Ковш с гидрозахватом для Liebherr R 970, 8.03 т (ширина 2.50 м). Встроенная гидравлическая челюсть надёжно держит валуны и плиты."
+
+# === Attachment Pack for Excavator and Loader (Workshop 3859661353) ===
+
+[s70_fourches]
+price = 2100.0
+tagline = "420 kg 1.80 m pallet forks on S70 pins. Turns any S70 excavator into a handy material handler."
+tagline_ru = "Паллетные вилы 1.80 м (420 кг) с креплением S70. Позволяют экскаватору переносить поддоны и стройматериалы."
+
+[s70_tranchee]
+price = 2200.0
+tagline = "560 kg 60 cm narrow trenching bucket on S70 pins. Cuts clean cable and pipe trenches with minimal spoil."
+tagline_ru = "Узкий траншейный ковш 60 см (560 кг) с креплением S70. Роет аккуратные траншеи под трубы и кабели."
+
+[s70_trapeze]
+price = 3500.0
+tagline = "620 kg 58 cm V-ditch trapezoidal bucket on S70 pins. Shapes sloped drainage channels in one clean pass."
+tagline_ru = "Трапециевидный канавный ковш 58 см (620 кг) с креплением S70. Формирует дренажные канавы с откосами за один проход."
+
+[s70_rateau]
+price = 3800.0
+tagline = "780 kg 1.50 m stump and root rake on S70 pins. Clears roots, brush, and cobbles while leaving topsoil behind."
+tagline_ru = "Корчевальные грабли 1.50 м (780 кг) с креплением S70. Вычёсывают корни, пни и камни без лишнего выноса грунта."
+
+[s70_dent]
+price = 3900.0
+tagline = "1.10 t heavy rock ripper tooth on S70 pins. Breaks up hardpan, roots, and fractured quarry seams."
+tagline_ru = "Тяжёлый зуб-рыхлитель 1.10 т с креплением S70. Взламывает плотный грунт, корни и трещиноватую скалу."
+
+[s70_reglage]
+price = 4500.0
+tagline = "820 kg 2.6 m levelling beam on S70 pins. Smooths gravel pads, berms, and finish grades accurately."
+tagline_ru = "Планировочная балка 2.6 м (820 кг) с креплением S70. Точно выравнивает щебень, отсыпку и готовые площадки."
+
+[s70_roche]
+price = 5000.0
+tagline = "1.35 t 1.50 m heavy rock bucket on S70 pins. Deep reinforced bite for daily stony excavation."
+tagline_ru = "Усиленный скальный ковш 1.50 м (1.35 т) с креплением S70. Прочный корпус для ежедневной копки в каменистом грунте."
+
+[s70_curage]
+price = 7500.0
+tagline = "970 kg 1.80 m hydraulic tilting ditch bucket on S70 pins. Angles cleanly for embankments and contoured slopes."
+tagline_ru = "Гидравлический наклонный планировочный ковш 1.80 м (970 кг), S70. Точно профилирует откосы и сложный рельеф."
+
+[s70_tariere]
+price = 9500.0
+tagline = "660 kg 50 cm hydraulic auger drill on S70 pins. Bores clean vertical holes for posts and footings."
+tagline_ru = "Гидравлический шнековый бур 50 см (660 кг), S70. Бурит ровные вертикальные скважины под опоры и сваи."
+
+[s70_godet_pouce]
+price = 13000.0
+tagline = "1.15 t grab bucket with hydraulic thumb on S70 pins. Digs dirt and clamps logs or boulders without swapping tools."
+tagline_ru = "Ковш с гидравлическим прижимом (1.15 т), S70. Копает грунт и зажимает брёвна или валуны без смены навесного."
+
+[s70_marteau]
+price = 16500.0
+tagline = "1.65 t hydraulic rock breaker on S70 pins. Heavy percussion hammer for breaking hard ground and rock seams."
+tagline_ru = "Гидромолот 1.65 т с креплением S70. Мощная ударная насадка для дробления плотной породы и мёрзлого грунта."
+
+[s70_pince]
+price = 20000.0
+tagline = "1.61 t hydraulic demolition shear on S70 pins. Three-ram rotating crusher jaws tackle heavy demolition work."
+tagline_ru = "Гидравлические ножницы для сноса 1.61 т, S70. Трёхцилиндровый поворотный механизм для тяжёлого демонтажа."
+
+[s70_grappin]
+price = 22500.0
+tagline = "1.49 t rotating sorting grapple on S70 pins. Three hydraulic rams give precise 360-degree handling of rock and scrap."
+tagline_ru = "Поворотный сортировочный грейфер 1.49 т, S70. Три гидроцилиндра для точного захвата и укладки камня и лома."
+
+[s70_fraise]
+price = 28000.0
+tagline = "1.85 t hydraulic rock drum cutter on S70 pins. 48-pick twin drum rated to 23400 N-m (60 rpm) for precision rock milling."
+tagline_ru = "Гидравлическая барабанная фреза 1.85 т, S70. 48 резцов, момент 23400 Н·м (до 60 об/мин) для точного фрезерования породы."
+
+[ch_crochet]
+price = 3000.0
+tagline = "520 kg 2.60 m lifting jib for wheel loaders. Extends reach for slinging pipes, parts, and bulky loads."
+tagline_ru = "Кран-балка (гусёк) 2.60 м (520 кг) для погрузчика. Увеличивает вылет для подъёма труб, узлов и габаритных грузов."
+
+[ch_fourches]
+price = 3500.0
+tagline = "620 kg 1.80 m pallet forks for wheel loaders. Quick hook-mounted forks for crates, timber, and site supplies."
+tagline_ru = "Паллетные вилы 1.80 м (620 кг) для погрузчика. Быстросъёмные вилы для поддонов, бруса и стройматериалов."
+
+[ch_dent]
+price = 4200.0
+tagline = "1.20 t loader-mounted ripper tooth. Breaks crusted clay, frost, and embedded stones ahead of loading."
+tagline_ru = "Однозубый рыхлитель 1.20 т для погрузчика. Взрыхляет слежавшийся грунт, мерзлоту и застрявшие камни перед погрузкой."
+
+[ch_reglage]
+price = 4800.0
+tagline = "1.15 t 3.0 m levelling beam for wheel loaders. Wide rigid frame finishes haul roads and gravel pads fast."
+tagline_ru = "Планировочная балка 3.0 м (1.15 т) для погрузчика. Широкая жёсткая рама быстро выравнивает дороги и площадки."
+
+[ch_trapeze]
+price = 5200.0
+tagline = "1.05 t trapezoidal bucket for wheel loaders. Tapered 1.56 m profile shapes drainage ditches and narrow stockpiles."
+tagline_ru = "Трапециевидный ковш 1.05 т для погрузчика. Суженный профиль 1.56 м удобен для канав и узких проходов."
+
+[ch_grand_lame]
+price = 6500.0
+tagline = "1.67 t large straight-edge bucket (2.72 m wide) for wheel loaders. Smooth cutting lip leaves crisp flat surfaces."
+tagline_ru = "Большой ковш с прямой кромкой 1.67 т (ширина 2.72 м) для погрузчика. Ровный нож оставляет чистую гладкую поверхность."
+
+[ch_leger]
+price = 7500.0
+tagline = "1.45 t 3.30 m light-material bucket for wheel loaders. Extra-high 1.45 m walls maximize loose sand and spoil loads."
+tagline_ru = "Ковш для лёгких материалов 3.30 м (1.45 т) для погрузчика. Высокие стенки 1.45 м для максимального объёма песка и грунта."
+
+[ch_balayeuse]
+price = 9000.0
+tagline = "920 kg 2.50 m hydraulic sweeper for wheel loaders. Powered rotary brush clears haul lanes and yard pads."
+tagline_ru = "Гидравлическая щётка 2.50 м (920 кг) для погрузчика. Приводной барабан быстро очищает дороги и площадки."
+
+[ch_grumes]
+price = 10500.0
+tagline = "1.16 t 1.60 m hydraulic log grapple for wheel loaders. Powered top clamp secures timber stacks and poles."
+tagline_ru = "Гидравлический захват для брёвен 1.60 м (1.16 т) для погрузчика. Верхний прижим надёжно удерживает лес и трубы."
+
+[ch_4en1]
+price = 12500.0
+tagline = "1.74 t 2.60 m hydraulic 4-in-1 bucket for wheel loaders. Clamshell jaw digs, grabs, grades, and bottom-dumps."
+tagline_ru = "Гидравлический челюстной ковш 4-в-1, 2.60 м (1.74 т) для погрузчика. Копает, захватывает, планирует и выгружает вниз."
+
+[ch_broyeur]
+price = 16500.0
+tagline = "1.70 t forestry drum mulcher head for wheel loaders. High-speed rotor clears brush, stumps, and tough ground."
+tagline_ru = "Лесной мульчер 1.70 т для погрузчика. Высокоскоростной ротор расчищает кустарник, пни и сложный грунт."
+
+# === Chargeuses XP (moyenne, grande, carrière) (Workshop 3861041857) ===
+
+[chargeuse_moyenne]
+price = 120000.0
+tagline = "17.8 t articulated wheel loader XP 19 t, 160 kW, 50.4 km/h. 175 kN rimpull and rear pin hitch; XP bucket sold separately."
+tagline_ru = "Шарнирный погрузчик XP 19 т (масса 17.8 т), 160 кВт, 50.4 км/ч. Тяга 175 кН и задняя сцепка; фирменный ковш XP отдельно."
+
+[godet_moyenne]
+price = 5500.0
+tagline = "1.20 t Godet 550 bucket (2.54 m wide) for Chargeuse XP 19 t. Matched capacity for agile site loading."
+tagline_ru = "Ковш Godet 550, 1.20 т (ширина 2.54 м) для погрузчика XP 19 т. Оптимальный объём для быстрой погрузки."
+
+[chargeuse_grande]
+price = 155000.0
+tagline = "22.9 t articulated wheel loader XP 24 t, 200 kW, 50.4 km/h. 225 kN rimpull for mid-heavy earthmoving; XP bucket sold separately."
+tagline_ru = "Шарнирный погрузчик XP 24 т (масса 22.9 т), 200 кВт, 50.4 км/ч. Тяга 225 кН для интенсивных работ; фирменный ковш XP отдельно."
+
+[godet_grande]
+price = 7000.0
+tagline = "1.55 t Godet 566 bucket (2.65 m wide) for Chargeuse XP 24 t. Higher dirt and aggregate volume per scoop."
+tagline_ru = "Ковш Godet 566, 1.55 т (ширина 2.65 м) для погрузчика XP 24 т. Повышенная вместимость для грунта и щебня."
+
+[chargeuse_carriere]
+price = 195000.0
+tagline = "32.3 t quarry wheel loader XP 34 t, 260 kW, 50.4 km/h. 318 kN rimpull built for heavy truck loading; XP bucket sold separately."
+tagline_ru = "Карьерный погрузчик XP 34 т (масса 32.3 т), 260 кВт, 50.4 км/ч. Тяга 318 кН для погрузки самосвалов; фирменный ковш XP отдельно."
+
+[godet_carriere]
+price = 10500.0
+tagline = "2.95 t Godet Roche 586 quarry rock bucket (3.01 m wide) for Chargeuse XP 34 t. Heavy-duty shell for blasted stone."
+tagline_ru = "Карьерный скальный ковш Godet Roche 586, 2.95 т (ширина 3.01 м) для XP 34 т. Усилен для работы с камнем."
+
+# === MAZ-537 8x8 Pack (Workshop 3861073028) ===
+
+[maz537_tractor]
+price = 130000.0
+tagline = "21.6 t MAZ-537 8x8 heavy semi tractor, 2600 N-m, 60 km/h. Fifth-wheel off-road prime mover for oversized trailers."
+tagline_ru = "Тяжёлый седельный тягач МАЗ-537 8x8, 21.6 т, 2600 Н·м, 60 км/ч. Внедорожная база с седлом для тяжёлых полуприцепов."
+
+[maz537_winch_tractor]
+price = 145000.0
+tagline = "24 t MAZ-537 8x8 winch recovery tractor, 2600 N-m, 60 km/h. 200 kN / 60 m heavy winch and pintle hitch for stuck iron."
+tagline_ru = "Тягач-эвакуатор МАЗ-537 8x8, 24 т, 2600 Н·м, 60 км/ч. Лебёдка 200 кН (60 м) и буксирный крюк для вытягивания техники."
+
+[maz537_dump_truck]
+price = 155000.0
+tagline = "25.7 t MAZ-537 8x8 off-road dump truck, 2600 N-m, 60 km/h. High-traction tipping rock bed with rear pintle hitch."
+tagline_ru = "Внедорожный самосвал МАЗ-537 8x8, 25.7 т, 2600 Н·м, 60 км/ч. Вместительный самосвальный кузов и задний фаркоп."
+
+[maz537_dump_trailer]
+price = 58000.0
+tagline = "14.1 t MAZ-537 tipping dump semi-trailer. Tandem-axle 5.6 t rock bed with hydraulic hoist and tailgate."
+tagline_ru = "Самосвальный полуприцеп МАЗ-537, 14.1 т. Двухосная тележка, прочный кузов 5.6 т с гидроподъёмом и задним бортом."
+
+[chmzap_trailer]
+price = 68000.0
+tagline = "15 t ChMZAP heavy lowboy equipment semi-trailer. Tandem bogie, hydraulic loading ramps with folding ramp extensions, and landing jacks."
+tagline_ru = "Тяжёлый трал ЧМЗАП для МАЗ-537, 15 т. Двухосная тележка, гидравлические аппарели со складными удлинителями и опорные лапы."
+
+# === Cat 6090 FS Mining Shovel (Workshop 3861297967) ===
+
+[cat6090_tripower]
+price = 960000.0
+tagline = "251.4 t Cat 6090 FS hydraulic face shovel, 2000 kW, 7.9 km/h. Colossal 52 m3 bottom-dump TriPower bucket for mega haulers."
+tagline_ru = "Карьерная мехлопата Cat 6090 FS, 251.4 т, 2000 кВт, 7.9 км/ч. Гигантский 52 м³ челюстной ковш TriPower для крупнейших самосвалов."
+
+# === MAZ-537 8x8 Crane (Workshop 3861325769) ===
+
+[maz537_crane]
+price = 220000.0
+tagline = "36.7 t MAZ-537 8x8 all-terrain telescopic crane, 2600 N-m, 60 km/h. Full outriggers, slewing turret, and pintle hitch."
+tagline_ru = "Вездеходный автокран МАЗ-537 8x8, 36.7 т, 2600 Н·м, 60 км/ч. Аутригеры, поворотная телескопическая стрела и буксирный крюк."
+
+# === Cat D11 Mining Dozer (Workshop 3861331624) ===
+
+[cat_d11_dozer]
+price = 365000.0
+tagline = "58 t Cat D11 mining crawler dozer, 900 kW, 12.2 km/h. 1450 kN track thrust, 6.5 t 11U universal blade, and single-shank ripper."
+tagline_ru = "Карьерный бульдозер Cat D11, 58 т, 900 кВт, 12.2 км/ч. Тяга 1450 кН, универсальный отвал 11U (6.5 т) и однозубый рыхлитель."
+
+# === Bobcat Pack (Workshop 3861332694) ===
+
+[bc_e10]
+price = 24000.0
+tagline = "1.22 t Bobcat E10 micro crawler excavator, 6.5 kW, 3.1 km/h. Compact backfill blade and swing boom; bucket sold separately."
+tagline_ru = "Микро-экскаватор Bobcat E10, 1.22 т, 6.5 кВт, 3.1 км/ч. Отвал и поворотная стрела для тесных мест; ковш покупается отдельно."
+
+[bc_s70]
+price = 28000.0
+tagline = "1.52 t Bobcat S70 mini skid-steer loader, 14.1 kW, 10.1 km/h. Ultra-narrow Bob-Tach carrier for tight yards; tools separate."
+tagline_ru = "Мини-погрузчик с бортовым поворотом Bobcat S70, 1.52 т, 14.1 кВт, 10.1 км/ч. Сверхкомпактная база Bob-Tach; навесное отдельно."
+
+[bc_l28]
+price = 38000.0
+tagline = "2.27 t Bobcat L28 small articulated loader, 13.5 kW, 13.4 km/h. Telescopic boom with Bob-Tach coupler; tools sold separately."
+tagline_ru = "Компактный шарнирный погрузчик Bobcat L28, 2.27 т, 13.5 кВт, 13.4 км/ч. Телескопическая стрела с креплением Bob-Tach; навесное отдельно."
+
+[bc_e35]
+price = 46000.0
+tagline = "3.61 t Bobcat E35 mini excavator, 16 kW, 4.7 km/h. Enclosed cab, backfill blade, and boom swing; bucket sold separately."
+tagline_ru = "Мини-экскаватор Bobcat E35, 3.61 т, 16 кВт, 4.7 км/ч. Закрытая кабина, отвал и боковой вынос стрелы; ковш покупается отдельно."
+
+[bc_s650]
+price = 54000.0
+tagline = "4.67 t Bobcat S650 skid-steer loader, 45.4 kW, 19.8 km/h. 56 kN drive and Bob-Tach mount for full tool lineup; tools separate."
+tagline_ru = "Погрузчик с бортовым поворотом Bobcat S650, 4.67 т, 45.4 кВт, 19.8 км/ч. Тяга 56 кН и крепление Bob-Tach; навесное отдельно."
+
+[bc_t770]
+price = 64000.0
+tagline = "5.08 t Bobcat T770 compact track loader, 52 kW, 17.2 km/h. Vertical lift, 60 kN track drive, and Bob-Tach coupler; tools separate."
+tagline_ru = "Компактный гусеничный погрузчик Bobcat T770, 5.08 т, 52 кВт, 17.2 км/ч. Вертикальный подъём и тяга 60 кН; навесное отдельно."
+
+[bc_e245]
+price = 155000.0
+tagline = "25 t Bobcat E245 crawler excavator, 141 kW, 5.8 km/h. Reduced-tail-swing 1008 kN tracked digger with S70 quick coupler."
+tagline_ru = "Гусеничный экскаватор Bobcat E245, 25 т, 141 кВт, 5.8 км/ч. Укороченный свес, тяга 1008 кН и быстросъём S70."
+
+[bc_e10_godet]
+price = 900.0
+tagline = "36 kg 440 mm toothed digging bucket for Bobcat E10. Precision micro-trenching scoop on hook mount."
+tagline_ru = "Зубчатый ковш 440 мм (36 кг) для Bobcat E10. Аккуратная копка узких канав на микро-экскаваторе."
+
+[bc_e35_godet]
+price = 1300.0
+tagline = "95 kg 600 mm digging bucket for Bobcat E35. Everyday toothed bucket for utility trenches and foundations."
+tagline_ru = "Зубчатый ковш 600 мм (95 кг) для Bobcat E35. Универсальный ковш для траншей и фундаментов."
+
+[bc_godet_s70]
+price = 1400.0
+tagline = "92 kg 90 cm toothed bucket for Bobcat S70. Compact Bob-Tach dirt bucket sized for narrow passages."
+tagline_ru = "Зубчатый ковш 90 см (92 кг) для Bobcat S70. Компактный ковш Bob-Tach для узких проездов."
+
+[bc_godet_s70_lisse]
+price = 1600.0
+tagline = "104 kg 1.08 m smooth-edge bucket for Bobcat S70 and L28. Cleanly scrapes loose gravel, sand, and pads."
+tagline_ru = "Ковш с прямой кромкой 1.08 м (104 кг) для Bobcat S70 и L28. Чисто зачищает площадки, песок и гравий."
+
+[bc_fourches]
+price = 1800.0
+tagline = "123 kg 1.07 m Bob-Tach pallet forks for S650, T770, and L28. Nimble handling for pallets, timber, and crates."
+tagline_ru = "Паллетные вилы 1.07 м (123 кг) Bob-Tach для S650, T770 и L28. Удобны для поддонов, бруса и ящиков."
+
+[bc_pousse_neige]
+price = 2100.0
+tagline = "196 kg 1.60 m box snow pusher for Bobcat L28. Curved moldboard and skid shoes clear snow and loose spoil."
+tagline_ru = "Отвал-толкатель для снега 1.60 м (196 кг) на Bobcat L28. Коробчатый профиль с лыжами для расчистки снега и сыпучего грунта."
+
+[bc_godet]
+price = 2400.0
+tagline = "185 kg 1.73 m toothed bucket for Bobcat S650 and T770. Seven bolt-on teeth for general compact earthmoving."
+tagline_ru = "Зубчатый ковш 1.73 м (185 кг) для Bobcat S650 и T770. Семь зубьев для повседневных земляных работ."
+
+[bc_tariere]
+price = 3800.0
+tagline = "228 kg Bobcat 30PH auger with 305 mm bit on Bob-Tach. Pendulum mount keeps post holes plumb."
+tagline_ru = "Ямобур Bobcat 30PH со шнеком 305 мм (228 кг), Bob-Tach. Маятниковый подвес держит вертикаль при бурении."
+
+[bc_grappin]
+price = 4600.0
+tagline = "418 kg 1.73 m industrial grapple bucket for S650 and T770. Dual hydraulic top jaws clamp brush, logs, and rubble."
+tagline_ru = "Промышленный ковш-грейфер 1.73 м (418 кг) для S650 и T770. Две гидравлические челюсти надёжно держат ветки, брёвна и обломки."
+
+[bc_balayeuse]
+price = 5000.0
+tagline = "501 kg 1.83 m collector sweeper for Bobcat S650 and T770. Powered rotary broom collects dust and loose gravel."
+tagline_ru = "Подметальная щётка с бункером 1.83 м (501 кг) для S650 и T770. Приводной барабан собирает пыль и мелкий гравий."
+
+[bc_trancheuse]
+price = 5600.0
+tagline = "445 kg Bobcat LT313 chain trencher for S650 and T770. 1.22 m digging boom cuts crisp 152 mm utility trenches."
+tagline_ru = "Цепной траншеекопатель Bobcat LT313 (445 кг) для S650 и T770. Стрела 1.22 м прорезает ровные траншеи шириной 152 мм."
+
+[bc_brise_roche]
+price = 6200.0
+tagline = "375 kg Bobcat HB980 hydraulic breaker on Bob-Tach. Compact 72 mm chisel hammer for concrete and hardpan."
+tagline_ru = "Гидромолот Bobcat HB980 (375 кг) на крепление Bob-Tach. Компактная пика 72 мм для бетона и плотного грунта."
+
+[bc_e245_marteau]
+price = 16500.0
+tagline = "1.65 t Epiroc MB 1650 hydraulic breaker on S70 plate. 140 mm heavy chisel built for Bobcat E245 and S70 excavators."
+tagline_ru = "Гидромолот Epiroc MB 1650 (1.65 т) с креплением S70. Тяжёлая пика 140 мм для Bobcat E245 и других экскаваторов S70."
+
+# === Land Cruiser 79 Pack (Workshop 3861488779) ===
+
+[fc889_dtch]
+price = 48000.0
+tagline = "2.65 t 4x4 Land Cruiser 79 V8 tray pickup, 650 N-m, 108 km/h. 75 kN / 30 m front winch, cargo deck, rear hitch, and passenger seat."
+tagline_ru = "Пикап 4x4 Land Cruiser 79 V8 с платформой, 2.65 т, 650 Н·м, 108 км/ч. Лебёдка 75 кН (30 м), кузов, фаркоп и место пассажира."
+
+[fc889_lv001]
+price = 54000.0
+tagline = "3.22 t 4x4 LandCruiser LV001 utility truck, 650 N-m, 108 km/h. Lower 5.20 gear ratio, 75 kN / 30 m winch, deck, and rear hitch."
+tagline_ru = "Внедорожник 4x4 LandCruiser LV001, 3.22 т, 650 Н·м, 108 км/ч. Тяговая пара 5.20, лебёдка 75 кН (30 м), платформа и фаркоп."
+
+# === Cat 299D3 Pack (Workshop 3861655746) ===
+
+[cat299d3_jaune]
+price = 88000.0
+tagline = "7.83 t Cat 299D3 XE tracked loader (Yellow), 160 kW, 13.3 km/h. 135 kN track drive and 60 kN / 25 m rear winch; tools separate."
+tagline_ru = "Гусеничный мини-погрузчик Cat 299D3 XE (жёлтый), 7.83 т, 160 кВт, 13.3 км/ч. Тяга 135 кН и задняя лебёдка 60 кН (25 м); навесное отдельно."
+
+[cat299d3_noir]
+price = 88000.0
+tagline = "7.83 t Cat 299D3 XE tracked loader (Black), 160 kW, 13.3 km/h. 135 kN track drive and 60 kN / 25 m rear winch; tools separate."
+tagline_ru = "Гусеничный мини-погрузчик Cat 299D3 XE (чёрный), 7.83 т, 160 кВт, 13.3 км/ч. Тяга 135 кН и задняя лебёдка 60 кН (25 м); навесное отдельно."
+
+[cat299d3_noir_pg]
+price = 88000.0
+tagline = "7.83 t Cat 299D3 XE tracked loader (Camo Project Gravel), 160 kW, 13.3 km/h. 135 kN track drive and 60 kN / 25 m rear winch; tools separate."
+tagline_ru = "Гусеничный мини-погрузчик Cat 299D3 XE (камуфляж), 7.83 т, 160 кВт, 13.3 км/ч. Тяга 135 кН и задняя лебёдка 60 кН (25 м); навесное отдельно."
+
+[cat299d3_godet]
+price = 3800.0
+tagline = "460 kg 2.05 m toothed digging bucket for Cat 299D3. Reinforced biting edge for dense dirt and gravel."
+tagline_ru = "Зубчатый ковш 2.05 м (460 кг) для Cat 299D3. Усиленная режущая кромка для плотного грунта и щебня."
+
+# === Cat 299D3 Attachments (Workshop 3861656510) ===
+
+[cat299d3_godet_simple]
+price = 3500.0
+tagline = "402 kg 2.02 m smooth-edge bucket for Cat 299D3. Clean flat lip for grading pads and scooping loose material."
+tagline_ru = "Ковш с прямой кромкой 2.02 м (402 кг) для Cat 299D3. Ровный нож для планировки площадок и сыпучего грунта."
+
+[cat299d3_godet_machoire]
+price = 6500.0
+tagline = "766 kg 2.02 m hydraulic grapple bucket for Cat 299D3. Powered upper clamp handles rocks, brush, and debris."
+tagline_ru = "Гидравлический ковш-грейфер 2.02 м (766 кг) для Cat 299D3. Верхний прижим захватывает камни, ветки и мусор."
+
+[cat299d3_lame]
+price = 7500.0
+tagline = "679 kg hydraulic six-way dozer blade for Cat 299D3. Twin cylinders provide angle and tilt control for crisp grading."
+tagline_ru = "Шестиходовой гидравлический отвал (679 кг) для Cat 299D3. Два гидроцилиндра регулируют угол и перекос при планировке."
+
+[cat299d3_broyeur]
+price = 15000.0
+tagline = "2.04 t Cat HM418 heavy forestry mulcher for Cat 299D3. Twin-ram powered drum shreds heavy brush and clears land fast."
+tagline_ru = "Тяжёлый лесной мульчер Cat HM418 (2.04 т) для Cat 299D3. Приводной барабан с двумя гидроцилиндрами быстро расчищает заросли."
+
+# === Self-Propelled Chip Spreader (Workshop 3861656763) ===
+
+[gravillonneuse_std]
+price = 165000.0
+tagline = "18 t self-propelled 10 ft chip spreader, 4500 N-m, 39.6 km/h. Dual feed belts, rear truck hitch, and 420 L/s spreading hopper."
+tagline_ru = "Самоходный щебнераспределитель 10 футов, 18 т, 4500 Н·м, 39.6 км/ч. Два конвейера, сцепка под самосвал и бункер 420 л/с."
+
+[gravillonneuse_xl]
+price = 205000.0
+tagline = "18 t self-propelled 10/20 ft variable chip spreader, 4500 N-m, 39.6 km/h. Expanding dual-lane hopper draws up to 680 L/s."
+tagline_ru = "Самоходный щебнераспределитель 10/20 футов, 18 т, 4500 Н·м, 39.6 км/ч. Раздвижной бункер на две полосы с подачей 680 л/с."
+
+# === POLIC3 Trailer Pack (Workshop 3861657424) ===
+
+[remorque_plateau]
+price = 28000.0
+tagline = "2.45 t tandem flatbed trailer (12 t class). Three hydraulic drop sides and hydraulic landing jack for tools, pallets, and small gear."
+tagline_ru = "Двухосный бортовой прицеп 2.45 т (класс 12 т). Три гидравлических откидных борта и гидравлическая опорная стойка для оснастки и грузов."
+
+[remorque_porte_engins]
+price = 42000.0
+tagline = "4.72 t tandem equipment trailer (20 t class). Dual-wheel bogie and hydraulic loading ramps haul compact machines safely."
+tagline_ru = "Двухосный прицеп-трал 4.72 т (класс 20 т). Двускатные оси и гидравлические аппарели для перевозки компактной техники."
+
+# === LTM 1650-8.1 Mobile Crane (Workshop 3861658370) ===
+
+[proto_ltm1650_grue]
+price = 560000.0
+tagline = "256.1 t LTM 1650-8.1 mobile crane, 32000 N-m, 64.8 km/h. 27 hydraulic rams and coupler ready for ballast stacks and 20 m jib."
+tagline_ru = "Автокран LTM 1650-8.1, 256.1 т, 32000 Н·м, 64.8 км/ч. 27 гидроцилиндров, готов под наборный балласт и 20-метровый гусёк."
+
+[proto_ltm1650_charge_40t]
+price = 6500.0
+tagline = "40 t crane test load block for LTM 1650. Calibrated heavy weight for lift checks and rigging practice."
+tagline_ru = "Испытательный груз 40 т для LTM 1650. Калиброванный блок для проверки грузоподъёмности и строповки."
+
+[proto_ltm1650_plaque_20t]
+price = 8000.0
+tagline = "20 t LTM 1650 counterweight pair (2 x 10 t plates). Modular ballast slabs stack cleanly onto the base tray."
+tagline_ru = "Противовес 20 т для LTM 1650 (2 плиты по 10 т). Модульные балластные плиты для установки на базовый блок."
+
+[proto_ltm1650_bloc_lest]
+price = 10500.0
+tagline = "25 t LTM 1650 counterweight base block. Self-rigged bottom tray locks to the crane frame with twin hydraulic pins."
+tagline_ru = "Базовый блок противовеса 25 т для LTM 1650. Нижняя платформа фиксируется на кране двумя гидравлическими пальцами."
+
+[proto_ltm1650_charge_80t]
+price = 12000.0
+tagline = "80 t heavy dual-chain test load for LTM 1650. Serious proof-load block for full-ballast crane setups."
+tagline_ru = "Тяжёлый испытательный груз 80 т для LTM 1650. Рассчитан на двухцепную строповку при работе с полным балластом."
+
+[proto_ltm1650_bloc_40t]
+price = 16000.0
+tagline = "40 t LTM 1650 counterweight stack (4 x 10 t plates). Mid-heavy ballast bundle for long-radius picks."
+tagline_ru = "Балластный пакет 40 т для LTM 1650 (4 плиты по 10 т). Повышает устойчивость крана на большом вылете стрелы."
+
+[proto_ltm1650_bloc_65t]
+price = 24500.0
+tagline = "65 t LTM 1650 counterweight stack (6 x 10 t + 5 t). Maximum modular ballast pack for peak lift stability."
+tagline_ru = "Балластный пакет 65 т для LTM 1650 (6 плит по 10 т + 5 т). Максимальный набор противовесов для предельной устойчивости."
+
+[proto_ltm1650_flechette]
+price = 34000.0
+tagline = "7.86 t 20 m hydraulic fly jib for LTM 1650. Six-ram lattice extension on folding legs adds major height and reach."
+tagline_ru = "Гидравлический гусёк 20 м (7.86 т) для LTM 1650. Шестицилиндровая решётчатая секция на опорах резко увеличивает высоту и вылет."
+
+# === LYNX 966 (Workshop 3861683499) ===
+
+[kat966_1zu1_ec79]
+price = 160000.0
+tagline = "22.5 t wheel loader LYNX 966, 194 kW, 50.4 km/h. 243 kN rimpull with quick-attach bracket; buckets sold separately."
+tagline_ru = "Фронтальный погрузчик LYNX 966, 22.5 т, 194 кВт, 50.4 км/ч. Тяга 243 кН и быстросъёмная рама; ковши покупаются отдельно."
+
+[kat966_ec79_universal42]
+price = 7500.0
+tagline = "2.19 t 4.2 m3 general-purpose bucket with bolt-on edge for LYNX 966. Clean scraping for pads and loose stockpiles."
+tagline_ru = "Универсальный ковш 4.2 м³ (2.19 т) со сменной кромкой для LYNX 966. Чистая зачистка площадок и сыпучих куч."
+
+[kat966_ec79_standard]
+price = 8000.0
+tagline = "2.33 t 4.2 m3 standard general-purpose bucket for LYNX 966. Everyday earthmoving scoop for dirt and aggregate."
+tagline_ru = "Стандартный универсальный ковш 4.2 м³ (2.33 т) для LYNX 966. Рабочий ковш на каждый день для грунта и щебня."
+
+[kat966_ec79_fels40]
+price = 9500.0
+tagline = "2.66 t 4.0 m3 reinforced rock bucket for LYNX 966. Built tough for quarry banks and heavy stone."
+tagline_ru = "Усиленный скальный ковш 4.0 м³ (2.66 т) для LYNX 966. Рассчитан на тяжёлый камень и работу в забое."
+
+[kat966_ec79_kohle60]
+price = 10500.0
+tagline = "2.76 t 6.0 m3 high-volume coal bucket for LYNX 966. Tall 1.63 m walls move sand and light material rapidly."
+tagline_ru = "Угольный ковш 6.0 м³ (2.76 т) для LYNX 966. Высокие стенки 1.63 м ускоряют перевалку песка и лёгких грунтов."
+
+[kat966_ec79_gitter40]
+price = 12000.0
+tagline = "2.18 t 4.0 m3 rock grid bucket for LYNX 966. Screens fine dirt through while holding coarse stone."
+tagline_ru = "Решётчатый скальный ковш 4.0 м³ (2.18 т) для LYNX 966. Отсеивает мелкий грунт, удерживая крупные камни."
+
+[kat966_ec79_stahl70]
+price = 13500.0
+tagline = "3.60 t 7.0 m3 black steel heavy bucket for LYNX 966. Largest 3.26 m wide scoop for peak loader output."
+tagline_ru = "Усиленный стальной ковш 7.0 м³ (3.60 т) для LYNX 966. Самый вместительный ковш шириной 3.26 м для максимальной выработки."
+
+# === RockMaw RM490 Road Mill (Workshop 3861871538) ===
+
+[rockmaw_rm490]
+price = 315000.0
+tagline = "66 t tracked road mill and jaw crusher RockMaw RM490, 450 kW, 9.4 km/h. 1200 L/s crushing head (1x yield) with dual 5 m/s belts."
+tagline_ru = "Гусеничная дорожная фреза-дробилка RockMaw RM490, 66 т, 450 кВт, 9.4 км/ч. Дробление 1200 л/с (выход 1x) и два конвейера 5 м/с."
+
+# === JCB Tractors Pack (Workshop 3861978794) ===
+
+[fastrac_155_selectronic]
+price = 72000.0
+tagline = "6.52 t JCB Fastrac 155-65 Selectronic 4x4 tractor, 1050 N-m, 65.7 km/h. Fast suspended haul tractor with rear hitch."
+tagline_ru = "Трактор JCB Fastrac 155-65 Selectronic 4x4, 6.52 т, 1050 Н·м, 65.7 км/ч. Быстрый трактор с подвеской и задней сцепкой."
+
+[fastrac_4220_icon]
+price = 86000.0
+tagline = "7.58 t JCB Fastrac 4220 iCON 4x4 tractor, 1350 N-m, 60.7 km/h. Four-wheel steering gives tight turning radius with trailers."
+tagline_ru = "Трактор JCB Fastrac 4220 iCON 4x4, 7.58 т, 1350 Н·м, 60.7 км/ч. Полноуправляемое шасси 4WS для манёвров с прицепами."
+
+[fastrac_3230_xtra]
+price = 94000.0
+tagline = "8.61 t JCB Fastrac 3230 Xtra 4x4 tractor, 1450 N-m, 69.7 km/h. Stronger towing mass and higher road speed between sites."
+tagline_ru = "Трактор JCB Fastrac 3230 Xtra 4x4, 8.61 т, 1450 Н·м, 69.7 км/ч. Увеличенная масса и высокая скорость перегонов."
+
+[fastrac6300]
+price = 115000.0
+tagline = "11 t JCB Fastrac 6300 4x4 tractor, 2050 N-m, 66.7 km/h. Heavy-duty chassis with four-wheel steering and rear tow pin."
+tagline_ru = "Тяжёлый трактор JCB Fastrac 6300 4x4, 11 т, 2050 Н·м, 66.7 км/ч. Мощная рама, полноуправляемое шасси 4WS и сцепка."
+
+[fastrac_8330_icon]
+price = 125000.0
+tagline = "11.25 t flagship JCB Fastrac 8330 iCON 4x4 tractor, 2150 N-m, 70.7 km/h. Top agricultural haul tractor for heavy site trailers."
+tagline_ru = "Флагманский трактор JCB Fastrac 8330 iCON 4x4, 11.25 т, 2150 Н·м, 70.7 км/ч. Максимальная тяга для тяжёлых строительных прицепов."
+
+[fastrac_two]
+price = 145000.0
+tagline = "5 t JCB Fastrac Two speed-record tractor, 2400 N-m, 216 km/h. Rear-wheel-drive 6-speed 2019 world-record showpiece (no hitch)."
+tagline_ru = "Рекордный трактор JCB Fastrac Two, 5 т, 2400 Н·м, 216 км/ч. Заднеприводная 6-ступенчатая машина рекорда скорости 2019 года (без сцепки)."

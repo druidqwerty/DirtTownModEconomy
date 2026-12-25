@@ -7,7 +7,7 @@ Works on Python 3.10+ without requiring third-party packages:
   - UTF-8 without BOM
   - No duplicate sections or duplicate keys
   - Strict string escaping & no control characters
-  - Exact 1-to-1 parity with all Workshop mod.toml [[item]] entries (38 mods / 126 items)
+  - Exact 1-to-1 parity with all Workshop mod.toml [[item]] entries (61 mods / 257 items)
   - Price family monotonicity & equality rules
 """
 
@@ -25,8 +25,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CONFIG = PROJECT_ROOT / "config" / "mod_shop_prices.toml"
 DEFAULT_WORKSHOP = Path(r"G:\Steam\steamapps\workshop\content\5275590")
 
-EXPECTED_MOD_COUNT = 38
-EXPECTED_ITEM_COUNT = 126
+EXPECTED_MOD_COUNT = 61
+EXPECTED_ITEM_COUNT = 257
 
 REQUIRED_SETTINGS: Dict[str, type | Tuple[type, ...]] = {
     "enabled": bool,
@@ -460,6 +460,98 @@ def main() -> int:
         "godet_tranchee_s70", "nacelle_pelle_s70", "godet_curage_s70", "dent_deroctage_s70",
         "godet_trapeze_s70", "godet_hd_s70", "rateau_forest_s70", "poutre_nivel_s70",
         "godet_gde_cap_s70", "jawbone_s70", "graptor_s70", "pince_tri_s70", "fraise_s70",
+    ])
+
+    # v1.1.1 packs (23 new mods / 131 items)
+    check_lt("Liebherr excavators R 936..R 956 Polypes", [
+        "pelle_jaune", "liebherr_r938", "pelle_longue_jaune",
+        "liebherr_r956", "r956_long_reach", "r956_grappin",
+    ])
+    check_lt("Liebherr PR 736..776 dozers", ["pr736", "pr746", "pr756", "pr766", "pr776"])
+    check_lt("Liebherr LR 626/636 crawler loaders", ["lr626_cp", "lr626", "lr636_cp", "lr636"])
+    check_eq("LR general-purpose bucket parity", ["lr_godet_depart", "lr_godet_standard"])
+    check_lt("LR crawler loader buckets", [
+        "lr_godet_standard", "lr_godet_nivellement", "lr_godet_dents",
+        "lr_godet_leger", "lr_godet_roche", "lr_godet_grille",
+    ])
+    check_lt("Chargeuses XP wheel loaders", [
+        "chargeuse_moyenne", "chargeuse_grande", "chargeuse_carriere",
+    ])
+    check_lt("Chargeuses XP buckets", ["godet_moyenne", "godet_grande", "godet_carriere"])
+    check_eq("XP 550 bucket parity", ["godet_xp550", "godet_moyenne"])
+    check_eq("XP 566 bucket parity", ["godet_xp566", "godet_grande"])
+    check_eq("XP 586 bucket parity", ["godet_xp586", "godet_carriere"])
+    check_lt("Heavy excavator buckets PC700/R970/CX750D", [
+        "pc700_godet_capacite", "r970_godet_hd", "cx750d_godet_me", "r970_godet_pince",
+    ])
+    check_lt("Attachment Pack S70 excavator tools", [
+        "s70_fourches", "s70_tranchee", "s70_trapeze", "s70_rateau", "s70_dent",
+        "s70_reglage", "s70_roche", "s70_curage", "s70_tariere", "s70_godet_pouce",
+        "s70_marteau", "s70_pince", "s70_grappin", "s70_fraise",
+    ])
+    check_lt("Attachment Pack wheel loader tools", [
+        "ch_crochet", "ch_fourches", "ch_dent", "ch_reglage", "ch_trapeze",
+        "ch_grand_lame", "ch_leger", "ch_balayeuse", "ch_grumes", "ch_4en1", "ch_broyeur",
+    ])
+    check_lt("MAZ-537 8x8 family", [
+        "maz537_tractor", "maz537_winch_tractor", "maz537_dump_truck", "maz537_crane",
+    ])
+    check_lt("Trailers (POLIC3 + MAZ-537)", [
+        "remorque_plateau", "remorque_porte_engins", "maz537_dump_trailer", "chmzap_trailer",
+    ])
+    check_lt("Bobcat vehicles", [
+        "bc_e10", "bc_s70", "bc_l28", "bc_e35", "bc_s650", "bc_t770", "bc_e245",
+    ])
+    check_lt("Bobcat attachments", [
+        "bc_e10_godet", "bc_e35_godet", "bc_godet_s70", "bc_godet_s70_lisse",
+        "bc_fourches", "bc_pousse_neige", "bc_godet", "bc_tariere", "bc_grappin",
+        "bc_balayeuse", "bc_trancheuse", "bc_brise_roche", "bc_e245_marteau",
+    ])
+    check_eq("S70 1650 kg breaker parity", ["s70_marteau", "bc_e245_marteau"])
+    check_lt("Land Cruiser 79 Pack", ["fc889_dtch", "fc889_lv001"])
+    check_eq("Cat 299D3 XE liveries equal", [
+        "cat299d3_jaune", "cat299d3_noir", "cat299d3_noir_pg",
+    ])
+    check_lt("Cat 299D3 attachments", [
+        "cat299d3_godet_simple", "cat299d3_godet", "cat299d3_godet_machoire",
+        "cat299d3_lame", "cat299d3_broyeur",
+    ])
+    check_lt("Gravillonneuse std < xl", ["gravillonneuse_std", "gravillonneuse_xl"])
+    check_lt("LTM 1650 ballasts & fly jib", [
+        "proto_ltm1650_plaque_20t", "proto_ltm1650_bloc_lest",
+        "proto_ltm1650_bloc_40t", "proto_ltm1650_bloc_65t", "proto_ltm1650_flechette",
+    ])
+    check_lt("LTM 1650 test loads", ["proto_ltm1650_charge_40t", "proto_ltm1650_charge_80t"])
+    check_lt("LTM 1650 crane vs LTM 11200 tiers", ["ltm_t5", "proto_ltm1650_grue", "crane"])
+    check_lt("LYNX 966 < LYNX 992 < LYNX 992 Chains", [
+        "kat966_1zu1_ec79", "kat992_1zu1_f60d", "kat992_f60d_ketten",
+    ])
+    check_lt("LYNX 966 buckets", [
+        "kat966_ec79_universal42", "kat966_ec79_standard", "kat966_ec79_fels40",
+        "kat966_ec79_kohle60", "kat966_ec79_gitter40", "kat966_ec79_stahl70",
+    ])
+    check_lt("LYNX 992 buckets", [
+        "kat992_f60d_standard", "kat992_f60d_fels145",
+        "kat992_f60d_gitter115", "kat992_f60d_kohle245",
+    ])
+    check_lt("LYNX 966 max bucket < LYNX 992 min bucket", [
+        "kat966_ec79_stahl70", "kat992_f60d_standard",
+    ])
+    check_lt("JCB Fastrac 155..Two", [
+        "fastrac_155_selectronic", "fastrac_4220_icon", "fastrac_3230_xtra",
+        "fastrac6300", "fastrac_8330_icon", "fastrac_two",
+    ])
+    check_lt("Heavy dozers D11 < PR 776 < KAT Rampart", [
+        "cat_d11_dozer", "pr776", "kat_rampart",
+    ])
+    check_lt("Heavy mining shovels CAT 8200 < Cat 6090 FS < R 9800 HD", [
+        "cat8200", "cat6090_tripower", "r9800_hd_standard",
+    ])
+    check_lt("Dump trucks GH 290 < 379 Dump < Tatra 813", [
+        "gh_dump_truck", "keemm4_379_dump", "tatra813_drtikol",
+    ])
+    check_lt("Rock crushers & mills TR-300 < RockMaw RM490 < JC1813 High", [
+        "basalto_tr300", "rockmaw_rm490", "devon_jc1813_classic_high",
     ])
 
     print(f"[INFO] Workshop mods: {len(mod_files)} | Workshop items: {len(ws_items)} | Config items: {len(cfg_items)}")

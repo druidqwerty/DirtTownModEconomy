@@ -1,5 +1,5 @@
 ========================================================================
-Dirt Town: Mod Economy v1.1.0 — Installation & Configuration Guide
+Dirt Town: Mod Economy v1.1.1 — Installation & Configuration Guide
 ========================================================================
 
 [ENGLISH]
@@ -18,9 +18,9 @@ What it does:
 - Makes all modded vehicles, heavy machinery, cranes, crushers, conveyors,
   and attachments purchasable in the in-game Forward Station Shop instead
   of spawning for free.
-- Includes hand-balanced prices (-30% vehicles / -25% attachments in v1.0.3)
-  and EN/RU shop descriptions for 126 mod items across 38 popular Steam
-  Workshop packs, plus automatic fallback pricing for future Workshop mods.
+- Includes hand-balanced prices and EN/RU shop descriptions for 257 mod
+  items across 61 popular Steam Workshop packs (all listed Steam Workshop
+  dependencies are OPTIONAL), plus automatic pricing for any other mods.
 - Per-category percentage pricing (vehicles, trailers, attachments), in-game
   Sell button for modded vehicles & attachments (80% of recorded purchase
   price with HMAC anti-abuse), 3-minute Test Drive for modded vehicles (5%
@@ -41,7 +41,7 @@ Install — Option 1 (Recommended: from Steam Workshop folder):
 
 Install — Option 2 (Alternative: from GitHub Releases archive):
 1. Switch Dirt Town to the "staging4" branch in Steam (see above).
-2. Download DirtTownModEconomy-v1.1.0-win64.zip from:
+2. Download DirtTownModEconomy-v1.1.1-win64.zip from:
    https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
 3. Extract BOTH VERSION.dll and mod_shop_prices.toml next to dirttown.exe.
 
@@ -88,9 +88,9 @@ Uninstall / Save-Guard:
 - Делает всю технику, краны, дробилки, конвейеры и навесное оборудование
   из модов Steam Workshop платными в магазине передовой станции вместо
   бесплатного спавна.
-- Содержит вручную сбалансированные цены (в v1.0.3 снижены на -30% для
-  техники и -25% для обвесов) и описания (EN/RU) для 126 позиций из 38
-  модов Workshop, а также авторасчёт цены для любых новых модов.
+- Содержит вручную сбалансированные цены и описания (EN/RU) для 257
+  позиций из 61 популярного мода Workshop (все зависимости в Steam
+  Workshop ОПЦИОНАЛЬНЫ), а также авторасчёт цены для любых других модов.
 - Процентная настройка цен по категориям (техника, прицепы, обвесы),
   продажа модовой техники и обвесов из магазина за 80% от цены покупки
   (с HMAC-защитой от абьюза), 3-минутный тест-драйв модовой техники за 5%
@@ -110,7 +110,7 @@ Uninstall / Save-Guard:
 
 Установка — Способ 2 (альтернативный: архив с GitHub Releases):
 1. Переключите Dirt Town на ветку «staging4» в Steam (инструкция выше).
-2. Скачайте DirtTownModEconomy-v1.1.0-win64.zip с:
+2. Скачайте DirtTownModEconomy-v1.1.1-win64.zip с:
    https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
 3. Распакуйте ОБА файла (VERSION.dll и mod_shop_prices.toml) рядом с dirttown.exe.
 

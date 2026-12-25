@@ -18,13 +18,12 @@ description=[/olist]
 description=
 description=[h2]Основные возможности[/h2]
 description=[list]
-description=[*][b]126 сбалансированных позиций из 38 модов Workshop:[/b] экскаваторы, драглайн, роторный экскаватор, бульдозеры, грейдеры, погрузчики, самосвалы, внедорожники, дробилки, конвейеры, автокраны, тралы, мосты, стропы и паки навесного (S70, RL586, L350H, KAT 895, HX-90).
-description=[*][b]Обновлённые цены (v1.0.3: -30% техника, -25% обвесы):[/b] от [b]550 кр[/b] (мини-отвал) и [b]2 200–36 000 кр[/b] (обвесы S70, захваты, фрезы) до [b]52k–415k кр[/b] (лёгкая и тяжёлая техника) и [b]545k–1.295M кр[/b] (эндгейм-гиганты).
-description=[*][b]Процентная настройка по категориям:[/b] в [code]mod_shop_prices.toml[/code] (или [code].local.toml[/code]) задавайте [code]vehicle_price_percent[/code], [code]trailer_price_percent[/code] и [code]attachment_price_percent[/code] ([code]100[/code] = стандарт, [code]75[/code] = -25%, [code]150[/code] = +50%, [code]0[/code] = бесплатно), плюс [code]price_multiplier[/code], язык и [code]free = true[/code] на отдельные позиции.
-description=[*][b]Продажа модовой техники и обвесов (80% от цены покупки):[/b] кнопка продажи в магазине (2 клика) с HMAC-защитой истории покупок, запретом продажи выведенной на карту техники и анти-арбитражем в коопе (ванильную технику продать нельзя).
-description=[*][b]Тест-драйв модовой техники (3 мин за 5%, без обвесов):[/b] кнопка аренды во вкладке «Машины» с таймером и «Завершить» — не попадает в сейвы и [code]owned.toml[/code], безопасно отцепляет обвесы при возврате и контролируется хостом v1.1.0+ в коопе.
-description=[*][b]Синхронизация с хостом v2:[/b] все подключившиеся игроки с модом автоматически прислушиваются к настройкам экономики, продажи и тест-драйва хоста, сохраняя свой язык; после выхода возвращается локальный конфиг.
-description=[*][b]Автоцены для будущих модов:[/b] новые подписки Workshop оцениваются автоматически по их реальным ТТХ из [code].toml[/code].
+description=[*][b]257 сбалансированных позиций из 61 мода Workshop:[/b] экскаваторы (Cat 6090 FS, Liebherr R 936–R 9800), драглайн, роторный, бульдозеры (Cat D11, PR 736–776), грейдеры, погрузчики (LYNX 966/992, LR 626/636, Chargeuses XP, Volvo, MASSFORGE), самосвалы, МАЗ-537, JCB Fastrac, Bobcat, Cat 299D3, дробилки (RockMaw RM490, Vertex), распределители, краны (LTM 11200/1650), прицепы/тралы, мосты и 120+ обвесов ([b]550 кр – 1.295M кр[/b]).
+description=[*][b]Зависимости опциональны![/b] 61 мод в блоке «Необходимые предметы» — [b]необязательны[/b]: это лишь список паков с ручным балансом цен и RU/EN описаниями. Подписываться на них не нужно — аддон работает с любым набором и автоматически ставит цены для любых других модов!
+description=[*][b]Настройка в % по категориям:[/b] [code]vehicle_price_percent[/code], [code]trailer_price_percent[/code], [code]attachment_price_percent[/code] ([code]100[/code] = база, [code]0[/code] = бесплатно), [code]price_multiplier[/code], язык и [code]free = true[/code] в [code]mod_shop_prices.toml[/code] / [code].local.toml[/code].
+description=[*][b]Продажа (80% от цены покупки):[/b] кнопка продажи модовой техники и обвесов в магазине (2 клика) с HMAC-защитой истории покупок, запретом продажи выведенной на карту техники и анти-арбитражем в коопе (ваниль не продаётся).
+description=[*][b]Тест-драйв (3 мин за 5%, без обвесов):[/b] аренда модовой техники во вкладке «Машины» с таймером и «Завершить» — не попадает в сейвы и [code]owned.toml[/code], безопасно отцепляет обвесы и контролируется хостом v1.1.0+.
+description=[*][b]Синк хоста v2:[/b] мод-друзья автоматически принимают цены, правила продажи и тест-драйва хоста, сохраняя свой язык; при выходе возвращается локальный конфиг.
 description=[/list]
 description=
 description=[h2]Установка — Способ 1 (основной: из папки Steam Workshop)[/h2]
@@ -36,7 +35,7 @@ description=[/olist]
 description=
 description=[h2]Способ 2 (альтернативный: с GitHub Releases)[/h2]
 description=[olist]
-description=[*]Скачайте [b]DirtTownModEconomy-v1.1.0-win64.zip[/b] (уберите точку в начале): [code].github.com/druidqwerty/DirtTownModEconomy/releases/latest[/code]
+description=[*]Скачайте [b]DirtTownModEconomy-v1.1.1-win64.zip[/b] (уберите точку в начале): [code].github.com/druidqwerty/DirtTownModEconomy/releases/latest[/code]
 description=[*]Распакуйте [code]VERSION.dll[/code] и [code]mod_shop_prices.toml[/code] рядом с [code]dirttown.exe[/code] (та же CI-сборка с SLSA Build Provenance и [code]SHA256SUMS.txt[/code]).
 description=[/olist]
 description=
@@ -52,7 +51,7 @@ description=[*][b]Требуемый билд:[/b] Dirt Town [code]0.2.0[/code] 
 description=[*][b]Открытый код (GitHub Actions CI):[/b] строго [code]KERNEL32.dll[/code] — без хуков DirectX, оверлеев и сторонней сети; публичная сборка с SLSA Build Provenance.
 description=[*][b]SHA-256 (v1.1.0 CI VERSION.dll):[/b] [code]58104547D9A00232F5688342DD80AF8C710B62BF76A6F4F7A8897C1C1199E900[/code] (ZIP: [code]8087987D9EDA8D342943880577F4EF63F106FC538D43524B5461E28F0596E0B5[/code], SLSA Build Provenance)
 description=[*][b]VirusTotal (архив v1.0.0):[/b] [url=https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e]1/65 (64/65 чисто)[/url] — ложная эвристика ([code]Tamiza: Heur.Win32.DllSideload.ProxyHijack[/code]) на неподписанную прокси-[code]VERSION.dll[/code] (как у BepInEx/UE4SS/ReShade; 17 строк в [code]src/version_proxy.cpp[/code]).
-description=[*][b]Исходники, 126 цен и лог изменений (уберите точку в начале):[/b] [code].github.com/druidqwerty/DirtTownModEconomy[/code]
+description=[*][b]Исходники, 257 цен и лог изменений (уберите точку в начале):[/b] [code].github.com/druidqwerty/DirtTownModEconomy[/code]
 description=[/list]
 description=
 description=© 2026 druidqwerty. Лицензия MIT.

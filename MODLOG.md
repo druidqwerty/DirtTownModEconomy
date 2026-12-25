@@ -1,5 +1,21 @@
 # MODLOG — Dirt Town: Mod Economy
 
+## v1.1.1 (2026-12-25)
+
+### +23 New Steam Workshop Modpacks (+131 Items → 61 Mods / 257 Items) & Optional Workshop Dependencies
+- **Full Workshop Inventory & Spec Extraction (`61` equipment mods / `257` items):**
+  - Cross-referenced all 77 numeric Workshop folders against live `run.20261225-030713.30640.log` (`station: lists mod item`) and raw `.toml` bodies: `38` existing mods (`126` items) + **`23` new equipment mods (`131` new items: `50` vehicles, `77` attachments, `4` trailers)**, strictly excluding `15` pure map mods and our own mod `3862247526`.
+  - Hand-balanced all 131 new items (`$900 – $960,000 cr`, overall `min=$550`, `max=$1,295,000`, `sum=$35,293,050`) against our `v1.0.3` post-cut economy anchors with 100% factual EN/RU taglines: Cat 6090 FS Mining Shovel, LTM 1650-8.1 Mobile Crane + ballasts/loads/jib, LYNX 966 & 992, Cat D11 Mining Dozer, RockMaw RM490 Road Mill, Liebherr Dozer Pack PR 736–776, Liebherr Excavator Pack R 936–956, Liebherr LR 626/636 Crawler Loaders & Buckets, Chargeuses XP, MAZ-537 8x8 Pack & Crane, Bobcat Pack (20 items), Cat 299D3 Pack & Attachments, Self-Propelled Chip Spreader, POLIC3 Trailer Pack, Land Cruiser 79 Pack, GH 290 D26 K 6x4, JCB Fastrac Pack, Attachment Pack (25 tools), and Excavator Buckets R970/PC700/CX750D.
+  - Updated `tools/verify_prices.py` (`EXPECTED_MOD_COUNT = 61`, `EXPECTED_ITEM_COUNT = 257`, +32 new family monotonicity/parity rules covering 131/131 new items) and byte-synced `config/mod_shop_prices.toml` ↔ `workshop/content/mod_shop_prices.toml`.
+- **Optional Steam Workshop Dependencies (`workshop/dependencies.txt` & `workshop/dt_wsupload.py`):**
+  - Generated `workshop/dependencies.txt` with all 61 covered equipment Workshop IDs (excluding `3862247526` and all 15 map mods) and added `--deps`, `--deps-only`, `--deps-file`, unknown-flag rejection, self-dependency guard, and `SteamAPI_Shutdown()` cleanup on AppID mismatch in `workshop/dt_wsupload.py`.
+  - Clearly documented across Steam Workshop (EN & RU), `README.md`, `INSTALL.txt`, and `docs/BOOSTY_1.0.0.md` that all 61 Workshop Required Items are **optional** because the mod automatically estimates prices for any other Workshop mods.
+- **Verification (`v1.1.1`):**
+  - Independent audit (`critic-6`, Neon XHigh): verified all 131 prices/specs, all 61 WIDs, and `steam_api64.dll` ABI; caught 3 MEDIUM tagline inaccuracies (`remorque_plateau`, `chmzap_trailer`, `chargeuse_*`) + 4 LOW polishes; all fixed and re-verified → **`Verdict: PASS`**.
+  - `python tools/verify_prices.py` (live Workshop scan `61` mods / `257` items), `--ci`, `py_compile`, and `test_mod_economy.exe` (`13/13`) all **100% PASS**.
+
+---
+
 ## v1.1.0 (2026-12-25)
 
 ### In-Game Mod Sell (`80%` + HMAC Ledger), 3-Minute Test Drive (`5%`, Vehicles Only), Anti-Abuse & Co-op Sync v2
