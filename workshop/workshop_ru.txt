@@ -50,7 +50,7 @@ description=[h2]Информация и безопасность[/h2]
 description=[list]
 description=[*][b]Требуемый билд:[/b] Dirt Town [code]0.2.0[/code] [b]staging4[/b] (билд [code]20263572033[/code]+).
 description=[*][b]Открытый код (GitHub Actions CI):[/b] строго [code]KERNEL32.dll[/code] — без хуков DirectX, оверлеев и сторонней сети; публичная сборка с SLSA Build Provenance.
-description=[*][b]SHA-256 (v1.1.1 CI VERSION.dll):[/b] [code]B36A42D46B17AE13BD70F1D8AD55F8F0E05BD77773ED4A5C3EA1D29459CEAB90[/code] (ZIP: [code]04D492E6377716EFBB8D1AA76B67C6B04E111C36DD4BE95BF22F59651BF95578[/code], SLSA Build Provenance)
+description=[*][b]SHA-256 (v1.1.2 CI VERSION.dll):[/b] [code]E70D3DF27F3A05CE52516412516E4B962227CE9617C86102808DB4DCF529F8DD[/code] (ZIP: [code]CD49E9405284A0BA5C91B316A3DDFA8E30545A3C0EC1C6EF37D435E55D4A6744[/code], SLSA Build Provenance)
 description=[*][b]VirusTotal (архив v1.0.0):[/b] [url=https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e]1/65 (64/65 чисто)[/url] — ложная эвристика ([code]Tamiza: Heur.Win32.DllSideload.ProxyHijack[/code]) на неподписанную прокси-[code]VERSION.dll[/code] (как у BepInEx/UE4SS/ReShade; 17 строк в [code]src/version_proxy.cpp[/code]).
 description=[*][b]Исходники, 257 цен и лог изменений (уберите точку в начале):[/b] [code].github.com/druidqwerty/DirtTownModEconomy[/code]
 description=[/list]
