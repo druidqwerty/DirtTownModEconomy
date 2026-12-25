@@ -53,7 +53,7 @@ description=[h2]Info & Security[/h2]
 description=[list]
 description=[*][b]Required build:[/b] Dirt Town [code]0.2.0[/code] [b]staging4[/b] (build [code]20263572033[/code]+).
 description=[*][b]Minimal & Open Source (GitHub Actions CI):[/b] Imports strictly [code]KERNEL32.dll[/code] only — no DirectX hooks, no overlays, no external sockets. Publicly built via GitHub Actions with SLSA Build Provenance.
-description=[*][b]SHA-256 (v1.1.0 CI VERSION.dll):[/b] [code]58104547D9A00232F5688342DD80AF8C710B62BF76A6F4F7A8897C1C1199E900[/code] (ZIP: [code]8087987D9EDA8D342943880577F4EF63F106FC538D43524B5461E28F0596E0B5[/code], SLSA Build Provenance attested)
+description=[*][b]SHA-256 (v1.1.1 CI VERSION.dll):[/b] [code]B36A42D46B17AE13BD70F1D8AD55F8F0E05BD77773ED4A5C3EA1D29459CEAB90[/code] (ZIP: [code]04D492E6377716EFBB8D1AA76B67C6B04E111C36DD4BE95BF22F59651BF95578[/code], SLSA Build Provenance attested)
 description=[*][b]VirusTotal (v1.0.0 reference ZIP):[/b] [url=https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e]1/65 (64/65 clean)[/url] — single false-positive heuristic ([code]Tamiza: Heur.Win32.DllSideload.ProxyHijack[/code]) on unsigned [code]VERSION.dll[/code] export forwarding (same mechanism as BepInEx/UE4SS/ReShade; full 17-line proxy source in [code]src/version_proxy.cpp[/code]).
 description=[*][b]Source code, 257-item price list & changelog (remove the leading dot):[/b] [code].github.com/druidqwerty/DirtTownModEconomy[/code]
 description=[/list]
