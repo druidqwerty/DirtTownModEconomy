@@ -1,6 +1,6 @@
 # ==============================================================================
 # Dirt Town Mod Economy — Balanced Shop Prices & Taglines
-# Covers all 61 subscribed Steam Workshop mods (274 items) for AppID 5275590.
+# Covers all 62 supported Steam Workshop mods (276 items) for AppID 5275590.
 # Place overrides in mod_shop_prices.local.toml (same folder) to customize
 # individual prices or settings without losing defaults on updates.
 # Encoding: UTF-8 without BOM.
@@ -838,6 +838,20 @@ tagline_ru = "Съёмный ковш 7 м³ для Scoop Rouge 17T. Широк�
 price = 265000.0
 tagline = "Tracked mobile rock crusher, 190 kW. Compact crawler head pulverizes rock right on the bench."
 tagline_ru = "Гусеничная мобильная дробилка TR-300, 190 кВт. Измельчает скальную породу прямо на уступе."
+
+# ------------------------------------------------------------------------------
+# TA 230 XL Articulated Dump Truck (Workshop 3861039981) — 2 items
+# ------------------------------------------------------------------------------
+
+[ta230]
+price = 185000.0
+tagline = "27.5 t TA 230 XL 6x6 articulated dump truck, 340 kW, 56.9 km/h. 290 kN rimpull, enlarged 26.5/33.4 m3 XL bed, and rear pin hitch."
+tagline_ru = "Шарнирно-сочленённый самосвал TA 230 XL 6x6, 27.5 т, 340 кВт, 56.9 км/ч. Тяга 290 кН, увеличенный кузов 26.5/33.4 м³ и задняя сцепка."
+
+[ta230_camo]
+price = 185000.0
+tagline = "27.5 t TA 230 XL 6x6 articulated dump truck (POLIC3 Camo), 340 kW, 56.9 km/h. 290 kN rimpull, 26.5/33.4 m3 XL bed, and rear pin hitch."
+tagline_ru = "Шарнирно-сочленённый самосвал TA 230 XL 6x6 (камуфляж POLIC3), 27.5 т, 340 кВт, 56.9 км/ч. Тяга 290 кН, кузов 26.5/33.4 м³ и задняя сцепка."
 
 # ------------------------------------------------------------------------------
 # G 350 d | Station Wagon 4.5 Pack (Workshop 3862313240) — 8 items

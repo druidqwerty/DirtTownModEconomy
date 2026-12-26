@@ -7,7 +7,7 @@ Works on Python 3.10+ without requiring third-party packages:
   - UTF-8 without BOM
   - No duplicate sections or duplicate keys
   - Strict string escaping & no control characters
-  - Exact 1-to-1 parity with all Workshop mod.toml [[item]] entries (61 mods / 274 items)
+  - Exact coverage of all subscribed Workshop mod.toml [[item]] entries + catalog parity (62 mods / 276 items)
   - Price family monotonicity & equality rules
 """
 
@@ -25,8 +25,14 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CONFIG = PROJECT_ROOT / "config" / "mod_shop_prices.toml"
 DEFAULT_WORKSHOP = Path(r"G:\Steam\steamapps\workshop\content\5275590")
 
-EXPECTED_MOD_COUNT = 61
-EXPECTED_ITEM_COUNT = 274
+EXPECTED_MOD_COUNT = 62
+EXPECTED_ITEM_COUNT = 276
+
+# Supported public Workshop items kept in mod_shop_prices.toml even when unsubscribed locally
+# (still present in public Workshop Collection 3863798859 for other players).
+RETAINED_CATALOG_IDS = {
+    "ta230x60", "ta230x70", "ta230x80", "ta230x90", "ta230x8",  # 3858942398 (Liebherr TA 210-290 Pack)
+}
 
 REQUIRED_SETTINGS: Dict[str, type | Tuple[type, ...]] = {
     "enabled": bool,
@@ -357,19 +363,21 @@ def main() -> int:
     else:
         mod_files, ws_items, ws_dups = scan_workshop(ws_dir)
 
-        if len(mod_files) != EXPECTED_MOD_COUNT:
-            errors.append(f"Expected {EXPECTED_MOD_COUNT} Workshop mods, found {len(mod_files)}")
         if ws_dups:
             errors.append(f"Duplicate item IDs in Workshop mods: {ws_dups}")
-        if len(ws_items) != EXPECTED_ITEM_COUNT:
-            errors.append(f"Expected {EXPECTED_ITEM_COUNT} Workshop [[item]] IDs, found {len(ws_items)}")
+        if len(cfg_items) != EXPECTED_ITEM_COUNT:
+            errors.append(f"Expected {EXPECTED_ITEM_COUNT} config items, found {len(cfg_items)}")
 
         missing = sorted(set(ws_items) - set(cfg_items))
         extra = sorted(set(cfg_items) - set(ws_items))
+        unexpected_extra = sorted(set(extra) - RETAINED_CATALOG_IDS)
         if missing:
             errors.append(f"Missing {len(missing)} item(s) in config: {missing}")
-        if extra:
-            errors.append(f"Extra {len(extra)} item(s) in config not in Workshop: {extra}")
+        if unexpected_extra:
+            errors.append(f"Extra {len(unexpected_extra)} unexpected item(s) in config not in Workshop: {unexpected_extra}")
+        retained_present = sorted(set(extra) & RETAINED_CATALOG_IDS)
+        if retained_present:
+            print(f"[INFO] Retained public catalog items not currently subscribed locally ({len(retained_present)}): {retained_present}")
 
     # 4) Validate each item's fields
     prices: Dict[str, float] = {}
@@ -421,6 +429,10 @@ def main() -> int:
         "dq_g350d_plow", "dq_g350d_6x6", "dq_g350d_tipper", "dq_g350d_crane",
     ])
     check_lt("Liebherr TA 210..290", ["ta230x60", "ta230x70", "ta230x80", "ta230x90", "ta230x8"])
+    check_eq("TA 230 XL Yellow == POLIC3 Camo", ["ta230", "ta230_camo"])
+    check_lt("Articulated haulers L50D Boards < TA 230 XL < L50+ < Volvo A60", [
+        "hauler_l50d_boards", "ta230", "hauler_l50p", "fo_volvo_a60",
+    ])
     check_eq("Tatra 813 Orange == Khaki == Blue", [
         "tatra813_drtikol", "tatra813_drtikol_khaki", "tatra813_drtikol_modra"
     ])

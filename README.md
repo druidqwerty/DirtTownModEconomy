@@ -1,4 +1,4 @@
-# Dirt Town: Mod Economy (`v1.2.2`)
+# Dirt Town: Mod Economy (`v1.2.3`)
 
 [![Build, Test & Attest Release](https://github.com/druidqwerty/DirtTownModEconomy/actions/workflows/release.yml/badge.svg)](https://github.com/druidqwerty/DirtTownModEconomy/actions/workflows/release.yml)
 [![Support on Boosty](https://raw.githubusercontent.com/druidqwerty/DirtTownModEconomy/1272b7e5d932eeaf730ded8424778f5606591219/docs/banner.png)](https://boosty.to/lrgpp)
@@ -6,9 +6,9 @@
 > Free and open source. The code is written by an AI; the direction, the testing and the time are mine. If the mod made your game better: [support on Boosty](https://boosty.to/lrgpp).
 
 - **Steam Workshop (Guide-Only Page):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
-- **GitHub Releases (`v1.2.2`, Official CI Builds):** https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.2.2
+- **GitHub Releases (`v1.2.3`, Official CI Builds):** https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.2.3
 - **Required Game Build:** **`staging4` (Staging 4)** test branch in Steam (see switching guide below)
-- **Optional Vehicle Packs Collection (61 Mods / 274 Items):** https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859 — all 61 vehicle packs with hand-balanced prices & EN/RU descriptions (**100% optional** — Mod Economy works with any subset and automatically prices any other Workshop vehicle mods!)
+- **Optional Vehicle Packs Collection (62 Mods / 276 Items):** https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859 — all 62 vehicle packs with hand-balanced prices & EN/RU descriptions (**100% optional** — Mod Economy works with any subset and automatically prices any other Workshop vehicle mods!)
 
 ![Dirt Town: Mod Economy Cover](docs/cover.jpg)
 
@@ -21,7 +21,7 @@ In Dirt Town (`0.2.0` **`staging4`**, build `20263572033`), `Game::is_owned()` u
 **Dirt Town: Mod Economy** solves this cleanly via a minimal, open-source `VERSION.dll` proxy (`KERNEL32.dll`-only, 17 standard exports forwarded to `System32\version.dll`):
 
 - **Full In-Game Shop Integration:** Injects balanced prices and localized **EN / RU** taglines directly into the engine's native `shop.toml` parser (`parse_shop`), automatically displaying modded items under the **MACHINES** and **ATTACHMENTS** tabs with their native mod thumbnails (`mod-pictures/`).
-- **274 Hand-Balanced Items across 61 Workshop Modpacks:** Calibrated against Dirt Town's vanilla economy and each item's real specs (operating mass, engine kW/torque, rimpull, container volume m³, crusher yield/speed, intake L/s, hydraulic complexity, and operator electronics) — `550 – 1,295,000 cr` across vehicles, trailers, cranes, crushers, spreaders, tractors, and attachments. *(Gathered in an optional [Steam Workshop Collection](https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859) — the mod works with any subset and automatically prices any other Workshop vehicle mods!)*
+- **276 Hand-Balanced Items across 62 Workshop Modpacks:** Calibrated against Dirt Town's vanilla economy and each item's real specs (operating mass, engine kW/torque, rimpull, container volume m³, crusher yield/speed, intake L/s, hydraulic complexity, and operator electronics) — `550 – 1,295,000 cr` across vehicles, trailers, cranes, crushers, spreaders, tractors, and attachments. *(Gathered in an optional [Steam Workshop Collection](https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859) — the mod works with any subset and automatically prices any other Workshop vehicle mods!)*
 - **In-Game 4-Tab Economy Panel (`Forward Station`, HiDPI / 4K Adaptive & Resizable):** Open via the compact top-right **`Mod Economy [containers/max]`** button right inside Forward Station (auto-scales to any resolution/UI scale and supports mouse drag-resizing):
   - **Settings Tab:** Live editor for multiplier, category `%`, Sell, Test Drive, deposit credit, Co-op mod requirement, and language; **1-click Difficulty Presets** (`Easy Start`, `Standard`, `Hardcore`, `Free Attachments`); **Live Price Impact Preview** (`Base x Mult x Cat% -> Final` + TD/Sell); **Quick Per-Item Override** (`-25%`..`+25%`, `Make Free`, `Reset Price`) saved to `mod_shop_prices.local.toml` with live `0x7E` broadcast to connected modded co-op peers; and **Auto-Backup `.bak` + In-Game Parse-Error Recovery Banner**.
   - **Catalog Tab:** Fast filter/sort across all installed modded items (status, category, price tier, `A-Z`, **installed Mod Pack**, **Favorites**), 1-click selection in Forward Station, **Mod-Pack Bundle** view (full & remaining set cost), **Savings Goal** pinning, and **Side-by-Side Machine Comparison (`A vs B`)** (price & diff, TD fee, sell refund, mass `t`, power `kW`, `cr/t`, container slot, hydraulic rams).
@@ -62,7 +62,7 @@ In Dirt Town (`0.2.0` **`staging4`**, build `20263572033`), `Game::is_owned()` u
 ### Option 2 (Manual — GitHub Releases)
 
 1. Make sure Dirt Town is switched to **`staging4`** in Steam (see above).
-2. Download **`DirtTownModEconomy-v1.2.2-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) (CI-built binary with SLSA Build Provenance & `SHA256SUMS.txt`; per Dirt Town Steam Workshop policy, `.dll` files are hosted on GitHub rather than the Workshop).
+2. Download **`DirtTownModEconomy-v1.2.3-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) (CI-built binary with SLSA Build Provenance & `SHA256SUMS.txt`; per Dirt Town Steam Workshop policy, `.dll` files are hosted on GitHub rather than the Workshop).
 3. Extract **`VERSION.dll`** and **`mod_shop_prices.toml`** into the game root folder next to `dirttown.exe`.
 
 To uninstall, simply delete `VERSION.dll` and `mod_shop_prices.toml`.
@@ -98,17 +98,17 @@ debug_log = false
 - In co-op, all connected modded players automatically obey the **host's** economy settings (while keeping their own local `language`).
 - Diagnostic logs are written to `dirttown_mod_economy.log` next to `dirttown.exe`.
 
-## Price Tier Overview (61 Workshop Packs / 274 Items)
+## Price Tier Overview (62 Workshop Packs / 276 Items)
 
 | Tier | Range (cr) | Representative Modded Equipment |
 |---|---:|---|
 | Attachments, Tools & Rigging | `550 – 36,000` | Mini Scooter Blade (`550`), Bobcat E10/S70/299D3/LR buckets & tools (`900 – 28k`), Volvo L350H forks/buckets/high-tip (`8.5k – 21k`), Excavator buckets R970/PC700/CX750D (`12k – 21k`), LYNX 966/992 buckets (`7.5k – 26.5k`), LTM 11200 / 1650 ballasts, loads & 20 m jib (`2.5k – 34k`), RL586 / KAT 895 / HX-90 claws (`4.5k – 36k`), Modular Bridges (`13.5k – 32k`) |
 | Trailers & Lowloaders | `24,000 – 68,000` | G 350 d Expedition Ramp Trailer (`24k`), POLIC3 Drop-Side Flatbed (`28k`), POLIC3 Equipment Ramp Trailer (`42k`), MAZ-537 Dump Trailer (`58k`), ChMZAP Heavy Tank Lowboy (`68k`) |
 | Compact & Early-Mid Fleet | `6,000 – 175,000` | Midpanic Scooter (`6k`), Bobcat E10–T770 & E245 (`24k – 155k`), Land Cruiser 79 (`48k / 54k`), G 350 d 4x4/Lift/Snowcat/Plow/6x6/Tipper/Crane (`52k – 98k`), RAM 1500 (`57k / 69k`), JCB Fastrac 155–Two (`72k – 145k`), GH 290 6x4 (`95k`), Maz L30D–L50D (`100k – 170k`), Liebherr LR 626/636 (`115k – 150k`), Cat 299D3 XE (`118k`), Chargeuses XP (`120k – 155k`), MAZ-537 8x8 (`130k – 155k`), LYNX 966 (`160k`), Liebherr R 914 (`165k`), Chip Spreader 10 ft (`165k`) |
-| Heavy Quarry & Mid-Late Fleet | `180,000 – 585,000` | Liebherr PR 736–776 Dozers (`190k – 515k`), CAT 160M Road/Snow (`195k / 215k`), Liebherr R 936–R 956 Excavators (`195k – 305k`), Chargeuse Carrière (`195k`), Chip Spreader XL (`205k`), MAZ-537 8x8 Crane (`220k`), Volvo A60 / L350H / R100 (`250k – 300k`), RockMaw RM490 Road Mill (`315k`), GH EarthMover (`380k`), KAT 895 Bedrock (`390k / 415k`), LTM 11200 5t (`365k – 410k`), LYNX 992 / Chains (`525k / 575k`), LTM 1650-8.1 Crane (`560k`), TA 270 (`575k`), Cat D11 Mining Dozer (`585k`) |
+| Heavy Quarry & Mid-Late Fleet | `180,000 – 585,000` | TA 230 XL (`185k`), Liebherr PR 736–776 Dozers (`190k – 515k`), CAT 160M Road/Snow (`195k / 215k`), Liebherr R 936–R 956 Excavators (`195k – 305k`), Chargeuse Carrière (`195k`), Chip Spreader XL (`205k`), MAZ-537 8x8 Crane (`220k`), Volvo A60 / L350H / R100 (`250k – 300k`), RockMaw RM490 Road Mill (`315k`), GH EarthMover (`380k`), KAT 895 Bedrock (`390k / 415k`), LTM 11200 5t (`365k – 410k`), LYNX 992 / Chains (`525k / 575k`), LTM 1650-8.1 Crane (`560k`), TA 270 (`575k`), Cat D11 Mining Dozer (`585k`) |
 | Endgame Megamachines & OP Yield | `615,000 – 1,295,000` | Vertex JC1813 High-Yield 6× (`615k`), KAT 1120 Rampart (`625k`), LTM 11200 210t–392t (`645k – 870k`), Rivet BW-50 (`685k`), TA 290 (`770k`), Cat D11 Extra Power (`790k`), Grabenfraese GF 68 (`805k`), MASSFORGE L250 (`825k`), Vertex JC1813X High-Yield 8× (`895k`), Boeschungsfraese BF 45 (`945k`), CAT 8200 Dragline (`960k`), Liebherr R 9800 HD (`1.015M`), Cat 6090 FS Mining Shovel (`1.19M`), MASSFORGE H400 Colossus 178 m³ (`1.295M`) |
 
-*(Full 274-item schedule: see [`config/mod_shop_prices.toml`](config/mod_shop_prices.toml). All 61 Workshop packs are collected in [Steam Workshop Collection 3863798859](https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859) — see [`workshop/dependencies.txt`](workshop/dependencies.txt).)*
+*(Full 276-item schedule: see [`config/mod_shop_prices.toml`](config/mod_shop_prices.toml). All 62 Workshop packs are collected in [Steam Workshop Collection 3863798859](https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859) — see [`workshop/dependencies.txt`](workshop/dependencies.txt).)*
 
 ## Save-Guard & Multiplayer Compatibility
 

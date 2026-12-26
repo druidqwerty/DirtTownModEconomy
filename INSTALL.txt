@@ -1,5 +1,5 @@
 ========================================================================
-Dirt Town: Mod Economy v1.2.2 — Installation & Configuration Guide
+Dirt Town: Mod Economy v1.2.3 — Installation & Configuration Guide
 ========================================================================
 
 [ENGLISH]
@@ -18,8 +18,8 @@ What it does:
 - Makes all modded vehicles, heavy machinery, cranes, crushers, conveyors,
   and attachments purchasable in the in-game Forward Station Shop instead
   of spawning for free.
-- Includes hand-balanced prices and EN/RU shop descriptions for 274 mod
-  items across 61 popular Steam Workshop packs (optional Steam Workshop
+- Includes hand-balanced prices and EN/RU shop descriptions for 276 mod
+  items across 62 popular Steam Workshop packs (optional Steam Workshop
   Collection: https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859),
   plus calibrated v4 automatic pricing for any other mods.
 - In-game 4-tab Economy Panel inside Forward Station (live settings, 1-click
@@ -42,7 +42,7 @@ Install — Option 1 (Recommended — 1-Click Unified .bat Installer):
 
 Install — Option 2 (Manual — GitHub Releases Archive):
 1. Switch Dirt Town to the "staging4" branch in Steam (see above).
-2. Download DirtTownModEconomy-v1.2.2-win64.zip from:
+2. Download DirtTownModEconomy-v1.2.3-win64.zip from:
    https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
 3. Extract BOTH VERSION.dll and mod_shop_prices.toml next to dirttown.exe.
    (Per Dirt Town Steam Workshop rules, native .dll files are hosted on
@@ -93,8 +93,8 @@ Uninstall / Save-Guard:
 - Делает всю технику, краны, дробилки, конвейеры и навесное оборудование
   из модов Steam Workshop платными в магазине передовой станции вместо
   бесплатного спавна.
-- Содержит вручную сбалансированные цены и описания (EN/RU) для 274
-  позиций из 61 популярного мода Workshop (опциональная коллекция Steam
+- Содержит вручную сбалансированные цены и описания (EN/RU) для 276
+  позиций из 62 популярных модов Workshop (опциональная коллекция Steam
   Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859),
   а также калиброванный авторасчёт v4 для любых других модов.
 - Внутриигровая 4-вкладочная панель «Экономика» в передовой станции (живые
@@ -117,7 +117,7 @@ Uninstall / Save-Guard:
 
 Установка — Способ 2 (вручную — архив с GitHub Releases):
 1. Переключите Dirt Town на ветку «staging4» в Steam (инструкция выше).
-2. Скачайте DirtTownModEconomy-v1.2.2-win64.zip с:
+2. Скачайте DirtTownModEconomy-v1.2.3-win64.zip с:
    https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
 3. Распакуйте ОБА файла (VERSION.dll и mod_shop_prices.toml) рядом с dirttown.exe.
    (По правилам Steam Workshop Dirt Town нативные .dll размещаются на GitHub.)

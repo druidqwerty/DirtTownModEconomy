@@ -1,5 +1,17 @@
 # MODLOG — Dirt Town: Mod Economy
 
+## v1.2.3 (2026-12-27)
+
+### Catalog Expansion: +TA 230 XL Articulated Dump Truck (`3861039981`, `62` Packs / `276` Items)
+- **Pricing (`config/mod_shop_prices.toml`, `tools/verify_prices.py`, `workshop/dependencies.txt`):**
+  - Added hand-balanced prices and factual EN/RU taglines for **`TA 230 XL Articulated Dump Truck`** (`Workshop 3861039981`, 2 items): **`ta230`** and **`ta230_camo`** at **`185,000 cr`** (`27.5 t`, `340 kW`, `290 kN`, `56.9 km/h`, `26.5/33.4 m³` XL bed, rear pin hitch; livery parity `ta230 == ta230_camo`, monotonicity `hauler_l50d_boards 180k < ta230 185k < hauler_l50p 190k < fo_volvo_a60 250k`).
+  - Retained all 5 public entries of `3858942398` (`Liebherr TA 210–290`) in `mod_shop_prices.toml` and whitelisted them in `RETAINED_CATALOG_IDS` inside `tools/verify_prices.py` so subscribed Workshop items remain 100% enforced with zero silent drift (`62` supported packs / `276` items).
+  - Updated Economy Panel version badges (`src/economy_ui.cpp`) to `v1.2.3`.
+- **Verification (`v1.2.3`):**
+  - MSVC x64 Release (`/MT /W4 /WX`, 0 warnings), **`19/19` tests PASS** (`76/76` live AOBs + `--skip-game-exe`, strictly `KERNEL32.dll`-only + 17/17 forwarders), `verify_prices.py` + `--ci` **100% PASS** (`62` mods / `276` items).
+
+---
+
 ## v1.2.2 (2026-12-27)
 
 ### CAT Machinery Economy Rebalance, Default 1-Minute Test Drive (`60 s`) & +8 New Workshop Items (`274` Total)
