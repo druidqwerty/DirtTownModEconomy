@@ -32,6 +32,10 @@ Option 2 (Manual install from GitHub Releases):
        - mod_shop_prices.toml
   4. Verify SHA-256 checksums (see below) and launch Dirt Town normally.
 
+Optional Vehicle Packs Collection (61 Mods / 266 Hand-Balanced Items):
+  https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859
+  (100% optional — Mod Economy works with any subset and auto-prices other mods.)
+
 Official CI SHA-256 Checksums (v1.2.0, SLSA Build Provenance attested):
   VERSION.dll:
     9F90D2911072A094C381F592F2E6AFB73EC6D22E4FB4F59D94B0988118950E5C
@@ -77,6 +81,10 @@ Dirt Town: Mod Economy v1.2.0 — Экономика для модовой те�
        - VERSION.dll
        - mod_shop_prices.toml
   4. Сверьте SHA-256 (см. ниже) и запускайте Dirt Town как обычно.
+
+Опциональная коллекция техники (61 мод / 266 позиций с ручным балансом):
+  https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859
+  (Необязательно — Mod Economy работает с любым набором и сам оценивает новые моды.)
 
 Официальные контрольные суммы CI SHA-256 (v1.2.0, SLSA Build Provenance):
   VERSION.dll:

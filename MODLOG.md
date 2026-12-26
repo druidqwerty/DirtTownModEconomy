@@ -1,5 +1,26 @@
 # MODLOG — Dirt Town: Mod Economy
 
+## v1.2.1 (2026-12-26)
+
+### UI Hotfix: Adaptive HiDPI / 4K Font-Scaled Economy Panel, User-Resizable Window & Scaled HUD Spacing
+- **Root cause (verified from user 4K screenshot & `dirttown.exe` ImGui `1.92.9`):** Dirt Town scales ImGui font & style padding proportionally to display resolution/UI scale (~`30 px` font height, `48 px` button height, `18 px` horizontal `FramePadding`, `12 px` `ItemSpacing.y`, `15 px` `WindowPadding` at 4K — ~2× standard 1080p metrics). Hardcoded `690×620` panel size, `same_line(210.0f)`, fixed button widths (`24–58 px` / `392 px`), fixed child heights, `NoResize`, `winPos.y = 54`, and Goal HUD `y = 58` clipped controls and overlapped text on 1440p/4K screens.
+- **Fix (`src/economy_ui.{h,cpp}`, `src/economy_features.cpp`):**
+  - Added deterministic font-metric layout engine (`ComputeEconomyPanelLayout`) calibrated against Dirt Town's real ImGui `1.92.9` metrics (`CalcTextSize` + `DisplaySize`), dynamically computing `panel_w`, `panel_h`, `panel_top_y` (strictly below the toggle bar), `valColX` across all 8 Settings left labels, uniform stepper/toggle widths (`-0.05`/`+0.05`/`-10%`/`+10%`/`ВКЛ`/`ВЫКЛ`/`-5%`/`-1%`), Catalog `favW`/`goalW`/`cmpW`, and dynamic full-width Catalog select buttons (`-rightReserveW`).
+  - Removed `ImGuiWindowFlags_NoResize`, added `ImGuiWindowFlags_HorizontalScrollbar` safety net on the main panel, switched steady frames to `ImGuiCond_FirstUseEver` (re-anchoring both position & size via `kCondAlways` on resolution/font/language changes), split the long Portfolio HMAC+Shop line into 2 clean lines, added `header_wrap` / `presets_wrap` and guaranteed `>= 3.5`-row minimum list-height fallbacks so `BeginChild` never collapses to `4 px` when `Pack Picker` or `ConfigHealth` banners are open on tight viewports.
+  - Scaled Forward Station Sell/Test Drive button padding/gap and Test Drive / Savings Goal HUD vertical pitch (`hudRowPitch`) & horizontal spacing from live font height.
+- **Verification (`v1.2.1`):**
+  - Independent audit (`ui-critic`, 2 rounds, verified `imgui_button`/`CalcItemSize`/`BeginChildEx`/`imgui_begin` against `dirttown.exe`): caught 2 HIGH (EN→RU right-edge drift without pos re-anchor; negative-Y `BeginChild` collapse on tight viewports / open Pack Picker), 2 MEDIUM (unmeasured Portfolio/History/Catalog/ConfigHealth lines; `X` clipping on narrow header), and 3 LOW items; all 7 fixed and re-verified → **`VERDICT: PASS`**.
+  - MSVC x64 Release (`/MT /W4 /WX`, 0 warnings), **`19/19` tests PASS** (live `dirttown.exe` `76/76` AOBs + `--skip-game-exe`, strictly `KERNEL32.dll`-only + 17/17 forwarders, including `Test 19` mock-ImGui 720p–4K & cramped viewport checks), `verify_prices.py --ci` **PASS** (`61` mods / `266` items).
+
+---
+
+## 2026-12-26 — Steam Workshop Cleanup: 0 Required Items & Vehicle Packs Collection (`3863798859`)
+- Removed all **61** `Required Items` dependencies from `3862247526` via `ISteamUGC::RemoveDependency` (verified `children = 0`); added `--clear-deps` support to `workshop/dt_wsupload.py`.
+- Created public Steam Workshop Collection **`3863798859`** (`k_EWorkshopFileTypeCollection = 2`, `visibility = 0`, EN/RU titles & descriptions, preview image) containing all **61** native vehicle/equipment packs from `workshop/dependencies.txt` (`GetCollectionDetails` verified `61/61` exact match; ID stored in `workshop/collection_id.txt`).
+- Updated `3862247526` EN/RU descriptions and `workshop/content/README.txt` (`5,741` B, strict guide-only text) with links to collection `3863798859`, and updated `README.md`, `INSTALL.txt`, and `docs/BOOSTY_1.0.0.md`.
+
+---
+
 ## v1.2.0 (2026-12-25)
 
 ### In-Game 4-Tab Economy Panel, Quick Catalog & Side-by-Side Compare (`E1`), History & Savings Goal, Test Drive Deposit Credit & Buy-from-HUD, Auto-Backup/Recovery, Calibrated Auto-Pricer v4 & 266 Workshop Items (`61` Packs)

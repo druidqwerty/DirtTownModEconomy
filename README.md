@@ -1,14 +1,14 @@
-# Dirt Town: Mod Economy (`v1.2.0`)
+# Dirt Town: Mod Economy (`v1.2.1`)
 
 [![Build, Test & Attest Release](https://github.com/druidqwerty/DirtTownModEconomy/actions/workflows/release.yml/badge.svg)](https://github.com/druidqwerty/DirtTownModEconomy/actions/workflows/release.yml)
 [![Support on Boosty](https://raw.githubusercontent.com/druidqwerty/DirtTownModEconomy/1272b7e5d932eeaf730ded8424778f5606591219/docs/banner.png)](https://boosty.to/lrgpp)
 
 > Free and open source. The code is written by an AI; the direction, the testing and the time are mine. If the mod made your game better: [support on Boosty](https://boosty.to/lrgpp).
 
-- **Steam Workshop (Primary Install):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
-- **GitHub Releases (`v1.2.0`, Alternative Install):** https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.2.0
+- **Steam Workshop (Guide-Only Page):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
+- **GitHub Releases (`v1.2.1`, Official CI Builds):** https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.2.1
 - **Required Game Build:** **`staging4` (Staging 4)** test branch in Steam (see switching guide below)
-- **Steam Workshop Required Items are OPTIONAL:** All 61 vehicle packs listed as Workshop dependencies are **100% optional** (they only indicate packs with hand-balanced prices & EN/RU descriptions — Mod Economy works with any subset and automatically prices any other Workshop vehicle mods!)
+- **Optional Vehicle Packs Collection (61 Mods / 266 Items):** https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859 — all 61 vehicle packs with hand-balanced prices & EN/RU descriptions (**100% optional** — Mod Economy works with any subset and automatically prices any other Workshop vehicle mods!)
 
 ![Dirt Town: Mod Economy Cover](docs/cover.jpg)
 
@@ -21,8 +21,8 @@ In Dirt Town (`0.2.0` **`staging4`**, build `20263572033`), `Game::is_owned()` u
 **Dirt Town: Mod Economy** solves this cleanly via a minimal, open-source `VERSION.dll` proxy (`KERNEL32.dll`-only, 17 standard exports forwarded to `System32\version.dll`):
 
 - **Full In-Game Shop Integration:** Injects balanced prices and localized **EN / RU** taglines directly into the engine's native `shop.toml` parser (`parse_shop`), automatically displaying modded items under the **MACHINES** and **ATTACHMENTS** tabs with their native mod thumbnails (`mod-pictures/`).
-- **266 Hand-Balanced Items across 61 Workshop Modpacks:** Calibrated against Dirt Town's vanilla economy and each item's real specs (operating mass, engine kW/torque, rimpull, container volume m³, crusher yield/speed, intake L/s, hydraulic complexity, and operator electronics) — `550 – 1,295,000 cr` across vehicles, trailers, cranes, crushers, spreaders, tractors, and attachments. *(All 61 packs listed in Steam's "Required Items" sidebar are **100% optional** — the mod works with any subset and automatically prices any other Workshop vehicle mods!)*
-- **In-Game 4-Tab Economy Panel (`Forward Station`):** Open via the compact top-right **`Mod Economy [containers/max]`** button right inside Forward Station:
+- **266 Hand-Balanced Items across 61 Workshop Modpacks:** Calibrated against Dirt Town's vanilla economy and each item's real specs (operating mass, engine kW/torque, rimpull, container volume m³, crusher yield/speed, intake L/s, hydraulic complexity, and operator electronics) — `550 – 1,295,000 cr` across vehicles, trailers, cranes, crushers, spreaders, tractors, and attachments. *(Gathered in an optional [Steam Workshop Collection](https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859) — the mod works with any subset and automatically prices any other Workshop vehicle mods!)*
+- **In-Game 4-Tab Economy Panel (`Forward Station`, HiDPI / 4K Adaptive & Resizable):** Open via the compact top-right **`Mod Economy [containers/max]`** button right inside Forward Station (auto-scales to any resolution/UI scale and supports mouse drag-resizing):
   - **Settings Tab:** Live editor for multiplier, category `%`, Sell, Test Drive, deposit credit, Co-op mod requirement, and language; **1-click Difficulty Presets** (`Easy Start`, `Standard`, `Hardcore`, `Free Attachments`); **Live Price Impact Preview** (`Base x Mult x Cat% -> Final` + TD/Sell); **Quick Per-Item Override** (`-25%`..`+25%`, `Make Free`, `Reset Price`) saved to `mod_shop_prices.local.toml` with live `0x7E` broadcast to connected modded co-op peers; and **Auto-Backup `.bak` + In-Game Parse-Error Recovery Banner**.
   - **Catalog Tab:** Fast filter/sort across all installed modded items (status, category, price tier, `A-Z`, **installed Mod Pack**, **Favorites**), 1-click selection in Forward Station, **Mod-Pack Bundle** view (full & remaining set cost), **Savings Goal** pinning, and **Side-by-Side Machine Comparison (`A vs B`)** (price & diff, TD fee, sell refund, mass `t`, power `kW`, `cr/t`, container slot, hydraulic rams).
   - **History & Portfolio Tabs:** 200-entry local transaction log (`Buy`/`Buy(-TD)`/`Sell`/`TestDrive`, informational from `v1.2.0+`), Savings Goal HUD badge (`Goal: Name [78%]`), modded fleet portfolio summary, **live site voxel container counter (`active / max`, base 16 + extra)** + spawn check, health diagnostics, and **Auto-Priced Unlisted Mods Inspector** with 1-click draft TOML export (`mod_shop_prices.unlisted_export.toml`).
@@ -54,17 +54,15 @@ In Dirt Town (`0.2.0` **`staging4`**, build `20263572033`), `Game::is_owned()` u
 
 ## Installation
 
-### Option 1 (Recommended — From Steam Workshop Folder)
+### Option 1 (Recommended — 1-Click Unified `.bat` Installer)
 
 1. Make sure Dirt Town is switched to **`staging4`** in Steam (see above).
-2. Subscribe to **[Dirt Town: Mod Economy](https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526)** on Steam Workshop — Steam downloads `VERSION.dll` and `mod_shop_prices.toml` into `...\Steam\steamapps\workshop\content\5275590\3862247526\`.
-3. In Steam, right-click **Dirt Town** → **Manage** → **Browse local files**.
-4. Copy **`VERSION.dll`** and **`mod_shop_prices.toml`** from the Workshop folder (`...\workshop\content\5275590\3862247526\`) into the game root folder next to `dirttown.exe`.
+2. Download the plain-text **[`DirtTownModInstaller.bat`](https://github.com/druidqwerty/DirtTownModInstaller/releases/latest)** and run it (verifies `staging4`, checks SHA-256 checksums, backs up saves, installs/updates `VERSION.dll` + `mod_shop_prices.toml`, and supports rollback & launch repair).
 
-### Option 2 (Alternative — GitHub Releases)
+### Option 2 (Manual — GitHub Releases)
 
 1. Make sure Dirt Town is switched to **`staging4`** in Steam (see above).
-2. Download **`DirtTownModEconomy-v1.2.0-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) (identical CI-built binary with SLSA Build Provenance & `SHA256SUMS.txt`).
+2. Download **`DirtTownModEconomy-v1.2.1-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) (CI-built binary with SLSA Build Provenance & `SHA256SUMS.txt`; per Dirt Town Steam Workshop policy, `.dll` files are hosted on GitHub rather than the Workshop).
 3. Extract **`VERSION.dll`** and **`mod_shop_prices.toml`** into the game root folder next to `dirttown.exe`.
 
 To uninstall, simply delete `VERSION.dll` and `mod_shop_prices.toml`.
@@ -110,7 +108,7 @@ debug_log = false
 | Heavy Quarry & Mid-Late Fleet | `180,000 – 575,000` | Liebherr PR 736–776 Dozers (`190k – 515k`), Liebherr R 936–R 956 Excavators (`195k – 305k`), Chargeuse Carrière (`195k`), Chip Spreader XL (`205k`), MAZ-537 8x8 Crane (`220k`), Volvo A60 / L350H / R100 (`250k – 300k`), RockMaw RM490 Road Mill (`315k`), Cat D11 Mining Dozer (`365k`), GH EarthMover (`380k`), KAT 895 Bedrock (`390k / 415k`), LTM 11200 5t (`365k – 410k`), LYNX 992 / Chains (`525k / 575k`), LTM 1650-8.1 Crane (`560k`), TA 270 (`575k`) |
 | Endgame Megamachines & OP Yield | `615,000 – 1,295,000` | Vertex JC1813 High-Yield 6× (`615k`), KAT 1120 Rampart (`625k`), LTM 11200 210t–392t (`645k – 870k`), Rivet BW-50 (`685k`), TA 290 (`770k`), Grabenfraese GF 68 (`805k`), MASSFORGE L250 (`825k`), CAT 8200 Dragline (`875k`), Vertex JC1813X High-Yield 8× (`895k`), Boeschungsfraese BF 45 (`945k`), Cat 6090 FS Mining Shovel (`960k`), Liebherr R 9800 HD (`1.015M`), MASSFORGE H400 Colossus 178 m³ (`1.295M`) |
 
-*(Full 266-item schedule: see [`config/mod_shop_prices.toml`](config/mod_shop_prices.toml). All 61 Workshop packs in Steam's Required Items list are optional — see [`workshop/dependencies.txt`](workshop/dependencies.txt).)*
+*(Full 266-item schedule: see [`config/mod_shop_prices.toml`](config/mod_shop_prices.toml). All 61 Workshop packs are collected in [Steam Workshop Collection 3863798859](https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859) — see [`workshop/dependencies.txt`](workshop/dependencies.txt).)*
 
 ## Save-Guard & Multiplayer Compatibility
 
@@ -138,7 +136,7 @@ python tools\verify_prices.py
 
 ## Security, VirusTotal & Checksums (`v1.2.0`)
 
-- **Transparent GitHub Actions CI & Build Provenance:** Every commit and release tag is built publicly on GitHub's `windows-latest` runners via [`.github/workflows/release.yml`](.github/workflows/release.yml), verified by 18 automated unit/PE/codec/HMAC-ledger/ProfileStore/auto-pricer/anti-arbitrage test suites (`KERNEL32.dll`-only + 17 exports), and signed with cryptographic SLSA Build Provenance (`actions/attest-build-provenance`).
+- **Transparent GitHub Actions CI & Build Provenance:** Every commit and release tag is built publicly on GitHub's `windows-latest` runners via [`.github/workflows/release.yml`](.github/workflows/release.yml), verified by 19 automated unit/PE/codec/HMAC-ledger/ProfileStore/auto-pricer/anti-arbitrage/HiDPI-UI test suites (`KERNEL32.dll`-only + 17 exports), and signed with cryptographic SLSA Build Provenance (`actions/attest-build-provenance`).
 - **Exact CI-attested `v1.2.0` checksums (`SHA256SUMS.txt`):**
   - `VERSION.dll` (`781,312` B): `SHA-256 = 9F90D2911072A094C381F592F2E6AFB73EC6D22E4FB4F59D94B0988118950E5C`
   - `mod_shop_prices.toml` (`103,958` B): `SHA-256 = B85AE5BBBF75DC848F9AC3422488968B3DE54DCFB0BCE7283CE025CF517F3A1D`

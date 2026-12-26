@@ -10,7 +10,7 @@ description=[b]Mod Economy[/b] turns all modded machinery into real [b]Forward S
 description=
 description=[b]Guide-Only Workshop Page:[/b] Per Dirt Town Steam Workshop rules, [code].dll[/code], [code].exe[/code], scripts, and archives are [b]not[/b] hosted in the Workshop. Verified CI builds (with SLSA Build Provenance) live on GitHub — see [b]How to Install[/b] below.
 description=
-description=[b]IMPORTANT — Required Items are OPTIONAL![/b] All 61 vehicle packs listed under Steam's [i]"Required Items"[/i] sidebar are [b]100% optional[/b] — they only list packs that already have hand-balanced prices & EN/RU descriptions. You do [b]NOT[/b] need to subscribe to them: Mod Economy works with any subset of mods and auto-prices any other Workshop vehicle mods!
+description=[b]Supported Vehicle Packs Collection (61 Mods, Optional):[/b] [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859]Mod Economy — Supported Vehicle Packs (61 Mods)[/url] — all 61 vehicle & equipment packs (266 items) with hand-balanced prices & EN/RU descriptions. Subscribing is [b]100% optional[/b]: Mod Economy works with any subset of mods and auto-prices any other Workshop vehicle mods!
 description=
 description=[h2]REQUIRED: "Staging 4" Test Build (staging4)[/h2]
 description=[b]This mod requires the latest "staging4" test build of Dirt Town in Steam[/b] (on the default public branch, it safely disables itself).
@@ -66,6 +66,7 @@ description=[list]
 description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3862873969]Character Skins Pack[/url] (3862873969)
 description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3862616563]Dirt Town Radio[/url] (3862616563)
 description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3862313240]Mercedes-Benz G 350 d Pack[/url] (3862313240)
+description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859]Supported Vehicle Packs Collection — 61 Mods[/url] (3863798859)
 description=[*][b]DirtTownModInstaller[/b] (GitHub): [code].github.com/druidqwerty/DirtTownModInstaller/releases/latest[/code]
 description=[/list]
 description=

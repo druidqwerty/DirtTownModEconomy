@@ -13,7 +13,8 @@ import time
 APP_ID = 5275590
 CREATE_ITEM_RESULT = 3403         # CreateItemResult_t::k_iCallback
 SUBMIT_ITEM_UPDATE_RESULT = 3404  # SubmitItemUpdateResult_t::k_iCallback
-ADD_UGC_DEPENDENCY_RESULT = 3412  # AddUGCDependencyResult_t::k_iCallback
+ADD_UGC_DEPENDENCY_RESULT = 3412     # AddUGCDependencyResult_t::k_iCallback
+REMOVE_UGC_DEPENDENCY_RESULT = 3413  # RemoveUGCDependencyResult_t::k_iCallback
 E_RESULT_OK = 1                   # k_EResultOK
 E_RESULT_DUPLICATE_REQUEST = 29   # k_EResultDuplicateRequest
 VISIBILITY = {"public": 0, "friendsOnly": 1, "private": 2, "unlisted": 3}
@@ -125,6 +126,7 @@ def init_steam():
         ("SteamAPI_ISteamUGC_SetItemPreview", C.c_bool, [ptr, u64, C.c_char_p]),
         ("SteamAPI_ISteamUGC_SubmitItemUpdate", u64, [ptr, u64, C.c_char_p]),
         ("SteamAPI_ISteamUGC_AddDependency", u64, [ptr, u64, u64]),
+        ("SteamAPI_ISteamUGC_RemoveDependency", u64, [ptr, u64, u64]),
         ("SteamAPI_ISteamUtils_IsAPICallCompleted", C.c_bool, [ptr, u64, C.POINTER(C.c_bool)]),
         ("SteamAPI_ISteamUtils_GetAPICallResult", C.c_bool, [ptr, u64, ptr, C.c_int, C.c_int, C.POINTER(C.c_bool)]),
         ("SteamAPI_ISteamUtils_GetAPICallFailureReason", C.c_int, [ptr, u64]),
@@ -236,10 +238,38 @@ def sync_dependencies(api, ugc, utils, wid, deps):
         fail(f"Failed to sync {len(failed_items)}/{total} dependencies: {summary}")
 
 
+def clear_dependencies(api, ugc, utils, wid, deps):
+    total = len(deps)
+    ok_count = 0
+    failed_items = []
+    print(f"Removing {total} Workshop dependencies from WID={wid}...", flush=True)
+    for idx, dep in enumerate(deps, 1):
+        call = api.SteamAPI_ISteamUGC_RemoveDependency(ugc, wid, dep)
+        if not call:
+            msg = f"RemoveDependency({dep}) returned 0"
+            print(f"  [{idx}/{total}] FAIL {dep}: {msg}", flush=True)
+            failed_items.append((dep, msg))
+        else:
+            res = wait_call(api, utils, call, AddUGCDependencyResult, REMOVE_UGC_DEPENDENCY_RESULT, f"RemoveDependency({dep})")
+            if res.result == E_RESULT_OK:
+                ok_count += 1
+                print(f"  [{idx}/{total}] OK (removed) {dep}", flush=True)
+            else:
+                msg = f"EResult={res.result}"
+                print(f"  [{idx}/{total}] FAIL {dep}: {msg}", flush=True)
+                failed_items.append((dep, msg))
+        if idx < total:
+            time.sleep(0.15)
+    print(f"Dependencies removed: {ok_count}/{total} OK (failed={len(failed_items)})", flush=True)
+    if failed_items:
+        summary = ", ".join(f"{dep} ({msg})" for dep, msg in failed_items)
+        fail(f"Failed to remove {len(failed_items)}/{total} dependencies: {summary}")
+
+
 def main():
     usage = (
         "Usage: dt_wsupload.py <workshop_dir> <change_note> "
-        "[--desc-only] [--deps] [--deps-only] [--deps-file PATH]"
+        "[--desc-only] [--deps] [--deps-only] [--clear-deps] [--deps-file PATH]"
     )
     if len(sys.argv) < 2:
         fail(usage)
@@ -256,6 +286,7 @@ def main():
     desc_only = False
     deps_flag = False
     deps_only = False
+    clear_deps_flag = False
     deps_file = None
     idx = 0
     while idx < len(extra):
@@ -266,6 +297,8 @@ def main():
             deps_flag = True
         elif arg == "--deps-only":
             deps_only = True
+        elif arg == "--clear-deps":
+            clear_deps_flag = True
         elif arg == "--deps-file":
             if idx + 1 >= len(extra):
                 fail("--deps-file requires a path argument")
@@ -277,12 +310,15 @@ def main():
             fail(f"Unknown argument: {arg}")
         idx += 1
 
-    if desc_only and deps_only:
-        fail("Cannot combine --desc-only and --deps-only")
-    if not deps_only and not has_change_note:
+    if desc_only and (deps_only or clear_deps_flag):
+        fail("Cannot combine --desc-only and --deps-only/--clear-deps")
+    if deps_flag and clear_deps_flag:
+        fail("Cannot combine --deps and --clear-deps")
+    if not (deps_only or clear_deps_flag) and not has_change_note:
         fail(usage)
 
-    sync_deps = deps_flag or deps_only or (deps_file is not None)
+    sync_deps = deps_flag or deps_only or (deps_file is not None and not clear_deps_flag)
+    only_dep_op = deps_only or clear_deps_flag
     deps_path = os.path.abspath(deps_file) if deps_file else os.path.join(ws_dir, "dependencies.txt")
 
     content_dir = os.path.join(ws_dir, "content")
@@ -293,7 +329,7 @@ def main():
 
     en_page = None
     ru_page = None
-    if not deps_only:
+    if not only_dep_op:
         if not desc_only:
             if not os.path.isdir(content_dir):
                 fail(f"Missing content dir: {content_dir}")
@@ -313,16 +349,16 @@ def main():
         if txt.isdigit():
             wid = int(txt)
 
-    if deps_only and wid is None:
-        fail("--deps-only requires existing workshop_id.txt")
+    if only_dep_op and wid is None:
+        fail("--deps-only/--clear-deps requires existing workshop_id.txt")
     if desc_only and wid is None:
         fail("--desc-only requires existing workshop_id.txt")
 
-    deps = read_dependencies(deps_path, wid) if sync_deps else []
+    deps = read_dependencies(deps_path, wid) if (sync_deps or clear_deps_flag) else []
 
     api, ugc, utils = init_steam()
     try:
-        if not deps_only:
+        if not only_dep_op:
             if wid is None:
                 print("Creating new Steam Workshop item for Dirt Town (AppID 5275590)...", flush=True)
                 call = api.SteamAPI_ISteamUGC_CreateItem(ugc, APP_ID, 0)
@@ -380,11 +416,13 @@ def main():
                 print("WARNING: Steam reports user must accept the Workshop Legal Agreement (res_ru.legal=True)!", flush=True)
             print(f"RU localization uploaded OK (WID={wid})", flush=True)
 
-        if sync_deps:
+        if clear_deps_flag:
+            clear_dependencies(api, ugc, utils, wid, deps)
+        elif sync_deps:
             sync_dependencies(api, ugc, utils, wid, deps)
 
         print(
-            f"ALL DONE{' (deps-only)' if deps_only else ''}: "
+            f"ALL DONE{' (clear-deps)' if clear_deps_flag else (' (deps-only)' if deps_only else '')}: "
             f"https://steamcommunity.com/sharedfiles/filedetails/?id={wid}",
             flush=True,
         )

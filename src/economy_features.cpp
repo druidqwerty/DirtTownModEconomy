@@ -1723,8 +1723,11 @@ void RenderModShopButtons(void* game, void* boardState) {
         }
 
         const PodVec2 textSz = g_imguiCalcTextSize(label.c_str(), nullptr, true, -1.0f);
-        const float btnW = (std::max)(126.0f, textSz.x + 26.0f);
-        const float btnX = (std::max)(16.0f, buyMin.x - btnW - 10.0f);
+        const float fontH = (std::isfinite(textSz.y) && textSz.y >= 8.0f && textSz.y <= 64.0f) ? textSz.y : 15.0f;
+        const float padX = (std::max)(26.0f, fontH * 1.45f);
+        const float gapX = (std::max)(10.0f, fontH * 0.50f);
+        const float btnW = (std::max)((std::max)(126.0f, fontH * 7.5f), textSz.x + padX);
+        const float btnX = (std::max)(16.0f, buyMin.x - btnW - gapX);
         const PodVec2 btnPos{ btnX, buyMin.y };
         const PodVec2 btnSize{ btnW, buyH };
 
@@ -1894,8 +1897,11 @@ void RenderModShopButtons(void* game, void* boardState) {
     }
 
     const PodVec2 textSz = g_imguiCalcTextSize(label.c_str(), nullptr, true, -1.0f);
-    const float btnW = (std::max)(148.0f, textSz.x + 26.0f);
-    const float btnX = (std::max)(16.0f, buyMin.x - btnW - 10.0f);
+    const float fontH = (std::isfinite(textSz.y) && textSz.y >= 8.0f && textSz.y <= 64.0f) ? textSz.y : 15.0f;
+    const float padX = (std::max)(26.0f, fontH * 1.45f);
+    const float gapX = (std::max)(10.0f, fontH * 0.50f);
+    const float btnW = (std::max)((std::max)(148.0f, fontH * 8.5f), textSz.x + padX);
+    const float btnX = (std::max)(16.0f, buyMin.x - btnW - gapX);
     const PodVec2 btnPos{ btnX, buyMin.y };
     const PodVec2 btnSize{ btnW, buyH };
 
@@ -2567,6 +2573,18 @@ void __fastcall Hook_hud_overlay(void* game, float dt) {
         useRu = ShouldUseRussian(effCfg.settings);
     }
 
+    float hudFontH = 15.0f;
+    if (g_imguiCalcTextSize) {
+        const PodVec2 probe = g_imguiCalcTextSize("Ag", nullptr, true, -1.0f);
+        if (std::isfinite(probe.y) && probe.y >= 10.0f && probe.y <= 64.0f) {
+            hudFontH = probe.y;
+        }
+    }
+    const float hudTopY = (std::max)(14.0f, (std::min)(28.0f, std::round(hudFontH * 0.55f)));
+    const float hudRowPitch = std::round(hudFontH * 2.95f + 10.0f);
+    const float hudSpMed = (std::max)(8.0f, std::round(hudFontH * 0.50f));
+    const float hudSpSmall = (std::max)(6.0f, std::round(hudFontH * 0.40f));
+
     if (hasTd) {
         const int64_t now = NowQpc();
         const double elapsed = QpcElapsedSec(snap.startQpc, now);
@@ -2614,7 +2632,7 @@ void __fastcall Hook_hud_overlay(void* game, float dt) {
         }
 
         ModShopWidgetGuard widgetGuard;
-        const PodVec2 winPos{ dispSize.x * 0.5f, 16.0f };
+        const PodVec2 winPos{ dispSize.x * 0.5f, hudTopY };
         const PodVec2 pivot{ 0.5f, 0.0f };
         g_imguiSetNextWindowPos(&winPos, kImGuiCondAlways, &pivot);
         g_imguiPushStyleColorU32(kImGuiColWindowBg, PackImCol32(18, 24, 34, 215));
@@ -2643,7 +2661,7 @@ void __fastcall Hook_hud_overlay(void* game, float dt) {
 
             const PodVec2 autoSize{ 0.0f, 0.0f };
             if (canShowBuy) {
-                g_imguiSameLine(0.0f, 10.0f);
+                g_imguiSameLine(0.0f, hudSpMed);
                 char buyLbl[128]{};
                 if (buyConfirming) {
                     _snprintf_s(
@@ -2722,7 +2740,7 @@ void __fastcall Hook_hud_overlay(void* game, float dt) {
                 }
             }
 
-            g_imguiSameLine(0.0f, 8.0f);
+            g_imguiSameLine(0.0f, hudSpSmall);
             g_imguiPushStyleColorU32(kImGuiColButton,        PackImCol32(165, 48, 48, 235));
             g_imguiPushStyleColorU32(kImGuiColButtonHovered, PackImCol32(198, 62, 62, 245));
             g_imguiPushStyleColorU32(kImGuiColButtonActive,  PackImCol32(132, 34, 34, 255));
@@ -2759,7 +2777,7 @@ void __fastcall Hook_hud_overlay(void* game, float dt) {
             const bool reached = (rem <= 0.0);
 
             ModShopWidgetGuard widgetGuard;
-            const PodVec2 gPos{ dispSize.x * 0.5f, hasTd ? 58.0f : 16.0f };
+            const PodVec2 gPos{ dispSize.x * 0.5f, hasTd ? (hudTopY + hudRowPitch) : hudTopY };
             const PodVec2 gPivot{ 0.5f, 0.0f };
             g_imguiSetNextWindowPos(&gPos, kImGuiCondAlways, &gPivot);
             g_imguiPushStyleColorU32(kImGuiColWindowBg, PackImCol32(18, 24, 34, 195));

@@ -1,5 +1,6 @@
 #include "aob.h"
 #include "config.h"
+#include "economy_ui.h"
 #include "ledger.h"
 #include "logger.h"
 #include "profile_store.h"
@@ -2984,6 +2985,270 @@ bool Test18_V12TestDriveDepositCreditAntiArbitrage() {
     return true;
 }
 
+// Test 19: v1.2.1 Adaptive DPI / font-scaled UI layout, zero button/label clipping, resizable window
+namespace mock_econ_ui {
+struct State {
+    uint8_t ioBuf[256]{};
+    float fontH = 30.0f;
+    float charW = 14.5f;
+    float lastTextW = 0.0f;
+    int lastMainFlags = 0;
+    dtme::ui::Vec2 lastMainSize{ 0.0f, 0.0f };
+    int lastMainSizeCond = 0;
+    dtme::ui::Vec2 lastMainPos{ 0.0f, 0.0f };
+    int lastMainPosCond = 0;
+    std::string activeWin;
+    bool clippedBtn = false;
+    std::string clippedBtnMsg;
+    bool overlappedSameLine = false;
+    std::string overlapMsg;
+    int negativeChildCount = 0;
+};
+
+State g_s{};
+
+void SetDisp(float w, float h) {
+    const dtme::ui::Vec2 sz{ w, h };
+    std::memcpy(g_s.ioBuf + 0x08, &sz, sizeof(sz));
+}
+
+size_t VisibleCodepoints(const char* s) {
+    if (!s) return 0;
+    size_t n = 0;
+    for (const unsigned char* p = reinterpret_cast<const unsigned char*>(s); *p; ++p) {
+        if (p[0] == '#' && p[1] == '#') break;
+        if ((*p & 0xC0u) != 0x80u) ++n;
+    }
+    return n;
+}
+
+dtme::ui::Vec2 __fastcall CalcTextSize(const char* text, const char*, bool, float) {
+    return dtme::ui::Vec2{ static_cast<float>(VisibleCodepoints(text)) * g_s.charW, g_s.fontH };
+}
+
+void* __fastcall GetIO() { return g_s.ioBuf; }
+void __fastcall SetNextWinPos(const dtme::ui::Vec2* pos, int cond, const dtme::ui::Vec2*) {
+    if (pos) {
+        g_s.lastMainPos = *pos;
+        g_s.lastMainPosCond = cond;
+    }
+}
+void __fastcall SetNextWinSize(const dtme::ui::Vec2* sz, int cond) {
+    if (sz) {
+        g_s.lastMainSize = *sz;
+        g_s.lastMainSizeCond = cond;
+    }
+}
+void __fastcall SetNextItemWidth(float) {}
+bool __fastcall Begin(const char* name, bool*, int flags) {
+    g_s.activeWin = name ? name : "";
+    if (g_s.activeWin == "##dtme_economy_main_panel") {
+        g_s.lastMainFlags = flags;
+    }
+    return true;
+}
+void __fastcall End() { g_s.activeWin.clear(); }
+bool __fastcall BeginChild(const char*, const dtme::ui::Vec2* sz, int, int) {
+    if (sz && sz->y < 0.0f) {
+        ++g_s.negativeChildCount;
+    }
+    return true;
+}
+void __fastcall EndChild() {}
+bool __fastcall Button(const char* label, const dtme::ui::Vec2* sz) {
+    if (sz) {
+        const dtme::ui::Vec2 tsz = CalcTextSize(label, nullptr, true, -1.0f);
+        const float minPadX = (std::max)(8.0f, g_s.fontH * 0.62f) * 2.0f;
+        if (sz->x > 0.0f && sz->x + 0.5f < tsz.x + minPadX) {
+            g_s.clippedBtn = true;
+            g_s.clippedBtnMsg = std::string("Narrow button '") + (label ? label : "") + "'";
+        }
+        if (sz->y > 0.0f && sz->y < g_s.fontH * 1.15f) {
+            g_s.clippedBtn = true;
+            g_s.clippedBtnMsg = std::string("Short button '") + (label ? label : "") + "'";
+        }
+    }
+    return false;
+}
+void __fastcall SameLine(float offsetX, float) {
+    if (offsetX > 0.0f && offsetX <= g_s.lastTextW + 4.0f) {
+        g_s.overlappedSameLine = true;
+        g_s.overlapMsg = "SameLine offset <= preceding label width";
+    }
+}
+void __fastcall BeginDisabled(bool) {}
+void __fastcall EndDisabled() {}
+void __cdecl TextColored(const dtme::ui::Vec4*, const char* fmt, ...) {
+    char buf[512]{};
+    va_list ap;
+    va_start(ap, fmt);
+    _vsnprintf_s(buf, sizeof(buf), _TRUNCATE, fmt ? fmt : "", ap);
+    va_end(ap);
+    g_s.lastTextW = CalcTextSize(buf, nullptr, true, -1.0f).x;
+}
+void __fastcall PushStyleCol(int, uint32_t) {}
+void __fastcall PopStyleCol(int) {}
+bool __fastcall IsHovered(int) { return false; }
+void __cdecl SetTooltip(const char*, ...) {}
+
+dtme::ui::ImGuiApi MakeApi() {
+    dtme::ui::ImGuiApi api{};
+    api.begin = Begin;
+    api.end = End;
+    api.button = Button;
+    api.same_line = SameLine;
+    api.begin_disabled = BeginDisabled;
+    api.end_disabled = EndDisabled;
+    api.text_colored = TextColored;
+    api.push_style_color_u32 = PushStyleCol;
+    api.pop_style_color = PopStyleCol;
+    api.is_item_hovered = IsHovered;
+    api.set_tooltip = SetTooltip;
+    api.set_next_window_pos = SetNextWinPos;
+    api.set_next_window_size = SetNextWinSize;
+    api.set_next_item_width = SetNextItemWidth;
+    api.begin_child = BeginChild;
+    api.end_child = EndChild;
+    api.get_io = GetIO;
+    api.calc_text_size = CalcTextSize;
+    return api;
+}
+} // namespace mock_econ_ui
+
+bool Test19_V121AdaptiveUiLayoutAndScaling() {
+    // 1. Pure layout metrics across 720p, 1080p, 1440p, 4K (30px), and 4K+150% (42px)
+    struct Case { float w; float h; float fontH; float maxRowW; float minPanelW; float minPanelH; };
+    const Case cases[] = {
+        { 1280.0f,  720.0f, 13.0f,  600.0f,  620.0f,  460.0f },
+        { 1920.0f, 1080.0f, 15.0f,  700.0f,  700.0f,  520.0f },
+        { 2560.0f, 1440.0f, 21.0f,  980.0f,  980.0f,  720.0f },
+        { 3840.0f, 2160.0f, 30.0f, 1320.0f, 1300.0f, 1000.0f },
+        { 3840.0f, 2160.0f, 42.0f, 1850.0f, 1800.0f, 1400.0f },
+    };
+    for (const Case& c : cases) {
+        dtme::ui::PanelLayoutInput in{};
+        in.disp_size = dtme::ui::Vec2{ c.w, c.h };
+        in.font_h = c.fontH;
+        in.max_row_w = c.maxRowW;
+        in.presets_row_w = c.maxRowW * 0.85f;
+        const auto m = dtme::ui::ComputeEconomyPanelLayout(in);
+
+        EXPECT_TRUE(m.panel_w <= c.w - 20.0f && m.panel_h <= c.h - m.panel_top_y,
+                    "Panel must stay strictly inside viewport");
+        EXPECT_TRUE(m.panel_w >= c.minPanelW && m.panel_h >= c.minPanelH,
+                    "Panel must scale up cleanly with font size");
+        EXPECT_TRUE(m.panel_top_y > m.toggle_top_y + m.btn_h + m.win_pad_y,
+                    "Main panel must sit cleanly below top-right toggle bar");
+        EXPECT_TRUE(m.preview_h >= 2.2f * m.text_row_h && m.catalog_bottom_h >= m.row_h + 3.0f * m.text_row_h,
+                    "Child panes must fit required lines");
+    }
+
+    // 2. Full mock ImGui render across all 4 tabs on 4K (30px font) in RU & EN
+    dtme::ui::ResetUiState();
+    mock_econ_ui::g_s = mock_econ_ui::State{};
+    mock_econ_ui::SetDisp(3840.0f, 2160.0f);
+    mock_econ_ui::g_s.fontH = 30.0f;
+    mock_econ_ui::g_s.charW = 14.5f;
+
+    dtme::ui::EconomyPanelContext ctx{};
+    ctx.imgui = mock_econ_ui::MakeApi();
+    ctx.full_data_populated = true;
+    ctx.use_ru = true;
+    ctx.credits = 250000.0;
+    ctx.selected_is_mod = true;
+    ctx.selected_item_id = "dq_g350d_6x6";
+    ctx.selected_item_name = "G 350 d 6x6 | Heavy Expedition";
+    ctx.containers.valid = true;
+    ctx.containers.active_containers = 4;
+    ctx.containers.max_containers = 16;
+
+    dtme::ui::CatalogRow row{};
+    row.id = "dq_g350d_6x6";
+    row.display_name = "G 350 d 6x6 | Heavy Expedition";
+    row.cat = 0;
+    row.shop_price = 72000.0;
+    row.unscaled_base = 72000.0;
+    row.mod_id = "g350d";
+    row.mod_name = "Mercedes-Benz G 350 d Pack";
+    row.mass_kg = 4200.0;
+    row.power_kw = 210.0;
+    ctx.catalog.push_back(row);
+
+    dtme::ui::SetEconomyPanelOpen(true);
+    for (int lang = 0; lang < 2; ++lang) {
+        ctx.use_ru = (lang == 0);
+        for (int tab = 0; tab < 4; ++tab) {
+            dtme::ui::SetEconomyActiveTab(tab);
+            dtme::ui::RenderEconomyPanelToggleAndWindow(ctx);
+            EXPECT_TRUE(!mock_econ_ui::g_s.clippedBtn, mock_econ_ui::g_s.clippedBtnMsg.c_str());
+            EXPECT_TRUE(!mock_econ_ui::g_s.overlappedSameLine, mock_econ_ui::g_s.overlapMsg.c_str());
+        }
+    }
+
+    // Verify flags: NoResize (1<<1) OFF, NoMouseInputs (1<<9) OFF, NoFocusOnAppearing (1<<12) ON
+    EXPECT_TRUE((mock_econ_ui::g_s.lastMainFlags & (1 << 1)) == 0, "Main panel must be user-resizable (no NoResize)");
+    EXPECT_TRUE((mock_econ_ui::g_s.lastMainFlags & (1 << 9)) == 0, "Main panel must never set NoMouseInputs (1<<9)");
+    EXPECT_TRUE((mock_econ_ui::g_s.lastMainFlags & (1 << 12)) != 0, "Main panel must set NoFocusOnAppearing (1<<12)");
+    EXPECT_TRUE(mock_econ_ui::g_s.lastMainSize.x >= 1200.0f && mock_econ_ui::g_s.lastMainSize.y >= 1000.0f,
+                "4K 30px font panel size must be spacious");
+    EXPECT_TRUE(mock_econ_ui::g_s.negativeChildCount >= 4, "Primary child panes must use dynamic negative-Y fill");
+
+    // Verify cramped viewports & Pack Picker / ConfigHealth banner never collapse primary lists to 4px
+    {
+        dtme::ui::PanelLayoutInput tight{};
+        tight.disp_size = dtme::ui::Vec2{ 1920.0f, 1080.0f };
+        tight.font_h = 30.0f;
+        tight.max_row_w = 1320.0f;
+        tight.header_row_w = 1220.0f;
+        tight.presets_row_w = 1120.0f;
+        tight.pack_picker_open = true;
+        tight.has_config_banner = true;
+        const auto tm = dtme::ui::ComputeEconomyPanelLayout(tight);
+        const float minH = 3.5f * tm.row_h;
+        EXPECT_TRUE(tm.catalog_list_y >= minH || tm.catalog_list_y < 0.0f, "Catalog list must stay readable with Pack Picker open");
+        if (tm.catalog_list_y < 0.0f) {
+            const float catEstAvail = tm.panel_h - (tm.row_h * ((tm.header_wrap ? 2.0f : 1.0f) + 3.0f) + tm.text_row_h + tm.win_pad_y * 2.0f) - tm.pack_picker_h - tm.item_sp_y + tm.catalog_list_y;
+            EXPECT_TRUE(catEstAvail >= minH - 1.0f, "Negative-Y catalog list must have >= 3.5 rows available");
+        }
+        dtme::ui::PanelLayoutInput tiny{};
+        tiny.disp_size = dtme::ui::Vec2{ 800.0f, 600.0f };
+        tiny.font_h = 30.0f;
+        tiny.max_row_w = 1320.0f;
+        tiny.header_row_w = 1220.0f;
+        tiny.presets_row_w = 1120.0f;
+        tiny.pack_picker_open = true;
+        tiny.has_config_banner = true;
+        const auto sm = dtme::ui::ComputeEconomyPanelLayout(tiny);
+        EXPECT_TRUE(sm.header_wrap, "Narrow viewport must wrap header tabs so X stays visible beside title");
+        EXPECT_TRUE(sm.settings_child_y >= 3.5f * sm.row_h && sm.catalog_list_y >= 3.5f * sm.row_h,
+                    "Cramped viewport must fall back to guaranteed positive list height instead of collapsing to 4px");
+        EXPECT_TRUE(sm.history_list_y >= 3.5f * sm.text_row_h && sm.portfolio_list_y >= 3.5f * sm.text_row_h,
+                    "Cramped viewport history/portfolio lists must never collapse");
+    }
+
+    // Frame 2 with unchanged viewport/font/lang must preserve user resize (kCondFirstUseEver == 4)
+    dtme::ui::RenderEconomyPanelToggleAndWindow(ctx);
+    EXPECT_TRUE(mock_econ_ui::g_s.lastMainSizeCond == 4 && mock_econ_ui::g_s.lastMainPosCond == 4,
+                "Steady frame must use ImGuiCond_FirstUseEver so manual drag/resize persists");
+
+    // Switching language EN -> RU must re-apply kCondAlways (1) to BOTH pos and size so right edge never drifts off-screen
+    ctx.use_ru = !ctx.use_ru;
+    dtme::ui::RenderEconomyPanelToggleAndWindow(ctx);
+    EXPECT_TRUE(mock_econ_ui::g_s.lastMainSizeCond == 1 && mock_econ_ui::g_s.lastMainPosCond == 1,
+                "Language switch must re-anchor BOTH pos and size with ImGuiCond_Always");
+
+    // Changing font size (e.g. ui_scale change) must re-apply kCondAlways (1)
+    mock_econ_ui::g_s.fontH = 18.0f;
+    mock_econ_ui::g_s.charW = 8.7f;
+    dtme::ui::RenderEconomyPanelToggleAndWindow(ctx);
+    EXPECT_TRUE(mock_econ_ui::g_s.lastMainSizeCond == 1 && mock_econ_ui::g_s.lastMainPosCond == 1,
+                "Font/DPI change must re-apply ImGuiCond_Always");
+
+    dtme::ui::ResetUiState();
+    std::printf("PASS: Test 19 (v1.2.1 adaptive HiDPI/font UI layout, zero clipping/overlap, user-resizable)\n");
+    return true;
+}
+
 } // namespace
 
 int wmain(int argc, wchar_t** argv) {
@@ -3023,6 +3288,7 @@ int wmain(int argc, wchar_t** argv) {
     Test16_V12ProfileStoreHistoryAndPrefs();
     Test17_V12CalibratedAutoPricerV4();
     Test18_V12TestDriveDepositCreditAntiArbitrage();
+    Test19_V121AdaptiveUiLayoutAndScaling();
 
     if (g_failures > 0) {
         std::fprintf(stderr, "\nTOTAL FAILURES: %d\n", g_failures);

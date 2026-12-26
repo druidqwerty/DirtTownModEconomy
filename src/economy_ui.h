@@ -134,7 +134,56 @@ struct EconomyPanelContext {
     bool (*on_export_unlisted)(void* user, std::string& statusMsgOut) = nullptr;
 };
 
+struct PanelLayoutInput {
+    Vec2 disp_size{ 1920.0f, 1080.0f };
+    float font_h = 15.0f;
+    float max_row_w = 640.0f;
+    float header_row_w = 540.0f;
+    float presets_row_w = 560.0f;
+    bool has_config_banner = false;
+    bool pack_picker_open = false;
+};
+
+struct PanelLayoutMetrics {
+    float font_h = 15.0f;
+    float scale = 1.0f;
+    float frame_pad_x = 9.3f;
+    float frame_pad_y = 4.8f;
+    float btn_h = 24.6f;
+    float item_sp_x = 4.5f;
+    float item_sp_y = 6.3f;
+    float sp_small = 4.0f;
+    float sp_med = 8.0f;
+    float sp_wide = 14.0f;
+    float row_h = 30.9f;
+    float text_row_h = 21.3f;
+    float win_pad_x = 8.25f;
+    float win_pad_y = 8.25f;
+    float scrollbar_w = 16.0f;
+
+    float toggle_margin_x = 16.0f;
+    float toggle_top_y = 14.0f;
+    float panel_top_y = 60.0f;
+    float panel_w = 720.0f;
+    float panel_h = 620.0f;
+
+    bool header_wrap = false;
+    bool presets_wrap = false;
+    float preview_h = 108.0f;
+    float settings_child_y = -180.0f; // negative = dynamic fill; positive = guaranteed min height on cramped viewports
+    float pack_picker_h = 130.0f;
+    float catalog_bottom_h = 145.0f;
+    float catalog_list_y = -190.0f;   // negative = dynamic fill; positive = guaranteed min height on cramped viewports
+    float history_list_y = -28.0f;    // negative = dynamic fill; positive = guaranteed min height on cramped viewports
+    float portfolio_list_y = 0.0f;    // 0/negative = dynamic fill; positive = guaranteed min height on cramped viewports
+    float portfolio_feedback_reserve_h = 28.0f;
+};
+
+PanelLayoutMetrics ComputeEconomyPanelLayout(const PanelLayoutInput& in);
+
 bool IsEconomyPanelOpen();
+void SetEconomyPanelOpen(bool open);
+void SetEconomyActiveTab(int tab);
 void RenderEconomyPanelToggleAndWindow(const EconomyPanelContext& ctx);
 void ResetUiState();
 

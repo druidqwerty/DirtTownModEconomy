@@ -1,5 +1,5 @@
 ========================================================================
-Dirt Town: Mod Economy v1.2.0 — Installation & Configuration Guide
+Dirt Town: Mod Economy v1.2.1 — Installation & Configuration Guide
 ========================================================================
 
 [ENGLISH]
@@ -19,9 +19,9 @@ What it does:
   and attachments purchasable in the in-game Forward Station Shop instead
   of spawning for free.
 - Includes hand-balanced prices and EN/RU shop descriptions for 266 mod
-  items across 61 popular Steam Workshop packs (all listed Steam Workshop
-  dependencies are OPTIONAL), plus calibrated v4 automatic pricing for any
-  other mods.
+  items across 61 popular Steam Workshop packs (optional Steam Workshop
+  Collection: https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859),
+  plus calibrated v4 automatic pricing for any other mods.
 - In-game 4-tab Economy Panel inside Forward Station (live settings, 1-click
   presets, price preview, quick item overrides, .bak recovery, Quick Catalog
   with mod-pack/status/price filters & Favorites, Mod-Pack Bundles, Side-by-Side
@@ -32,24 +32,21 @@ What it does:
   Buy-from-HUD + deposit credit on buy, vehicles only), and live Host -> Client
   economy sync v2 in co-op.
 
-Install — Option 1 (Recommended: from Steam Workshop folder):
+Install — Option 1 (Recommended — 1-Click Unified .bat Installer):
 1. Switch Dirt Town to the "staging4" branch in Steam (see above).
-2. Subscribe on Steam Workshop (ID 3862247526): Steam downloads the files to
-   ...\Steam\steamapps\workshop\content\5275590\3862247526\
-3. In Steam, right-click "Dirt Town" -> Manage -> Browse local files.
-4. Copy BOTH files from the Workshop folder into the game root folder next to
-   dirttown.exe:
-     - VERSION.dll
-     - mod_shop_prices.toml
-5. Launch Dirt Town normally. Modded items will now appear in the Shop
-   (MACHINES / ATTACHMENTS tabs) and save permanently to your profile
-   once bought.
+2. Download DirtTownModInstaller.bat from:
+   https://github.com/druidqwerty/DirtTownModInstaller/releases/latest
+3. Run DirtTownModInstaller.bat — it verifies staging4, checks SHA-256,
+   backs up saves, installs VERSION.dll + mod_shop_prices.toml, and supports
+   clean rollback or launch repair.
 
-Install — Option 2 (Alternative: from GitHub Releases archive):
+Install — Option 2 (Manual — GitHub Releases Archive):
 1. Switch Dirt Town to the "staging4" branch in Steam (see above).
-2. Download DirtTownModEconomy-v1.2.0-win64.zip from:
+2. Download DirtTownModEconomy-v1.2.1-win64.zip from:
    https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
 3. Extract BOTH VERSION.dll and mod_shop_prices.toml next to dirttown.exe.
+   (Per Dirt Town Steam Workshop rules, native .dll files are hosted on
+   GitHub Releases rather than Steam Workshop.)
 
 Customization (optional):
 - Edit mod_shop_prices.toml (or create mod_shop_prices.local.toml in the
@@ -97,9 +94,9 @@ Uninstall / Save-Guard:
   из модов Steam Workshop платными в магазине передовой станции вместо
   бесплатного спавна.
 - Содержит вручную сбалансированные цены и описания (EN/RU) для 266
-  позиций из 61 популярного мода Workshop (все зависимости в Steam
-  Workshop ОПЦИОНАЛЬНЫ), а также калиброванный авторасчёт v4 для любых
-  других модов.
+  позиций из 61 популярного мода Workshop (опциональная коллекция Steam
+  Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859),
+  а также калиброванный авторасчёт v4 для любых других модов.
 - Внутриигровая 4-вкладочная панель «Экономика» в передовой станции (живые
   настройки, пресеты в 1 клик, предпросмотр формул, правка цены выбранной
   машины, авто-бэкап .bak, Быстрый каталог с фильтрами по мод-пакам/цене и
@@ -110,23 +107,20 @@ Uninstall / Save-Guard:
   (кнопка «Купить» в HUD + зачёт 5% при покупке, без обвесов) и живая
   синхронизация настроек от хоста (v2).
 
-Установка — Способ 1 (основной: из папки Steam Workshop):
+Установка — Способ 1 (рекомендуемый — единый .bat-установщик в 1 клик):
 1. Переключите Dirt Town на ветку «staging4» в Steam (инструкция выше).
-2. Подпишитесь в Steam Workshop (ID 3862247526): Steam скачает файлы в
-   ...\Steam\steamapps\workshop\content\5275590\3862247526\
-3. В Steam: ПКМ по «Dirt Town» -> Управление -> Просмотреть локальные файлы.
-4. Скопируйте ОБА файла из папки Workshop в корневую папку игры рядом с
-   dirttown.exe:
-     - VERSION.dll
-     - mod_shop_prices.toml
-5. Запустите Dirt Town как обычно. Модовая техника появится в магазине
-   (вкладки МАШИНЫ / НАВЕСНОЕ) и после покупки навсегда сохранится в профиле.
+2. Скачайте текстовый DirtTownModInstaller.bat с:
+   https://github.com/druidqwerty/DirtTownModInstaller/releases/latest
+3. Запустите DirtTownModInstaller.bat — он проверит staging4, сверит SHA-256,
+   сделает бэкап сейвов, установит VERSION.dll + mod_shop_prices.toml и умеет
+   чисто откатывать изменения или чинить запуск.
 
-Установка — Способ 2 (альтернативный: архив с GitHub Releases):
+Установка — Способ 2 (вручную — архив с GitHub Releases):
 1. Переключите Dirt Town на ветку «staging4» в Steam (инструкция выше).
-2. Скачайте DirtTownModEconomy-v1.2.0-win64.zip с:
+2. Скачайте DirtTownModEconomy-v1.2.1-win64.zip с:
    https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
 3. Распакуйте ОБА файла (VERSION.dll и mod_shop_prices.toml) рядом с dirttown.exe.
+   (По правилам Steam Workshop Dirt Town нативные .dll размещаются на GitHub.)
 
 Настройка (по желанию):
 - Отредактируйте mod_shop_prices.toml (или создайте mod_shop_prices.local.toml

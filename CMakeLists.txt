@@ -65,6 +65,7 @@ add_executable(test_mod_economy
     src/ledger.cpp
     src/profile_store.cpp
     src/sync_codec.cpp
+    src/economy_ui.cpp
     src/aob.cpp
 )
 target_include_directories(test_mod_economy PRIVATE

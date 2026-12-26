@@ -7,7 +7,7 @@ description=[h1]Dirt Town: Mod Economy — Экономика для модов�
 description=
 description=В ваниле модовая техника бесплатна. [b]Mod Economy[/b] переносит её в [b]магазин передовой станции[/b] с балансом цен, превью и RU/EN описаниями!
 description=
-description=[b]ВАЖНО — 61 зависимость опциональна![/b] Моды справа — лишь список паков с ручным балансом. Подписываться на них [b]не нужно[/b]: аддон сам оценивает любые моды!
+description=[b]Коллекция техники (61 мод, опционально):[/b] [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859]Коллекция техники с балансом цен (61 мод)[/url] — 61 пак (266 позиций) с ручным балансом. Подписываться [b]не нужно[/b]: аддон сам оценивает любые моды!
 description=
 description=[h2]ОБЯЗАТЕЛЬНО: билд «staging4»[/h2]
 description=[b]Нужен тестовый билд «staging4»[/b] (на обычной ветке мод отключится):
@@ -60,6 +60,7 @@ description=[list]
 description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3862873969]Character Skins Pack[/url]
 description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3862616563]Dirt Town Radio[/url]
 description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3862313240]Mercedes-Benz G 350 d Pack[/url]
+description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859]Коллекция техники (61 мод)[/url]
 description=[*][b]DirtTownModInstaller[/b]: [code].github.com/druidqwerty/DirtTownModInstaller/releases/latest[/code]
 description=[/list]
 description=
