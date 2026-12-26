@@ -1,4 +1,4 @@
-title=Dirt Town: Mod Economy — Paid Mod Shop (260+ Vehicles & Tools) [Manual Install]
+title=Dirt Town: Mod Economy — Paid Mod Shop (260+ Vehicles & Tools) [Guide • GitHub]
 visibility=public
 description=[url=https://boosty.to/lrgpp][img]https://raw.githubusercontent.com/druidqwerty/DirtTownModEconomy/1272b7e5d932eeaf730ded8424778f5606591219/docs/banner.png[/img][/url]
 description=Free and open source. The code is written by an AI; the direction, the testing and the time are mine. If the mod made your game better: [url=https://boosty.to/lrgpp]support on Boosty[/url].
@@ -8,7 +8,9 @@ description=
 description=In vanilla Dirt Town, every vehicle and attachment from Steam Workshop spawns completely [b]free[/b], skipping career progression.
 description=[b]Mod Economy[/b] turns all modded machinery into real [b]Forward Station Shop[/b] purchases with balanced prices, native mod previews, and localized EN/RU shop descriptions!
 description=
-description=[b]IMPORTANT — Required Items are OPTIONAL![/b] All 61 vehicle packs listed under Steam's [i]"Required Items"[/i] sidebar are [b]100% optional[/b] — they only list packs that already have hand-balanced prices & EN/RU descriptions. You do [b]NOT[/b] need to subscribe to them: Mod Economy works with any subset of mods and automatically calculates prices for any other Workshop vehicle mods!
+description=[b]Guide-Only Workshop Page:[/b] Per Dirt Town Steam Workshop rules, [code].dll[/code], [code].exe[/code], scripts, and archives are [b]not[/b] hosted in the Workshop. Verified CI builds (with SLSA Build Provenance) live on GitHub — see [b]How to Install[/b] below.
+description=
+description=[b]IMPORTANT — Required Items are OPTIONAL![/b] All 61 vehicle packs listed under Steam's [i]"Required Items"[/i] sidebar are [b]100% optional[/b] — they only list packs that already have hand-balanced prices & EN/RU descriptions. You do [b]NOT[/b] need to subscribe to them: Mod Economy works with any subset of mods and auto-prices any other Workshop vehicle mods!
 description=
 description=[h2]REQUIRED: "Staging 4" Test Build (staging4)[/h2]
 description=[b]This mod requires the latest "staging4" test build of Dirt Town in Steam[/b] (on the default public branch, it safely disables itself).
@@ -19,43 +21,52 @@ description=[*]Select [b]staging4[/b] ([i]"The next build, before everyone gets 
 description=[*]Wait for Steam to update the game, then install the mod below.
 description=[/olist]
 description=
-description=[h2]Key Features[/h2]
+description=[h2]Key Features (v1.2.0)[/h2]
 description=[list]
-description=[*][b]266 hand-balanced items across 61 popular Workshop packs:[/b] excavators (Cat 6090 FS, Liebherr R 936–R 9800), dragline, bucket-wheel, dozers (Cat D11, PR 736–776, KAT/GH), graders, loaders (LYNX 966/992, LR 626/636, Chargeuses XP, Volvo, MASSFORGE), haulers (incl. Maz L50+/L60+ Sideboards), MAZ-537, JCB tractors, Bobcat & Cat 299D3 packs, SUVs (incl. G 350 d 4x4/Lift/Snowcat/6x6), crushers (RockMaw RM490, Vertex), chip spreaders, conveyors, cranes (LTM 11200 / 1650), trailers/lowloaders, bridges, rigging, and 120+ attachments ([b]550 cr – 1.295M cr[/b]).
-description=[*][b]In-Game 4-Tab Economy Panel (Forward Station):[/b] live settings editor with 1-click presets ([i]Easy Start / Standard / Hardcore / Free Attachments[/i]), live price formula preview, quick per-item price overrides, automatic [code].bak[/code] backup & in-game parse-error recovery, [b]Quick Catalog[/b] (filter by mod pack, status, category, price, A–Z & Favorites; 1-click selection), [b]Mod-Pack Bundle[/b] cost view, [b]Side-by-Side Compare (A vs B)[/b] (price, diff, TD/Sell, mass, kW, cr/t, container slot, rams), [b]200-entry Transaction History[/b], [b]Savings Goal HUD[/b], and [b]Portfolio + live site container counter (16 cap)[/b] & unlisted-mod draft export.
-description=[*][b]In-Game Sell (80% of purchase price, modded only):[/b] sell owned modded vehicles & attachments right inside the Forward Station Shop (2-step click) with HMAC-SHA256 purchase history, deployed-unit lock, and co-op anti-arbitrage protection (vanilla items can never be sold).
-description=[*][b]3-Minute Test Drive (5% fee, Deposit Credit & Buy-from-HUD, vehicles only):[/b] rent any unowned modded vehicle/trailer for 3 min at 5% of its shop price (attachments excluded) with live HUD timer, 30s warning, [b]Buy-from-HUD[/b] with honest [b]deposit credit[/b] ([code]test_drive_credit_on_buy = true[/code], 0% arbitrage), zero save leaks, safe attachment detachment, and authoritative host enforcement in co-op.
-description=[*][b]Host-authoritative Co-op Sync v2 (live broadcast):[/b] connected modded friends automatically obey the host's economy, Sell, and Test Drive settings on join and live when changed in-game while keeping their own EN/RU language; leaving restores your local config.
-description=[*][b]Calibrated auto-pricing v4 for future mods:[/b] any new Workshop vehicle or attachment is automatically priced from its real [code].toml[/code] specs.
+description=[*][b]266 hand-balanced items across 61 popular Workshop packs:[/b] excavators (Cat 6090 FS, Liebherr R 936–R 9800), dragline, bucket-wheel, dozers (Cat D11, PR 736–776, KAT/GH), graders, loaders (LYNX 966/992, LR 626/636, Chargeuses XP, Volvo, MASSFORGE), haulers (incl. Maz L50+/L60+), MAZ-537, JCB tractors, Bobcat & Cat 299D3 packs, SUVs (incl. G 350 d), crushers (RockMaw RM490, Vertex), conveyors, cranes (LTM 11200 / 1650), trailers, bridges, and 120+ attachments ([b]550 cr – 1.295M cr[/b]).
+description=[*][b]In-Game 4-Tab Economy Panel (Forward Station):[/b] live settings editor with 1-click presets ([i]Easy Start / Standard / Hardcore / Free Attachments[/i]), formula preview, per-item price overrides, [code].bak[/code] backup & error recovery, [b]Quick Catalog[/b] (filter by pack, status, category, price, A–Z & Favorites), [b]Mod-Pack Bundle[/b] cost view, [b]Compare (A vs B)[/b], [b]200-entry History[/b], [b]Savings Goal HUD[/b], and [b]Portfolio + container counter (16 cap)[/b].
+description=[*][b]In-Game Sell (80%, modded only):[/b] 2-step sell inside the Forward Station Shop with HMAC-SHA256 purchase history, deployed-unit lock, and co-op anti-arbitrage protection.
+description=[*][b]3-Minute Test Drive (5% fee, Deposit Credit & Buy-from-HUD):[/b] rent unowned modded vehicles/trailers (attachments excluded) with HUD timer, 30s warning, honest [b]deposit credit[/b] ([code]test_drive_credit_on_buy = true[/code], 0% arbitrage), zero save leaks, and host enforcement in co-op.
+description=[*][b]Host-authoritative Co-op Sync v2 (live broadcast):[/b] connected modded friends obey the host's economy, Sell, and Test Drive settings on join and live while keeping their own EN/RU language.
+description=[*][b]Calibrated auto-pricing v4:[/b] new Workshop vehicles and attachments are priced automatically from their [code].toml[/code] specs.
 description=[/list]
 description=
-description=[h2]How to Install (Option 1 — Recommended: From Steam Workshop Folder)[/h2]
-description=[i]Dirt Town's Workshop loader only handles vehicle TOML packs and maps, so native [code]VERSION.dll[/code] must be copied once into the game folder:[/i]
+description=[h2]How to Install (No DLLs in Steam Workshop)[/h2]
+description=[i]Per Dirt Town Workshop rules, binaries and scripts are not uploaded to Steam Workshop. Official CI builds (with SLSA Build Provenance) are published on GitHub.[/i]
+description=
+description=[b]Option 1 — 1-Click Installer (Recommended):[/b]
 description=[olist]
-description=[*]Switch Dirt Town to [b]staging4[/b] in Steam (see above) and click [b]Subscribe[/b] here — Steam downloads [code]VERSION.dll[/code] and [code]mod_shop_prices.toml[/code] into [code]...\Steam\steamapps\workshop\content\5275590\3862247526\[/code].
-description=[*]In Steam: right-click [b]Dirt Town[/b] -> [b]Manage[/b] -> [b]Browse local files[/b] (folder containing [code]dirttown.exe[/code]).
-description=[*]Copy [b]both[/b] [code]VERSION.dll[/code] and [code]mod_shop_prices.toml[/code] from the Workshop folder next to [code]dirttown.exe[/code] and launch the game.
+description=[*]Download the plain-text [b]DirtTownModInstaller.bat[/b] from GitHub Releases: [url=https://github.com/druidqwerty/DirtTownModInstaller/releases/latest]DirtTownModInstaller Releases[/url] (if Steam blocks links, remove the leading dot: [code].github.com/druidqwerty/DirtTownModInstaller/releases/latest[/code]).
+description=[*]Run [code]DirtTownModInstaller.bat[/code] — it checks [b]staging4[/b], verifies SHA-256, backs up your saves, installs the mod, and can repair launch issues or cleanly roll back changes.
 description=[/olist]
 description=
-description=[h2]Alternative Install (Option 2 — GitHub Releases)[/h2]
+description=[b]Option 2 — Manual Install (GitHub Releases):[/b]
 description=[olist]
-description=[*]Download [b]DirtTownModEconomy-v1.2.0-win64.zip[/b] from GitHub Releases (copy & remove the leading dot): [code].github.com/druidqwerty/DirtTownModEconomy/releases/latest[/code]
-description=[*]Extract [b]both[/b] [code]VERSION.dll[/code] and [code]mod_shop_prices.toml[/code] next to [code]dirttown.exe[/code] (identical CI-built files with SLSA Build Provenance & [code]SHA256SUMS.txt[/code]).
+description=[*]Download [b]DirtTownModEconomy-v1.2.0-win64.zip[/b] from: [url=https://github.com/druidqwerty/DirtTownModEconomy/releases/latest]DirtTownModEconomy Releases[/url] (without link, remove the leading dot: [code].github.com/druidqwerty/DirtTownModEconomy/releases/latest[/code]).
+description=[*]Extract [b]both[/b] [code]VERSION.dll[/code] and [code]mod_shop_prices.toml[/code] next to [code]dirttown.exe[/code] (Steam -> [b]Manage[/b] -> [b]Browse local files[/b]).
 description=[/olist]
 description=
 description=[h2]Save-Guard, Co-op & Uninstall Safety[/h2]
 description=[list]
-description=[*][b]Safe to add & safe to remove:[/b] existing placed vehicles stay untouched; delete [code]VERSION.dll[/code] and [code]mod_shop_prices.toml[/code] at any time to return to vanilla free behavior (vanilla ignores saved mod IDs in [code]player/owned.toml[/code] with zero errors).
-description=[*][b]Multiplayer / Co-op Guard & Host Sync:[/b] patches in memory only (no [code]data.pack[/code] conflicts; modded clients still join vanilla hosts). On modded hosts, [code]require_mod_in_coop = true[/code] (default, toggleable) rejects unmodded friends so nobody spawns mods for free, and syncs the host's economy rules to all connected modded players.
+description=[*][b]Safe to add & remove:[/b] placed vehicles stay untouched; delete [code]VERSION.dll[/code] and [code]mod_shop_prices.toml[/code] (or use installer rollback) anytime — vanilla ignores saved mod IDs in [code]player/owned.toml[/code] with zero errors.
+description=[*][b]Co-op Guard & Host Sync:[/b] patches in memory only (no [code]data.pack[/code] edits; modded clients can join vanilla hosts). On modded hosts, [code]require_mod_in_coop = true[/code] (toggleable) rejects unmodded friends and syncs host rules live.
 description=[/list]
 description=
 description=[h2]Info & Security[/h2]
 description=[list]
 description=[*][b]Required build:[/b] Dirt Town [code]0.2.0[/code] [b]staging4[/b] (build [code]20263572033[/code]+).
-description=[*][b]Minimal & Open Source (GitHub Actions CI):[/b] Imports strictly [code]KERNEL32.dll[/code] only — no DirectX hooks, no overlays, no external sockets. Publicly built via GitHub Actions with SLSA Build Provenance.
-description=[*][b]SHA-256 (v1.2.0 CI VERSION.dll):[/b] [code]9F90D2911072A094C381F592F2E6AFB73EC6D22E4FB4F59D94B0988118950E5C[/code] (ZIP: [code]82C2F0ED2FCB4CDFA77E34A5748DBCFAE6F32BD11F90718C5B62C4E6FE8D8E61[/code], SLSA Build Provenance attested)
-description=[*][b]VirusTotal (v1.0.0 reference ZIP):[/b] [url=https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e]1/65 (64/65 clean)[/url] — single false-positive heuristic ([code]Tamiza: Heur.Win32.DllSideload.ProxyHijack[/code]) on unsigned [code]VERSION.dll[/code] export forwarding (same mechanism as BepInEx/UE4SS/ReShade; full 17-line proxy source in [code]src/version_proxy.cpp[/code]).
-description=[*][b]Source code, 266-item price list & changelog (remove the leading dot):[/b] [code].github.com/druidqwerty/DirtTownModEconomy[/code]
+description=[*][b]Minimal & Open Source (GitHub Actions CI):[/b] Imports [code]KERNEL32.dll[/code] only — no DirectX hooks, no overlays, no external sockets. Built publicly via GitHub Actions with SLSA Build Provenance.
+description=[*][b]SHA-256 (v1.2.0 CI VERSION.dll):[/b] [code]9F90D2911072A094C381F592F2E6AFB73EC6D22E4FB4F59D94B0988118950E5C[/code] (ZIP: [code]82C2F0ED2FCB4CDFA77E34A5748DBCFAE6F32BD11F90718C5B62C4E6FE8D8E61[/code])
+description=[*][b]VirusTotal (v1.0.0 reference ZIP):[/b] [url=https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e]1/65 (64/65 clean)[/url] — single false-positive heuristic ([code]Tamiza: Heur.Win32.DllSideload.ProxyHijack[/code]) on unsigned [code]VERSION.dll[/code] export forwarding (same mechanism as BepInEx/UE4SS/ReShade; 17-line source in [code]src/version_proxy.cpp[/code]).
+description=[*][b]Source code & changelog (remove the leading dot):[/b] [code].github.com/druidqwerty/DirtTownModEconomy[/code]
+description=[/list]
+description=
+description=[h2]My Mods for Dirt Town[/h2]
+description=[list]
+description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3862873969]Character Skins Pack[/url] (3862873969)
+description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3862616563]Dirt Town Radio[/url] (3862616563)
+description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3862313240]Mercedes-Benz G 350 d Pack[/url] (3862313240)
+description=[*][b]DirtTownModInstaller[/b] (GitHub): [code].github.com/druidqwerty/DirtTownModInstaller/releases/latest[/code]
 description=[/list]
 description=
 description=© 2026 druidqwerty. MIT License.

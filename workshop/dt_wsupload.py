@@ -1,11 +1,11 @@
 """Dirt Town Steam Workshop uploader (AppID 5275590).
 
 Uses G:\\Steam\\steamapps\\common\\Dirt Town\\steam_api64.dll (ISteamUGC v018).
-POLICY CHECK: strictly refuses .exe/scripts and any .dll except root-level VERSION.dll
-(with optional --expected-dll-sha256 verification against the CI-attested release).
+POLICY CHECK (strict guide-only): forbids ALL binaries, scripts, archives, and
+non-text files. Only root-level safe text files (README.txt, INSTALL.txt,
+LICENSE, *.txt, *.md) are allowed in Workshop content.
 """
 import ctypes as C
-import hashlib
 import os
 import sys
 import time
@@ -17,10 +17,15 @@ ADD_UGC_DEPENDENCY_RESULT = 3412  # AddUGCDependencyResult_t::k_iCallback
 E_RESULT_OK = 1                   # k_EResultOK
 E_RESULT_DUPLICATE_REQUEST = 29   # k_EResultDuplicateRequest
 VISIBILITY = {"public": 0, "friendsOnly": 1, "private": 2, "unlisted": 3}
+ALLOWED_TEXT_NAMES = {"readme.txt", "install.txt", "license"}
+ALLOWED_TEXT_EXTS = {".txt", ".md"}
 FORBIDDEN_EXTS = {
-    ".dll", ".exe", ".bat", ".cmd", ".ps1", ".vbs", ".scr", ".com",
-    ".msi", ".hta", ".js", ".jse", ".wsf", ".wsh", ".lnk", ".pif",
+    ".dll", ".exe", ".bat", ".cmd", ".ps1",
+    ".zip", ".7z", ".rar", ".tar", ".gz", ".cab", ".msi",
+    ".sh", ".vbs", ".js",
+    ".scr", ".com", ".hta", ".jse", ".wsf", ".wsh", ".lnk", ".pif",
     ".sys", ".drv", ".ocx", ".cpl", ".reg", ".jar", ".pyz",
+    ".xz", ".bz2", ".toml", ".py", ".pyd", ".so", ".dylib",
 }
 
 
@@ -64,37 +69,36 @@ def read_page(path):
     return page
 
 
-def verify_content_policy(content_dir, expected_dll_sha256=None):
-    found_version_dll = None
-    for root, _, files in os.walk(content_dir):
+def verify_content_policy(content_dir):
+    if not os.path.isdir(content_dir):
+        fail(f"Missing content dir: {content_dir}")
+    allowed_files = []
+    for root, dirs, files in os.walk(content_dir):
+        if dirs:
+            subdirs = ", ".join(sorted(dirs))
+            fail(f"POLICY VIOLATION (guide-only): subdirectories not allowed in Workshop content: {subdirs}")
         for fn in files:
             full_path = os.path.join(root, fn)
             rel = os.path.relpath(full_path, content_dir).replace("\\", "/")
-            ext = os.path.splitext(fn)[1].lower()
-            if ext == ".dll":
-                if rel.lower() != "version.dll":
-                    fail(f"POLICY VIOLATION: unexpected DLL {full_path} in Workshop content (only root VERSION.dll allowed)!")
-                with open(full_path, "rb") as f:
-                    raw = f.read()
-                if len(raw) < 0x100 or raw[:2] != b"MZ":
-                    fail(f"INVALID DLL: {full_path} is not a valid PE binary")
-                sha = hashlib.sha256(raw).hexdigest().upper()
-                if expected_dll_sha256 and sha != expected_dll_sha256.upper():
-                    fail(f"VERSION.dll SHA-256 mismatch: got {sha}, expected {expected_dll_sha256.upper()}")
-                found_version_dll = (full_path, len(raw), sha)
-                continue
+            if "/" in rel:
+                fail(f"POLICY VIOLATION (guide-only): nested file not allowed: {rel}")
+            fn_lower = fn.lower()
+            ext = os.path.splitext(fn_lower)[1]
             if ext in FORBIDDEN_EXTS:
-                fail(f"POLICY VIOLATION: forbidden file {full_path} in Workshop content!")
-    if expected_dll_sha256 and not found_version_dll:
-        fail(f"Expected VERSION.dll (SHA-256={expected_dll_sha256.upper()}) not found in {content_dir}")
-    if found_version_dll:
-        print(
-            f"Policy check PASS: verified root VERSION.dll ({found_version_dll[1]} B, SHA-256={found_version_dll[2]}), "
-            f"zero other executables/scripts in {content_dir}",
-            flush=True,
-        )
-    else:
-        print(f"Policy check PASS: zero forbidden executables/DLLs in {content_dir}", flush=True)
+                fail(f"POLICY VIOLATION (guide-only): forbidden file {rel} (ext={ext}) in Workshop content!")
+            if fn_lower not in ALLOWED_TEXT_NAMES and ext not in ALLOWED_TEXT_EXTS:
+                fail(
+                    f"POLICY VIOLATION (guide-only): disallowed file {rel} in Workshop content "
+                    "(only root-level README.txt, INSTALL.txt, LICENSE, *.txt, *.md allowed)"
+                )
+            allowed_files.append(rel)
+    if not allowed_files:
+        fail(f"POLICY VIOLATION (guide-only): no guide text files found in {content_dir}")
+    print(
+        f"Policy check PASS (guide-only): {len(allowed_files)} safe text file(s) "
+        f"({', '.join(sorted(allowed_files))}), zero binaries/scripts/archives in {content_dir}",
+        flush=True,
+    )
 
 
 def init_steam():
@@ -235,7 +239,7 @@ def sync_dependencies(api, ugc, utils, wid, deps):
 def main():
     usage = (
         "Usage: dt_wsupload.py <workshop_dir> <change_note> "
-        "[--desc-only] [--expected-dll-sha256 HEX] [--deps] [--deps-only] [--deps-file PATH]"
+        "[--desc-only] [--deps] [--deps-only] [--deps-file PATH]"
     )
     if len(sys.argv) < 2:
         fail(usage)
@@ -253,7 +257,6 @@ def main():
     deps_flag = False
     deps_only = False
     deps_file = None
-    expected_dll_sha256 = None
     idx = 0
     while idx < len(extra):
         arg = extra[idx]
@@ -270,11 +273,6 @@ def main():
             deps_file = extra[idx].strip()
             if not deps_file:
                 fail("--deps-file requires a non-empty path")
-        elif arg == "--expected-dll-sha256":
-            if idx + 1 >= len(extra):
-                fail("--expected-dll-sha256 requires a HEX argument")
-            idx += 1
-            expected_dll_sha256 = extra[idx].strip()
         else:
             fail(f"Unknown argument: {arg}")
         idx += 1
@@ -303,7 +301,7 @@ def main():
                 fail(f"Missing preview: {preview_path}")
             if os.path.getsize(preview_path) >= 1024 * 1024:
                 fail(f"preview.jpg >= 1 MiB ({os.path.getsize(preview_path)} bytes)")
-            verify_content_policy(content_dir, expected_dll_sha256=expected_dll_sha256)
+            verify_content_policy(content_dir)
 
         en_page = read_page(en_path)
         ru_page = read_page(ru_path)
