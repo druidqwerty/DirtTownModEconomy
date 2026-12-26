@@ -134,13 +134,13 @@ cmake --build build
 python tools\verify_prices.py
 ```
 
-## Security, VirusTotal & Checksums (`v1.2.1`)
+## Security, VirusTotal & Checksums (`v1.2.2`)
 
 - **Transparent GitHub Actions CI & Build Provenance:** Every commit and release tag is built publicly on GitHub's `windows-latest` runners via [`.github/workflows/release.yml`](.github/workflows/release.yml), verified by 19 automated unit/PE/codec/HMAC-ledger/ProfileStore/auto-pricer/anti-arbitrage/HiDPI-UI test suites (`KERNEL32.dll`-only + 17 exports), and signed with cryptographic SLSA Build Provenance (`actions/attest-build-provenance`).
-- **Exact CI-attested `v1.2.1` checksums (`SHA256SUMS.txt`):**
-  - `VERSION.dll` (`793,088` B): `SHA-256 = 1C721713FBCC04BB254554164B37CE7783B9A7939AA767D73F86381F71DBCE4B`
-  - `mod_shop_prices.toml` (`103,958` B): `SHA-256 = B85AE5BBBF75DC848F9AC3422488968B3DE54DCFB0BCE7283CE025CF517F3A1D`
-  - `DirtTownModEconomy-v1.2.1-win64.zip` (`394,483` B): `SHA-256 = BD9017107AA077EF7F5A39262304F05C7E5D4F69E55AC6662873E1C9528C881B`
+- **Exact CI-attested `v1.2.2` checksums (`SHA256SUMS.txt`):**
+  - `VERSION.dll` (`793,088` B): `SHA-256 = 47333D35C0E4BC23FD430A41BE9296B0D0DA8D0D6DDC2C5CD0835A4D94DE90EE`
+  - `mod_shop_prices.toml` (`107,354` B): `SHA-256 = A15A99F8675F8DC9BDC9A5E997C7539D78FA9ADCABE590447541DF35CF9664A2`
+  - `DirtTownModEconomy-v1.2.2-win64.zip` (`395,377` B): `SHA-256 = C5323BAE78EDAE0FCE3209CE245AFE75F4F70008D000902F050BFC6874331E87`
 - **VirusTotal reference scan (`v1.0.0` release ZIP):** [1/65 — 64/65 Undetected](https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e)
   - **Why 1/65 (`Tamiza: Heur.Win32.DllSideload.ProxyHijack`)?** That single generic heuristic triggers on unsigned Windows proxy DLLs named `VERSION.dll` that forward exports to `C:\Windows\System32\version.dll` — the exact same loading mechanism used by BepInEx, UE4SS, ReShade, and other game mod loaders. You can inspect the entire 17-line proxy forwarder in [`src/version_proxy.cpp`](src/version_proxy.cpp) or build from source yourself.
 
