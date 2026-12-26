@@ -28,11 +28,11 @@ This addon moves all modded machinery into the in-game **Forward Station Shop** 
 
 ### Quick Install
 - **Step 0 (Required):** Switch **Dirt Town** to **`staging4`** in Steam (`Properties...` → `Game Versions & Betas` → `staging4`).
-- **Option 1 (Recommended — Steam Workshop):** Subscribe on [Steam Workshop (`3862247526`)](https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526) and copy `VERSION.dll` + `mod_shop_prices.toml` from `...\Steam\steamapps\workshop\content\5275590\3862247526\` into your Dirt Town root folder next to `dirttown.exe`.
-- **Option 2 (Alternative — GitHub Releases):** Download **`DirtTownModEconomy-v1.2.0-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) and extract `VERSION.dll` + `mod_shop_prices.toml` next to `dirttown.exe`.
+- **Option 1 (Recommended — 1-Click Unified `.bat` Installer):** Download **`DirtTownModInstaller.bat`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModInstaller/releases/latest) and run it (verifies `staging4`, SHA-256, backs up saves, supports rollback & launch repair).
+- **Option 2 (Manual — GitHub Releases):** Download **`DirtTownModEconomy-v1.2.0-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) and extract `VERSION.dll` + `mod_shop_prices.toml` next to `dirttown.exe`.
 
-- **Steam Workshop (primary install):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
-- **GitHub (source, alternative install & SLSA Build Provenance):** https://github.com/druidqwerty/DirtTownModEconomy
+- **Steam Workshop (guide-only page, zero DLLs per Dirt Town rules):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
+- **GitHub (source, verified CI builds & SLSA Build Provenance):** https://github.com/druidqwerty/DirtTownModEconomy
 - **VirusTotal (`v1.0.0` ZIP, 1/65 — 64/65 clean):** https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e *(the single `Tamiza: Heur.Win32.DllSideload.ProxyHijack` flag is a generic false positive on unsigned `VERSION.dll` proxies; full 17-line source is in `src/version_proxy.cpp`)*.
 
 Copyright (c) 2026 druidqwerty. MIT License.
@@ -65,11 +65,11 @@ Copyright (c) 2026 druidqwerty. MIT License.
 
 ### Быстрая установка
 - **Шаг 0 (обязательно):** переключите **Dirt Town** на ветку **`staging4`** в Steam (`Свойства...` → `Версии и бета-версии` → `staging4`).
-- **Способ 1 (основной — Steam Workshop):** подпишитесь на [странице Steam Workshop (`3862247526`)](https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526) и скопируйте `VERSION.dll` + `mod_shop_prices.toml` из `...\Steam\steamapps\workshop\content\5275590\3862247526\` в корневую папку Dirt Town рядом с `dirttown.exe`.
-- **Способ 2 (альтернативный — GitHub Releases):** скачайте **`DirtTownModEconomy-v1.2.0-win64.zip`** с [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) и распакуйте `VERSION.dll` + `mod_shop_prices.toml` рядом с `dirttown.exe`.
+- **Способ 1 (рекомендуемый — единый `.bat`-установщик в 1 клик):** скачайте **`DirtTownModInstaller.bat`** с [GitHub Releases](https://github.com/druidqwerty/DirtTownModInstaller/releases/latest) и запустите (проверяет `staging4`, SHA-256, делает бэкап сейвов, умеет откатывать и чинить запуск).
+- **Способ 2 (вручную — GitHub Releases):** скачайте **`DirtTownModEconomy-v1.2.0-win64.zip`** с [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) и распакуйте `VERSION.dll` + `mod_shop_prices.toml` рядом с `dirttown.exe`.
 
-- **Steam Workshop (основная установка):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
-- **GitHub (исходный код, альтернативная установка и SLSA Build Provenance):** https://github.com/druidqwerty/DirtTownModEconomy
+- **Steam Workshop (страница-гайд без DLL по правилам Dirt Town):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
+- **GitHub (исходный код, проверенные CI-сборки и SLSA Build Provenance):** https://github.com/druidqwerty/DirtTownModEconomy
 - **VirusTotal (архив `v1.0.0`, 1/65 — 64/65 чисто):** https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e *(единственная эвристика `Tamiza: Heur.Win32.DllSideload.ProxyHijack` — ложное срабатывание на неподписанную прокси-`VERSION.dll`; весь 17-строчный исходник открыт в `src/version_proxy.cpp`)*.
 
 Copyright (c) 2026 druidqwerty. Лицензия MIT.
