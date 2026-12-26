@@ -382,7 +382,7 @@ struct LocalTestDriveState {
     std::string classId;
     std::string displayName;
     int64_t startQpc = 0;
-    int durationSec = 180;
+    int durationSec = 60;
     double feePaid = 0.0;
     bool warned30s = false;
     bool endRequested = false;
@@ -400,7 +400,7 @@ struct PendingTestDriveState {
     std::string classId;
     std::string displayName;
     double fee = 0.0;
-    int durationSec = 180;
+    int durationSec = 60;
     int64_t startQpc = 0;
 };
 PendingTestDriveState g_pendingTestDrive{};
@@ -3059,7 +3059,7 @@ void __fastcall Hook_world_step(void* game) {
 
                 const double elapsed = QpcElapsedSec(td.startQpc, now);
                 const double rem = static_cast<double>(td.durationSec) - elapsed;
-                if (!td.warned30s && rem <= 30.0 && rem > 1.0 && !td.endRequested) {
+                if (!td.warned30s && td.durationSec > 35 && rem <= 30.0 && rem > 1.0 && !td.endRequested) {
                     {
                         FeatureLockGuard lock;
                         if (g_localTestDrive.active) {
@@ -3384,7 +3384,7 @@ int32_t __fastcall Hook_host_bring(
     }
 
     const std::string_view clsSv(classId->_M_p, classId->_M_len);
-    int durSec = 180;
+    int durSec = 60;
     if (g_cb.get_effective_config) {
         const Config effCfg = g_cb.get_effective_config();
         durSec = (std::max)(30, (std::min)(600, effCfg.settings.test_drive_duration_sec));

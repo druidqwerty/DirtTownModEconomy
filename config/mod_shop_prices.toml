@@ -1,6 +1,6 @@
 # ==============================================================================
 # Dirt Town Mod Economy — Balanced Shop Prices & Taglines
-# Covers all 61 subscribed Steam Workshop mods (266 items) for AppID 5275590.
+# Covers all 61 subscribed Steam Workshop mods (274 items) for AppID 5275590.
 # Place overrides in mod_shop_prices.local.toml (same folder) to customize
 # individual prices or settings without losing defaults on updates.
 # Encoding: UTF-8 without BOM.
@@ -21,7 +21,7 @@ require_mod_in_coop = true       # Require joining co-op players to have Dirt To
 allow_sell_mod_items = true      # In-game Sell button for modded vehicles & attachments (vanilla items cannot be sold)
 sell_refund_percent = 80.0       # Sell refund % of actual purchase price (default 80%, max 95%)
 allow_test_drive = true          # In-game Test Drive rental button for modded vehicles only (no attachments)
-test_drive_duration_sec = 180    # Test Drive duration in seconds (default 180 = 3 minutes)
+test_drive_duration_sec = 60     # Test Drive duration in seconds (default 60 = 1 minute)
 test_drive_fee_percent = 5.0     # Test Drive fee % of vehicle shop price (default 5%)
 test_drive_credit_on_buy = true  # Credit paid Test Drive fee toward purchase while active (0% arbitrage)
 debug_log = false
@@ -319,23 +319,23 @@ tagline_ru = "Сверхтяжёлый карьерный экскаватор R
 # ------------------------------------------------------------------------------
 
 [road160m]
-price = 170000.0
-tagline = "High-speed road grader variant, 59 km/h. Built for smooth long-run maintenance and crown shaping."
-tagline_ru = "Дорожный автогрейдер CAT 160M, 59 км/ч. Быстро выравнивает и профилирует длинные подъездные пути."
+price = 195000.0
+tagline = "16.4 t high-speed CAT 160M road grader, 59 km/h. 4.27 m moldboard and 15 hydraulic rams for fast crown shaping."
+tagline_ru = "Дорожный автогрейдер CAT 160M, 16.4 т, 59 км/ч. Отвал 4.27 м и 15 гидроцилиндров для быстрой профилировки дорог."
 
 [snow160m]
-price = 185000.0
-tagline = "Winter-equipped CAT 160M grader, 59 km/h. Ready to clear drifts and keep haul roads open."
-tagline_ru = "Зимний автогрейдер CAT 160M, 59 км/ч. Расчищает заносы и поддерживает проходимость дорог в снегопад."
+price = 215000.0
+tagline = "16.9 t winter-equipped CAT 160M grader, 59 km/h. 4.27 m moldboard, snow plow & wing (19 rams) keep haul roads open."
+tagline_ru = "Зимний автогрейдер CAT 160M, 16.9 т, 59 км/ч. Отвал 4.27 м, снежный плуг и крыло (19 гидроцилиндров) для расчистки дорог."
 
 # ------------------------------------------------------------------------------
 # CAT 8200 Walking Dragline (Workshop 3857068938) — 1 item
 # ------------------------------------------------------------------------------
 
 [cat8200]
-price = 875000.0
-tagline = "Colossal walking dragline excavator, 2000 kW. Massive reach for strip mining and bulk overburden."
-tagline_ru = "Гигантский шагающий драглайн CAT 8200, 2000 кВт. Огромный вылет стрелы для массовой вскрыши карьеров."
+price = 960000.0
+tagline = "238.1 t walking dragline excavator, 2000 kW. Massive reach and 3.17 m bucket for strip mining and bulk overburden."
+tagline_ru = "Гигантский шагающий драглайн CAT 8200, 238.1 т, 2000 кВт. Огромный вылет стрелы и ковш 3.17 м для массовой вскрыши."
 
 # ------------------------------------------------------------------------------
 # Liepherr LTM 11200-9.1 + Velvo FH16 (Workshop 3857075806) — 30 items
@@ -492,13 +492,18 @@ tagline = "30 m flagship spreader beam with 8 hooks. Handles the longest decks a
 tagline_ru = "Флагманская траверса 30 м на 8 крюков. Подходит для самых длинных плит и пролётов 36 м."
 
 # ------------------------------------------------------------------------------
-# Volvo L350H Wheel loader ORIGINAL (Workshop 3857389546) — 4 items
+# Volvo L350H Wheel loader ORIGINAL (Workshop 3857389546) — 6 items
 # ------------------------------------------------------------------------------
 
 [volvo_l350h]
 price = 270000.0
 tagline = "Iconic heavy wheel loader, 572 kW. Strong breakout force for quarry loading and stockpiles."
 tagline_ru = "Знаменитый тяжёлый погрузчик Volvo L350H, 572 кВт. Мощное усилие отрыва для карьеров и отвалов."
+
+[l350h_pallet_forks]
+price = 8500.0
+tagline = "1.55 t hydraulic pallet forks for Volvo L350H. Twin spacing cylinders adjust fork width for heavy pallets and site gear."
+tagline_ru = "Гидравлические паллетные вилы 1.55 т для Volvo L350H. Два гидроцилиндра раздвижения для тяжёлых поддонов и грузов."
 
 [l350h_smooth]
 price = 10500.0
@@ -509,6 +514,11 @@ tagline_ru = "Ковш с прямой кромкой для Volvo L350H. Акк
 price = 13500.0
 tagline = "Toothed rock bucket for Volvo L350H. Bites hard into blasted stone and dense quarry banks."
 tagline_ru = "Скальный зубчатый ковш для Volvo L350H. Уверенно берёт взорванную породу и плотный грунт."
+
+[volvo_l350h_high_tip_bucket]
+price = 17500.0
+tagline = "2.15 t hydraulic high-tip bucket (3.89 m wide) for Volvo L350H. 100-degree front pivot boosts dump clearance over tall haulers."
+tagline_ru = "Гидравлический ковш высокой выгрузки 2.15 т (ширина 3.89 м) для Volvo L350H. Опрокидывание на 100° для загрузки высоких самосвалов."
 
 [l350h_screen]
 price = 21000.0
@@ -830,8 +840,13 @@ tagline = "Tracked mobile rock crusher, 190 kW. Compact crawler head pulverizes 
 tagline_ru = "Гусеничная мобильная дробилка TR-300, 190 кВт. Измельчает скальную породу прямо на уступе."
 
 # ------------------------------------------------------------------------------
-# G 350 d | Station Wagon 4.5 Pack (Workshop 3862313240) — 4 items
+# G 350 d | Station Wagon 4.5 Pack (Workshop 3862313240) — 8 items
 # ------------------------------------------------------------------------------
+
+[dq_g350d_trailer]
+price = 24000.0
+tagline = "2.11 t tandem expedition ramp trailer for G 350 d. Hydraulic loading ramps and landing jack haul compact machines."
+tagline_ru = "Двухосный экспедиционный прицеп-трал 2.11 т для G 350 d. Гидравлические аппарели и опорная стойка для перевозки компактной техники."
 
 [dq_station_wagon45]
 price = 52000.0
@@ -848,10 +863,25 @@ price = 68000.0
 tagline = "4.0 t tracked Snowcat G 350 d. Four-track undercarriage for deep mud, loose slopes, and soft terrain."
 tagline_ru = "Гусеничный вездеход G 350 d Snowcat, 4.0 т. Четыре гусеничных модуля для вязкой грязи и крутых склонов."
 
+[dq_g350d_plow]
+price = 72000.0
+tagline = "4.55 t G 350 d 4x4 Utility Plow. 2.46 m hydraulic 6-way blade with grade hold and float for roads, snow, and spoil."
+tagline_ru = "Коммунальный G 350 d 4x4 с отвалом, 4.55 т. 6-ходовой гидравлический отвал 2.46 м с плавающим режимом и удержанием уровня."
+
 [dq_g350d_6x6]
 price = 78000.0
 tagline = "4.4 t 6x6 Expedition G 350 d. Tandem rear axle for maximum off-road traction and heavy trailer towing."
 tagline_ru = "Экспедиционный G 350 d 6x6, 4.4 т. Тандемная задняя ось для максимальной проходимости и буксировки прицепов."
+
+[dq_g350d_tipper]
+price = 86000.0
+tagline = "5.13 t G 350 d 6x6 Heavy Tipper. Tandem off-road chassis with hydraulic tipping voxel dump bed and 54 kN winch."
+tagline_ru = "Внедорожный мини-самосвал G 350 d 6x6, 5.13 т. Тандемная база, гидравлический самосвальный кузов и лебёдка 54 кН."
+
+[dq_g350d_crane]
+price = 98000.0
+tagline = "5.25 t G 350 d 6x6 Recovery Crane. Slewing telescopic 10-ram crane with outriggers, cargo deck, and 54 kN front winch."
+tagline_ru = "Эвакуатор-кран G 350 d 6x6, 5.25 т. Поворотная телескопическая стрела (10 гидроцилиндров), аутригеры, платформа и лебёдка 54 кН."
 
 # === GH 290 D26 K 6x4 [MAIN] | 1.0.5 (beta) (Workshop 3855271098) ===
 
@@ -860,7 +890,12 @@ price = 95000.0
 tagline = "11.5 t 6x4 tipping dump truck, 180 kW, 80 km/h. Road-fast tandem hauler with rock bed and rear tow pin."
 tagline_ru = "Самосвал 6x4, 11.5 т, 180 кВт, 80 км/ч. Быстрый трёхосный дорожный самосвал с кузовом и задней сцепкой."
 
-# === Liebherr Pack: R 956, R 938, R 936, Long Reach (Workshop 3856661761) ===
+# === Liebherr Pack: R 956, R 938, R 936, R 914, Long Reach (Workshop 3856661761) ===
+
+[liebherr_r914]
+price = 165000.0
+tagline = "20.8 t compact crawler excavator Liebherr R 914, 165 kW, 13.3 km/h. 835 kN track drive, 2.75 m backfill blade, and S70 coupler."
+tagline_ru = "Компактный гусеничный экскаватор Liebherr R 914, 20.8 т, 165 кВт, 13.3 км/ч. Тяга 835 кН, отвал 2.75 м и быстросъём S70."
 
 [pelle_jaune]
 price = 195000.0
@@ -1236,9 +1271,9 @@ tagline_ru = "Тяжёлый трал ЧМЗАП для МАЗ-537, 15 т. Дв�
 # === Cat 6090 FS Mining Shovel (Workshop 3861297967) ===
 
 [cat6090_tripower]
-price = 960000.0
-tagline = "251.4 t Cat 6090 FS hydraulic face shovel, 2000 kW, 7.9 km/h. Colossal 52 m3 bottom-dump TriPower bucket for mega haulers."
-tagline_ru = "Карьерная мехлопата Cat 6090 FS, 251.4 т, 2000 кВт, 7.9 км/ч. Гигантский 52 м³ челюстной ковш TriPower для крупнейших самосвалов."
+price = 1190000.0
+tagline = "251.4 t Cat 6090 FS hydraulic face shovel, 2400 kW pump, 7.9 km/h. Colossal 52 m3 bottom-dump TriPower bucket for mega haulers."
+tagline_ru = "Карьерная мехлопата Cat 6090 FS, 251.4 т, насос 2400 кВт, 7.9 км/ч. Гигантский 52 м³ челюстной ковш TriPower для крупнейших самосвалов."
 
 # === MAZ-537 8x8 Crane (Workshop 3861325769) ===
 
@@ -1249,10 +1284,15 @@ tagline_ru = "Вездеходный автокран МАЗ-537 8x8, 36.7 т, 2
 
 # === Cat D11 Mining Dozer (Workshop 3861331624) ===
 
+[cat_d11_mining]
+price = 585000.0
+tagline = "Cat D11 Mining Dozer, 900 kW, 12.2 km/h. 1450 kN thrust, wide 6.34 m 11U universal blade, auto-leveling, and single-shank ripper."
+tagline_ru = "Карьерный бульдозер Cat D11 Mining Dozer, 900 кВт, 12.2 км/ч. Тяга 1450 кН, широкий отвал 11U 6.34 м, автовыравнивание и рыхлитель."
+
 [cat_d11_dozer]
-price = 365000.0
-tagline = "58 t Cat D11 mining crawler dozer, 900 kW, 12.2 km/h. 1450 kN track thrust, 6.5 t 11U universal blade, and single-shank ripper."
-tagline_ru = "Карьерный бульдозер Cat D11, 58 т, 900 кВт, 12.2 км/ч. Тяга 1450 кН, универсальный отвал 11U (6.5 т) и однозубый рыхлитель."
+price = 790000.0
+tagline = "Cat D11 Extra Power mining dozer, 900 kW, 12.2 km/h. Ultra-sharp low-drag 6.34 m blade slices bulk rock and hills effortlessly."
+tagline_ru = "Сверхмощный бульдозер Cat D11 Extra Power, 900 кВт, 12.2 км/ч. Отвал 6.34 м с экстремальной режущей способностью без торможения грунтом."
 
 # === Bobcat Pack (Workshop 3861332694) ===
 
@@ -1371,22 +1411,22 @@ tagline_ru = "Внедорожник 4x4 LandCruiser LV001, 3.22 т, 650 Н·м,
 # === Cat 299D3 Pack (Workshop 3861655746) ===
 
 [cat299d3_jaune]
-price = 88000.0
+price = 118000.0
 tagline = "7.83 t Cat 299D3 XE tracked loader (Yellow), 160 kW, 13.3 km/h. 135 kN track drive and 60 kN / 25 m rear winch; tools separate."
 tagline_ru = "Гусеничный мини-погрузчик Cat 299D3 XE (жёлтый), 7.83 т, 160 кВт, 13.3 км/ч. Тяга 135 кН и задняя лебёдка 60 кН (25 м); навесное отдельно."
 
 [cat299d3_noir]
-price = 88000.0
+price = 118000.0
 tagline = "7.83 t Cat 299D3 XE tracked loader (Black), 160 kW, 13.3 km/h. 135 kN track drive and 60 kN / 25 m rear winch; tools separate."
 tagline_ru = "Гусеничный мини-погрузчик Cat 299D3 XE (чёрный), 7.83 т, 160 кВт, 13.3 км/ч. Тяга 135 кН и задняя лебёдка 60 кН (25 м); навесное отдельно."
 
 [cat299d3_noir_pg]
-price = 88000.0
+price = 118000.0
 tagline = "7.83 t Cat 299D3 XE tracked loader (Camo Project Gravel), 160 kW, 13.3 km/h. 135 kN track drive and 60 kN / 25 m rear winch; tools separate."
 tagline_ru = "Гусеничный мини-погрузчик Cat 299D3 XE (камуфляж), 7.83 т, 160 кВт, 13.3 км/ч. Тяга 135 кН и задняя лебёдка 60 кН (25 м); навесное отдельно."
 
 [cat299d3_godet]
-price = 3800.0
+price = 4200.0
 tagline = "460 kg 2.05 m toothed digging bucket for Cat 299D3. Reinforced biting edge for dense dirt and gravel."
 tagline_ru = "Зубчатый ковш 2.05 м (460 кг) для Cat 299D3. Усиленная режущая кромка для плотного грунта и щебня."
 
@@ -1398,19 +1438,19 @@ tagline = "402 kg 2.02 m smooth-edge bucket for Cat 299D3. Clean flat lip for gr
 tagline_ru = "Ковш с прямой кромкой 2.02 м (402 кг) для Cat 299D3. Ровный нож для планировки площадок и сыпучего грунта."
 
 [cat299d3_godet_machoire]
-price = 6500.0
+price = 7500.0
 tagline = "766 kg 2.02 m hydraulic grapple bucket for Cat 299D3. Powered upper clamp handles rocks, brush, and debris."
 tagline_ru = "Гидравлический ковш-грейфер 2.02 м (766 кг) для Cat 299D3. Верхний прижим захватывает камни, ветки и мусор."
 
 [cat299d3_lame]
-price = 7500.0
-tagline = "679 kg hydraulic six-way dozer blade for Cat 299D3. Twin cylinders provide angle and tilt control for crisp grading."
-tagline_ru = "Шестиходовой гидравлический отвал (679 кг) для Cat 299D3. Два гидроцилиндра регулируют угол и перекос при планировке."
+price = 11500.0
+tagline = "679 kg 2.73 m hydraulic six-way dozer blade for Cat 299D3. Twin cylinders provide angle and tilt control for crisp grading."
+tagline_ru = "Шестиходовой гидравлический отвал 2.73 м (679 кг) для Cat 299D3. Два гидроцилиндра регулируют угол и перекос при планировке."
 
 [cat299d3_broyeur]
-price = 15000.0
-tagline = "2.04 t Cat HM418 heavy forestry mulcher for Cat 299D3. Twin-ram powered drum shreds heavy brush and clears land fast."
-tagline_ru = "Тяжёлый лесной мульчер Cat HM418 (2.04 т) для Cat 299D3. Приводной барабан с двумя гидроцилиндрами быстро расчищает заросли."
+price = 21000.0
+tagline = "2.04 t Cat HM418 heavy forestry mulcher for Cat 299D3. Twin-ram powered drum shreds heavy brush and cuts dense ground fast."
+tagline_ru = "Тяжёлый лесной мульчер Cat HM418 (2.04 т) для Cat 299D3. Приводной барабан с двумя гидроцилиндрами быстро расчищает заросли и плотный грунт."
 
 # === Self-Propelled Chip Spreader (Workshop 3861656763) ===
 

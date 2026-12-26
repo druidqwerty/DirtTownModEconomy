@@ -29,7 +29,7 @@ struct Settings {
     bool allow_sell_mod_items = true;
     double sell_refund_percent = 80.0;     // clamped [0.0, 95.0], invalid/neg -> 80.0
     bool allow_test_drive = true;
-    int test_drive_duration_sec = 180;     // clamped [30, 600], invalid/<=0 -> 180
+    int test_drive_duration_sec = 60;      // clamped [30, 600], invalid/<=0 -> 60
     double test_drive_fee_percent = 5.0;   // clamped [0.0, 50.0], invalid/neg -> 5.0
     bool test_drive_credit_on_buy = true;  // credit paid Test Drive fee toward purchase while active
     bool debug_log = false;

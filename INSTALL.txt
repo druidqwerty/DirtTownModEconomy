@@ -1,5 +1,5 @@
 ========================================================================
-Dirt Town: Mod Economy v1.2.1 — Installation & Configuration Guide
+Dirt Town: Mod Economy v1.2.2 — Installation & Configuration Guide
 ========================================================================
 
 [ENGLISH]
@@ -18,7 +18,7 @@ What it does:
 - Makes all modded vehicles, heavy machinery, cranes, crushers, conveyors,
   and attachments purchasable in the in-game Forward Station Shop instead
   of spawning for free.
-- Includes hand-balanced prices and EN/RU shop descriptions for 266 mod
+- Includes hand-balanced prices and EN/RU shop descriptions for 274 mod
   items across 61 popular Steam Workshop packs (optional Steam Workshop
   Collection: https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859),
   plus calibrated v4 automatic pricing for any other mods.
@@ -28,7 +28,7 @@ What it does:
   Machine Compare A vs B, 200-entry Transaction History, Savings Goal HUD, and
   Portfolio / site container slot counter).
 - In-game Sell button for modded vehicles & attachments (80% of recorded purchase
-  price with HMAC anti-abuse), 3-minute Test Drive for modded vehicles (5% fee,
+  price with HMAC anti-abuse), 1-minute Test Drive for modded vehicles (5% fee,
   Buy-from-HUD + deposit credit on buy, vehicles only), and live Host -> Client
   economy sync v2 in co-op.
 
@@ -42,7 +42,7 @@ Install — Option 1 (Recommended — 1-Click Unified .bat Installer):
 
 Install — Option 2 (Manual — GitHub Releases Archive):
 1. Switch Dirt Town to the "staging4" branch in Steam (see above).
-2. Download DirtTownModEconomy-v1.2.1-win64.zip from:
+2. Download DirtTownModEconomy-v1.2.2-win64.zip from:
    https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
 3. Extract BOTH VERSION.dll and mod_shop_prices.toml next to dirttown.exe.
    (Per Dirt Town Steam Workshop rules, native .dll files are hosted on
@@ -60,7 +60,7 @@ Customization (optional):
   - allow_sell_mod_items = true      (in-game Sell button for modded vehicles & attachments)
   - sell_refund_percent = 80.0       (refund % of purchase price, 0..95)
   - allow_test_drive = true          (in-game Test Drive for unowned modded vehicles only)
-  - test_drive_duration_sec = 180    (duration in seconds, 30..600)
+  - test_drive_duration_sec = 60     (duration in seconds, 30..600; default 60 = 1 min)
   - test_drive_fee_percent = 5.0     (fee % of shop price, 0..50)
   - test_drive_credit_on_buy = true  (credit paid Test Drive fee toward purchase)
   - Set require_mod_in_coop = false on the host to allow unmodded friends to join (default: true).
@@ -93,7 +93,7 @@ Uninstall / Save-Guard:
 - Делает всю технику, краны, дробилки, конвейеры и навесное оборудование
   из модов Steam Workshop платными в магазине передовой станции вместо
   бесплатного спавна.
-- Содержит вручную сбалансированные цены и описания (EN/RU) для 266
+- Содержит вручную сбалансированные цены и описания (EN/RU) для 274
   позиций из 61 популярного мода Workshop (опциональная коллекция Steam
   Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859),
   а также калиброванный авторасчёт v4 для любых других модов.
@@ -103,7 +103,7 @@ Uninstall / Save-Guard:
   Избранным, Комплекты паков, Сравнение A vs B, История на 200 операций,
   Цель накопления в HUD, Портфель и счётчик контейнеров на карте).
 - Продажа модовой техники и обвесов из магазина за 80% от цены покупки
-  (с HMAC-защитой от абьюза), 3-минутный тест-драйв модовой техники за 5%
+  (с HMAC-защитой от абьюза), 1-минутный тест-драйв модовой техники за 5%
   (кнопка «Купить» в HUD + зачёт 5% при покупке, без обвесов) и живая
   синхронизация настроек от хоста (v2).
 
@@ -117,7 +117,7 @@ Uninstall / Save-Guard:
 
 Установка — Способ 2 (вручную — архив с GitHub Releases):
 1. Переключите Dirt Town на ветку «staging4» в Steam (инструкция выше).
-2. Скачайте DirtTownModEconomy-v1.2.1-win64.zip с:
+2. Скачайте DirtTownModEconomy-v1.2.2-win64.zip с:
    https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
 3. Распакуйте ОБА файла (VERSION.dll и mod_shop_prices.toml) рядом с dirttown.exe.
    (По правилам Steam Workshop Dirt Town нативные .dll размещаются на GitHub.)
@@ -134,7 +134,7 @@ Uninstall / Save-Guard:
   - allow_sell_mod_items = true      (кнопка продажи модовой техники и обвесов в магазине)
   - sell_refund_percent = 80.0       (% возврата от цены покупки, 0..95)
   - allow_test_drive = true          (тест-драйв модовой техники, без обвесов)
-  - test_drive_duration_sec = 180    (длительность в секундах, 30..600)
+  - test_drive_duration_sec = 60     (длительность в секундах, 30..600; по умолчанию 60 = 1 мин)
   - test_drive_fee_percent = 5.0     (стоимость тест-драйва в %, 0..50)
   - test_drive_credit_on_buy = true  (зачёт залога тест-драйва при выкупе)
   - Укажите require_mod_in_coop = false у хоста, чтобы пускать в кооп друзей без мода (по умолчанию true).

@@ -1,5 +1,26 @@
 # MODLOG — Dirt Town: Mod Economy
 
+## v1.2.2 (2026-12-27)
+
+### CAT Machinery Economy Rebalance, Default 1-Minute Test Drive (`60 s`) & +8 New Workshop Items (`274` Total)
+- **CAT Rebalance (`config/mod_shop_prices.toml`, `tools/verify_prices.py`):**
+  - Audited real physics specs (`power`, `rimpull`, `longitudinal_friction`, blade width, `cut.sharpness`, `push = false`) across all CAT equipment packs:
+    - **`cat_d11_mining` (`Cat D11 - Mining Dozer`, newly split item):** added explicit price **`585,000 cr`** (was auto-priced at `305,000 cr`; `900 kW`, `1450 kN`, `2.7` friction, `6.34 m` 11U blade, `12.2 km/h`, ripper + auto-leveling — strictly above Liebherr PR 776 `515k`).
+    - **`cat_d11_dozer` (`Cat D11 - Extra Power`):** raised **`365,000 → 790,000 cr`** (`sharpness = 0.006` + `push = false` ultra-low-drag blade — strictly above KAT 1120 Rampart `625k`).
+    - **`cat6090_tripower` (`Cat 6090 FS`):** raised **`960,000 → 1,190,000 cr`** (`251.4 t`, `2400 kW` hydraulic pump, `52 m³` bottom-dump TriPower bucket with `push = false` — strictly above R 9800 HD `1,015k`).
+    - **`cat8200` (`CAT 8200 Dragline`):** raised **`875,000 → 960,000 cr`**.
+    - **`cat299d3_jaune`/`noir`/`noir_pg` (`Cat 299D3 XE`):** raised **`88,000 → 118,000 cr`** (`160 kW`, `135 kN`, `2.25` friction), plus blade `7,500 → 11,500 cr`, HM418 mulcher `15,000 → 21,000 cr`, grapple `6,500 → 7,500 cr`, toothed bucket `3,800 → 4,200 cr`.
+    - **`road160m` / `snow160m` (`CAT 160M`):** raised **`170,000 / 185,000 → 195,000 / 215,000 cr`** (`4.27 m` moldboard, 15 / 19 rams).
+- **Default 1-Minute Test Drive (`60 s`) Across All Machinery (`src/config.{h,cpp}`, `src/sync_codec.{h,cpp}`, `src/economy_features.cpp`, `src/economy_ui.cpp`, `config/mod_shop_prices.toml`):**
+  - Switched `kDefaultTestDriveDurationSec` / `Settings::test_drive_duration_sec` / `HostSyncPayload::test_drive_duration_sec` / `mod_shop_prices.toml` from `180 s` → **`60 s`** (presets: `EasyStart = 120 s`, `Standard = 60 s`, `Hardcore = 45 s`, `FreeAttachments = 60 s`), updated Economy Panel duration chips to `{ 60, 120, 180, 300 }` (`1m / 2m / 3m / 5m`) + exact `tdRowW` measurement, and guarded `warned30s` with `td.durationSec > 35`.
+  - Updated Economy Panel version badges to `v1.2.2`.
+- **+8 New Steam Workshop Variants (`61` Mods / `274` Items):**
+  - Added `cat_d11_mining` (`585k`), `liebherr_r914` (`165k`), `l350h_pallet_forks` (`8.5k`), `volvo_l350h_high_tip_bucket` (`17.5k`), `dq_g350d_trailer` (`24k`), `dq_g350d_plow` (`72k`), `dq_g350d_tipper` (`86k`), `dq_g350d_crane` (`98k`) with factual EN/RU taglines and updated monotonicity checks in `tools/verify_prices.py`.
+- **Verification (`v1.2.2`):**
+  - MSVC x64 Release (`/MT /W4 /WX`, 0 warnings), **`19/19` tests PASS** (live `dirttown.exe` `76/76` AOBs + `--skip-game-exe`, strictly `KERNEL32.dll`-only + 17/17 forwarders), `verify_prices.py` + `--ci` **100% PASS** (`61` mods / `274` items).
+
+---
+
 ## v1.2.1 (2026-12-26)
 
 ### UI Hotfix: Adaptive HiDPI / 4K Font-Scaled Economy Panel, User-Resizable Window & Scaled HUD Spacing

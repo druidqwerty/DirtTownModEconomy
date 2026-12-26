@@ -2002,7 +2002,7 @@ bool Test11_HostSyncCodecAndMerge() {
                     "non-finite core double must be rejected");
 
         const std::vector<uint8_t> nanV2Pkt = BuildRawSyncPacketWithValidCrc(
-            0x1Bu, validDoubles, {}, std::numeric_limits<double>::quiet_NaN(), 180u, 5.0
+            0x1Bu, validDoubles, {}, std::numeric_limits<double>::quiet_NaN(), 60u, 5.0
         );
         badErr.clear();
         EXPECT_TRUE(!dtme::sync::DecodeHostSyncPacket(nanV2Pkt.data(), nanV2Pkt.size(), bad, &badErr),
@@ -2022,7 +2022,7 @@ bool Test11_HostSyncCodecAndMerge() {
             EXPECT_TRUE(decV1.allow_sell_mod_items, "v1 default allow_sell_mod_items == true");
             EXPECT_NEAR(decV1.sell_refund_percent, 80.0, 1e-9, "v1 default sell_refund_percent == 80");
             EXPECT_TRUE(!decV1.allow_test_drive, "v1 default allow_test_drive == false (v1.0.3 host cannot enforce Test Drive)");
-            EXPECT_EQ_U64(decV1.test_drive_duration_sec, 180, "v1 default test_drive_duration_sec == 180");
+            EXPECT_EQ_U64(decV1.test_drive_duration_sec, 60, "v1 default test_drive_duration_sec == 60");
             EXPECT_NEAR(decV1.test_drive_fee_percent, 5.0, 1e-9, "v1 default test_drive_fee_percent == 5");
             EXPECT_EQ_U64(decV1.items.size(), 1, "v1 item count");
         }
@@ -2376,6 +2376,16 @@ bool Test12_PurchaseLedgerHmacAndConfig() {
         EXPECT_EQ_U64(cfg.settings.test_drive_duration_sec, 30, "test_drive_duration_sec clamped up to 30");
         EXPECT_NEAR(cfg.settings.test_drive_fee_percent, 50.0, 1e-6, "test_drive_fee_percent clamped to 50");
 
+        // Verify v1.2.2 1-minute (60s) default & invalid/non-positive fallback to 60s
+        {
+            dtme::Config defCfg{};
+            EXPECT_EQ_U64(defCfg.settings.test_drive_duration_sec, 60, "default test_drive_duration_sec == 60");
+            std::string fbErr;
+            EXPECT_TRUE(dtme::ParseConfigToml("[settings]\ntest_drive_duration_sec = 0\n", defCfg, &fbErr),
+                        "test_drive_duration_sec = 0 parses with fallback");
+            EXPECT_EQ_U64(defCfg.settings.test_drive_duration_sec, 60, "test_drive_duration_sec <= 0 falls back to 60");
+        }
+
         // ComputeUnscaledBasePrice must IGNORE price_multiplier and vehicle_price_percent!
         EXPECT_NEAR(dtme::ComputeUnscaledBasePrice(cfg, "gh_large_dozer", 0, nullptr), 245000.0, 1e-6,
                     "ComputeUnscaledBasePrice returns unscaled explicit rule price");
@@ -2497,7 +2507,7 @@ bool Test14_V12ConfigPresetsBackupExportAndPreview() {
         EXPECT_NEAR(s.price_multiplier, 0.6, 1e-6, "EasyStart multiplier");
         EXPECT_NEAR(s.attachment_price_percent, 80.0, 1e-6, "EasyStart attach %");
         EXPECT_NEAR(s.sell_refund_percent, 90.0, 1e-6, "EasyStart sell %");
-        EXPECT_EQ_U64(s.test_drive_duration_sec, 240, "EasyStart TD sec");
+        EXPECT_EQ_U64(s.test_drive_duration_sec, 120, "EasyStart TD sec");
         EXPECT_NEAR(s.test_drive_fee_percent, 2.0, 1e-6, "EasyStart TD fee %");
         EXPECT_TRUE(s.test_drive_credit_on_buy, "EasyStart TD credit");
 
@@ -2505,18 +2515,19 @@ bool Test14_V12ConfigPresetsBackupExportAndPreview() {
         EXPECT_NEAR(s.price_multiplier, 1.5, 1e-6, "Hardcore multiplier");
         EXPECT_NEAR(s.attachment_price_percent, 120.0, 1e-6, "Hardcore attach %");
         EXPECT_NEAR(s.sell_refund_percent, 65.0, 1e-6, "Hardcore sell %");
-        EXPECT_EQ_U64(s.test_drive_duration_sec, 120, "Hardcore TD sec");
+        EXPECT_EQ_U64(s.test_drive_duration_sec, 45, "Hardcore TD sec");
         EXPECT_NEAR(s.test_drive_fee_percent, 8.0, 1e-6, "Hardcore TD fee %");
         EXPECT_TRUE(!s.test_drive_credit_on_buy, "Hardcore TD credit off");
 
         dtme::ApplyEconomyPreset(s, dtme::EconomyPresetId::FreeAttachments);
         EXPECT_NEAR(s.price_multiplier, 1.0, 1e-6, "FreeAttachments multiplier");
         EXPECT_NEAR(s.attachment_price_percent, 0.0, 1e-6, "FreeAttachments attach 0%");
+        EXPECT_EQ_U64(s.test_drive_duration_sec, 60, "FreeAttachments TD sec");
 
         dtme::ApplyEconomyPreset(s, dtme::EconomyPresetId::Standard);
         EXPECT_NEAR(s.price_multiplier, 1.0, 1e-6, "Standard multiplier");
         EXPECT_NEAR(s.sell_refund_percent, 80.0, 1e-6, "Standard sell %");
-        EXPECT_EQ_U64(s.test_drive_duration_sec, 180, "Standard TD sec");
+        EXPECT_EQ_U64(s.test_drive_duration_sec, 60, "Standard TD sec");
         EXPECT_NEAR(s.test_drive_fee_percent, 5.0, 1e-6, "Standard TD fee %");
         EXPECT_TRUE(s.test_drive_credit_on_buy, "Standard TD credit on");
     }

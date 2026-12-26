@@ -7,7 +7,7 @@ Works on Python 3.10+ without requiring third-party packages:
   - UTF-8 without BOM
   - No duplicate sections or duplicate keys
   - Strict string escaping & no control characters
-  - Exact 1-to-1 parity with all Workshop mod.toml [[item]] entries (61 mods / 266 items)
+  - Exact 1-to-1 parity with all Workshop mod.toml [[item]] entries (61 mods / 274 items)
   - Price family monotonicity & equality rules
 """
 
@@ -26,7 +26,7 @@ DEFAULT_CONFIG = PROJECT_ROOT / "config" / "mod_shop_prices.toml"
 DEFAULT_WORKSHOP = Path(r"G:\Steam\steamapps\workshop\content\5275590")
 
 EXPECTED_MOD_COUNT = 61
-EXPECTED_ITEM_COUNT = 266
+EXPECTED_ITEM_COUNT = 274
 
 REQUIRED_SETTINGS: Dict[str, type | Tuple[type, ...]] = {
     "enabled": bool,
@@ -416,8 +416,9 @@ def main() -> int:
         "hauler_l50d", "hauler_l50d_boards", "hauler_l50p", "hauler_l50p_boards",
         "hauler_l60d", "hauler_l60d_boards", "hauler_l60p", "hauler_l60p_boards",
     ])
-    check_lt("G 350 d Pack 4x4..6x6", [
-        "dq_station_wagon45", "dq_g350d_lift", "dq_g350d_tracks", "dq_g350d_6x6",
+    check_lt("G 350 d Pack Trailer..6x6 Crane", [
+        "dq_g350d_trailer", "dq_station_wagon45", "dq_g350d_lift", "dq_g350d_tracks",
+        "dq_g350d_plow", "dq_g350d_6x6", "dq_g350d_tipper", "dq_g350d_crane",
     ])
     check_lt("Liebherr TA 210..290", ["ta230x60", "ta230x70", "ta230x80", "ta230x90", "ta230x8"])
     check_eq("Tatra 813 Orange == Khaki == Blue", [
@@ -470,10 +471,14 @@ def main() -> int:
         "godet_gde_cap_s70", "jawbone_s70", "graptor_s70", "pince_tri_s70", "fraise_s70",
     ])
 
-    # v1.1.1 packs (23 new mods / 131 items)
-    check_lt("Liebherr excavators R 936..R 956 Polypes", [
-        "pelle_jaune", "liebherr_r938", "pelle_longue_jaune",
+    # v1.1.1+ packs
+    check_lt("Liebherr excavators R 914..R 956 Polypes", [
+        "liebherr_r914", "pelle_jaune", "liebherr_r938", "pelle_longue_jaune",
         "liebherr_r956", "r956_long_reach", "r956_grappin",
+    ])
+    check_lt("Volvo L350H attachments forks < smooth < rock < high_tip < screen", [
+        "l350h_pallet_forks", "l350h_smooth", "l350h_rock",
+        "volvo_l350h_high_tip_bucket", "l350h_screen",
     ])
     check_lt("Liebherr PR 736..776 dozers", ["pr736", "pr746", "pr756", "pr766", "pr776"])
     check_lt("Liebherr LR 626/636 crawler loaders", ["lr626_cp", "lr626", "lr636_cp", "lr636"])
@@ -549,11 +554,12 @@ def main() -> int:
         "fastrac_155_selectronic", "fastrac_4220_icon", "fastrac_3230_xtra",
         "fastrac6300", "fastrac_8330_icon", "fastrac_two",
     ])
-    check_lt("Heavy dozers D11 < PR 776 < KAT Rampart", [
-        "cat_d11_dozer", "pr776", "kat_rampart",
+    check_lt("Bobcat T770 < Cat 299D3 XE", ["bc_t770", "cat299d3_jaune"])
+    check_lt("Heavy dozers PR 766 < PR 776 < Cat D11 Mining < KAT Rampart < Cat D11 Extra Power", [
+        "pr766", "pr776", "cat_d11_mining", "kat_rampart", "cat_d11_dozer",
     ])
-    check_lt("Heavy mining shovels CAT 8200 < Cat 6090 FS < R 9800 HD", [
-        "cat8200", "cat6090_tripower", "r9800_hd_standard",
+    check_lt("Heavy mining shovels CAT 8200 < R 9800 HD < Cat 6090 FS < MF H400", [
+        "cat8200", "r9800_hd_standard", "cat6090_tripower", "mf_h400",
     ])
     check_lt("Dump trucks GH 290 < 379 Dump < Tatra 813", [
         "gh_dump_truck", "keemm4_379_dump", "tatra813_drtikol",

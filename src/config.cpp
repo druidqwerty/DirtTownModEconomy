@@ -42,7 +42,7 @@ constexpr double kDefaultAttachmentPrice = 9000.0;
 constexpr double kDefaultSellRefundPercent = 80.0;
 constexpr double kMinSellRefundPercent = 0.0;
 constexpr double kMaxSellRefundPercent = 95.0;
-constexpr int kDefaultTestDriveDurationSec = 180;
+constexpr int kDefaultTestDriveDurationSec = 60;
 constexpr int kMinTestDriveDurationSec = 30;
 constexpr int kMaxTestDriveDurationSec = 600;
 constexpr double kDefaultTestDriveFeePercent = 5.0;
@@ -1997,7 +1997,7 @@ void ApplyEconomyPreset(Settings& settings, EconomyPresetId preset) {
             settings.allow_sell_mod_items = true;
             settings.sell_refund_percent = 90.0;
             settings.allow_test_drive = true;
-            settings.test_drive_duration_sec = 240;
+            settings.test_drive_duration_sec = 120;
             settings.test_drive_fee_percent = 2.0;
             settings.test_drive_credit_on_buy = true;
             break;
@@ -2010,7 +2010,7 @@ void ApplyEconomyPreset(Settings& settings, EconomyPresetId preset) {
             settings.allow_sell_mod_items = true;
             settings.sell_refund_percent = 80.0;
             settings.allow_test_drive = true;
-            settings.test_drive_duration_sec = 180;
+            settings.test_drive_duration_sec = 60;
             settings.test_drive_fee_percent = 5.0;
             settings.test_drive_credit_on_buy = true;
             break;
@@ -2023,7 +2023,7 @@ void ApplyEconomyPreset(Settings& settings, EconomyPresetId preset) {
             settings.allow_sell_mod_items = true;
             settings.sell_refund_percent = 65.0;
             settings.allow_test_drive = true;
-            settings.test_drive_duration_sec = 120;
+            settings.test_drive_duration_sec = 45;
             settings.test_drive_fee_percent = 8.0;
             settings.test_drive_credit_on_buy = false;
             break;
@@ -2036,7 +2036,7 @@ void ApplyEconomyPreset(Settings& settings, EconomyPresetId preset) {
             settings.allow_sell_mod_items = true;
             settings.sell_refund_percent = 80.0;
             settings.allow_test_drive = true;
-            settings.test_drive_duration_sec = 180;
+            settings.test_drive_duration_sec = 60;
             settings.test_drive_fee_percent = 5.0;
             settings.test_drive_credit_on_buy = true;
             break;
