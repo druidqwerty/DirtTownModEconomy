@@ -1,4 +1,4 @@
-Dirt Town: Mod Economy v1.2.2 — Installation Guide / Инструкция по установке
+Dirt Town: Mod Economy v1.2.3 — Installation Guide / Инструкция по установке
 ============================================================================
 
 [ENGLISH]
@@ -22,7 +22,7 @@ Option 1 (Recommended — 1-click installer):
     - Can repair launch issues and cleanly roll back/uninstall changes
 
 Option 2 (Manual install from GitHub Releases):
-  1. Download DirtTownModEconomy-v1.2.2-win64.zip from:
+  1. Download DirtTownModEconomy-v1.2.3-win64.zip from:
        https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
   2. Open the Dirt Town root folder in Steam:
        Right-click "Dirt Town" -> Manage -> Browse local files
@@ -32,15 +32,15 @@ Option 2 (Manual install from GitHub Releases):
        - mod_shop_prices.toml
   4. Verify SHA-256 checksums (see below) and launch Dirt Town normally.
 
-Optional Vehicle Packs Collection (61 Mods / 274 Hand-Balanced Items):
+Optional Vehicle Packs Collection (62 Mods / 276 Hand-Balanced Items):
   https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859
   (100% optional — Mod Economy works with any subset and auto-prices other mods.)
 
-Official CI SHA-256 Checksums (v1.2.2, SLSA Build Provenance attested):
+Official CI SHA-256 Checksums (v1.2.3, SLSA Build Provenance attested):
   VERSION.dll:
-    47333D35C0E4BC23FD430A41BE9296B0D0DA8D0D6DDC2C5CD0835A4D94DE90EE
-  DirtTownModEconomy-v1.2.2-win64.zip:
-    C5323BAE78EDAE0FCE3209CE245AFE75F4F70008D000902F050BFC6874331E87
+    C8745E97C859E374B255ABB08652C7677339390D5B22ACABE0D5C5CA589B8453
+  DirtTownModEconomy-v1.2.3-win64.zip:
+    F1A9878FAC4120202829D674AA060DF26C57D5E013906F9A9052A2FDB2542A0E
 
 Uninstall:
   Use DirtTownModInstaller.bat rollback, or delete VERSION.dll and
@@ -50,7 +50,7 @@ Uninstall:
 ----------------------------------------------------------------------------
 
 [РУССКИЙ]
-Dirt Town: Mod Economy v1.2.2 — Экономика для модовой техники
+Dirt Town: Mod Economy v1.2.3 — Экономика для модовой техники
 
 ВАЖНО: По правилам Steam Workshop игры Dirt Town файлы .dll, исполняемые
 файлы, скрипты и архивы НЕ размещаются в Мастерской. Эта страница служит
@@ -72,7 +72,7 @@ Dirt Town: Mod Economy v1.2.2 — Экономика для модовой те�
     - Умеет чинить проблемы запуска и чисто откатывать/удалять изменения
 
 Способ 2 (вручную с GitHub Releases):
-  1. Скачайте DirtTownModEconomy-v1.2.2-win64.zip с:
+  1. Скачайте DirtTownModEconomy-v1.2.3-win64.zip с:
        https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
   2. Откройте корневую папку Dirt Town в Steam:
        ПКМ по «Dirt Town» -> Управление -> Просмотреть локальные файлы
@@ -82,15 +82,15 @@ Dirt Town: Mod Economy v1.2.2 — Экономика для модовой те�
        - mod_shop_prices.toml
   4. Сверьте SHA-256 (см. ниже) и запускайте Dirt Town как обычно.
 
-Опциональная коллекция техники (61 мод / 274 позиции с ручным балансом):
+Опциональная коллекция техники (62 мода / 276 позиций с ручным балансом):
   https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859
   (Необязательно — Mod Economy работает с любым набором и сам оценивает новые моды.)
 
-Официальные контрольные суммы CI SHA-256 (v1.2.2, SLSA Build Provenance):
+Официальные контрольные суммы CI SHA-256 (v1.2.3, SLSA Build Provenance):
   VERSION.dll:
-    47333D35C0E4BC23FD430A41BE9296B0D0DA8D0D6DDC2C5CD0835A4D94DE90EE
-  DirtTownModEconomy-v1.2.2-win64.zip:
-    C5323BAE78EDAE0FCE3209CE245AFE75F4F70008D000902F050BFC6874331E87
+    C8745E97C859E374B255ABB08652C7677339390D5B22ACABE0D5C5CA589B8453
+  DirtTownModEconomy-v1.2.3-win64.zip:
+    F1A9878FAC4120202829D674AA060DF26C57D5E013906F9A9052A2FDB2542A0E
 
 Удаление:
   Используйте откат в DirtTownModInstaller.bat либо удалите VERSION.dll и
