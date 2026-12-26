@@ -1596,7 +1596,7 @@ std::vector<uint8_t> BuildRawSyncPacketWithValidCrc(
     const double (&settingsDoubles)[7],
     const std::vector<dtme::sync::HostSyncItemRule>& rawItems,
     double sellRefundPct = 80.0,
-    uint32_t tdDurationSec = 180u,
+    uint32_t tdDurationSec = 60u,
     double tdFeePct = 5.0
 ) {
     std::vector<uint8_t> payload;
@@ -2040,6 +2040,18 @@ bool Test11_HostSyncCodecAndMerge() {
             EXPECT_EQ_U64(decClamp.test_drive_duration_sec, 600, "v2 test_drive_duration_sec clamped to 600");
             EXPECT_NEAR(decClamp.test_drive_fee_percent, 50.0, 1e-9, "v2 test_drive_fee_percent clamped to 50");
         }
+
+        // v2 rawTestDriveDur == 0u falls back cleanly to 60s default
+        {
+            const std::vector<uint8_t> zeroDurPkt = BuildRawSyncPacketWithValidCrc(
+                0x1Bu, validDoubles, {}, 80.0, 0u, 5.0
+            );
+            dtme::sync::HostSyncPayload decZero{};
+            std::string zeroErr;
+            EXPECT_TRUE(dtme::sync::DecodeHostSyncPacket(zeroDurPkt.data(), zeroDurPkt.size(), decZero, &zeroErr),
+                        "v2 rawTestDriveDur == 0u should decode with 60s fallback");
+            EXPECT_EQ_U64(decZero.test_drive_duration_sec, 60, "v2 rawTestDriveDur == 0u falls back to 60");
+        }
     }
 
     // 4b. 0x7F Test Drive notice codec roundtrip & corruption/rejection tests
@@ -2168,6 +2180,14 @@ bool Test11_HostSyncCodecAndMerge() {
         EXPECT_TRUE(!itLocalOnly->second.has_price && !itLocalOnly->second.free,
                     "client-only free/price cheat stripped by MergeHostSyncConfig");
         EXPECT_TRUE(itLocalOnly->second.tagline_en == "Local Unlisted EN", "client-only EN tagline preserved");
+
+        // MergeHostSyncConfig sanitizes non-positive host test_drive_duration_sec to 60s default
+        {
+            dtme::sync::HostSyncPayload zeroHost = hostSync;
+            zeroHost.test_drive_duration_sec = 0;
+            const dtme::Config mergedZero = dtme::sync::MergeHostSyncConfig(localCfg, zeroHost);
+            EXPECT_EQ_U64(mergedZero.settings.test_drive_duration_sec, 60, "merged <=0 host TD duration falls back to 60");
+        }
         EXPECT_TRUE(itLocalOnly->second.tagline_ru == "Локальный незаписанный", "client-only RU tagline preserved");
 
         // End-to-end shop generation confirms both items are priced by host rules with client RU taglines

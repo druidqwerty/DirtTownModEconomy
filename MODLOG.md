@@ -17,6 +17,7 @@
 - **+8 New Steam Workshop Variants (`61` Mods / `274` Items):**
   - Added `cat_d11_mining` (`585k`), `liebherr_r914` (`165k`), `l350h_pallet_forks` (`8.5k`), `volvo_l350h_high_tip_bucket` (`17.5k`), `dq_g350d_trailer` (`24k`), `dq_g350d_plow` (`72k`), `dq_g350d_tipper` (`86k`), `dq_g350d_crane` (`98k`) with factual EN/RU taglines and updated monotonicity checks in `tools/verify_prices.py`.
 - **Verification (`v1.2.2`):**
+  - Independent read-only audit (`v122-critic`): verified all 61 Workshop mods / 274 items and every `60 s` default/sync/UI path (0 CRITICAL / 0 HIGH); caught 2 MEDIUM tagline mass discrepancies (`cat299d3_lame` `679 → 714 kg`, `road160m`/`snow160m` `16.4/16.9 → 16.2/16.6 t` body sum matching `E1` Compare) + `LOW` `dq_g350d_crane` RU phrasing and `Test11` `0u → 60` fallback test coverage — all fixed and re-verified.
   - MSVC x64 Release (`/MT /W4 /WX`, 0 warnings), **`19/19` tests PASS** (live `dirttown.exe` `76/76` AOBs + `--skip-game-exe`, strictly `KERNEL32.dll`-only + 17/17 forwarders), `verify_prices.py` + `--ci` **100% PASS** (`61` mods / `274` items).
 
 ---
