@@ -1,4 +1,6 @@
-# Dirt Town: Mod Economy (`v1.2.3`)
+# Dirt Town: Mod Economy (`v1.2.4`)
+
+[Patch notes](docs/RELEASE_v1.2.4.md): test-drive credit follows the actual debit at delivery, refunds match the price preview, and failed profile writes no longer change the displayed history or preferences.
 
 [![Build, Test & Attest Release](https://github.com/druidqwerty/DirtTownModEconomy/actions/workflows/release.yml/badge.svg)](https://github.com/druidqwerty/DirtTownModEconomy/actions/workflows/release.yml)
 [![Support on Boosty](https://raw.githubusercontent.com/druidqwerty/DirtTownModEconomy/3ec17e813dea2fa1891e30998925ff3173507a39/docs/banner.png)](https://boosty.to/lrgpp)
@@ -6,7 +8,7 @@
 > Free and open source. The code is written by an AI; the direction, the testing and the time are mine. If the mod made your game better: [support on Boosty](https://boosty.to/lrgpp).
 
 - **Steam Workshop (Guide-Only Page):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
-- **GitHub Releases (`v1.2.3`, Official CI Builds):** https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.2.3
+- **GitHub Releases (Official CI Builds):** https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
 - **Required Game Build:** **`staging4` (Staging 4)** test branch in Steam (see switching guide below)
 - **Optional Vehicle Packs Collection (62 Mods / 276 Items):** https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859 — all 62 vehicle packs with hand-balanced prices & EN/RU descriptions (**100% optional** — Mod Economy works with any subset and automatically prices any other Workshop vehicle mods!)
 
@@ -62,7 +64,7 @@ In Dirt Town (`0.2.0` **`staging4`**, build `20263572033`), `Game::is_owned()` u
 ### Option 2 (Manual — GitHub Releases)
 
 1. Make sure Dirt Town is switched to **`staging4`** in Steam (see above).
-2. Download **`DirtTownModEconomy-v1.2.3-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) (CI-built binary with SLSA Build Provenance & `SHA256SUMS.txt`; per Dirt Town Steam Workshop policy, `.dll` files are hosted on GitHub rather than the Workshop).
+2. Download **`DirtTownModEconomy-v1.2.4-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) (CI-built binary with SLSA Build Provenance & `SHA256SUMS.txt`; per Dirt Town Steam Workshop policy, `.dll` files are hosted on GitHub rather than the Workshop).
 3. Extract **`VERSION.dll`** and **`mod_shop_prices.toml`** into the game root folder next to `dirttown.exe`.
 
 To uninstall, simply delete `VERSION.dll` and `mod_shop_prices.toml`.
@@ -130,13 +132,17 @@ Requires MSVC BuildTools x64, CMake 3.20+, and Ninja:
 ```powershell
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
-.\build\test_mod_economy.exe .\build\VERSION.dll
-python tools\verify_prices.py
+ctest --test-dir build --output-on-failure --no-tests=error
+python tools\verify_prices.py --ci
 ```
 
-## Security, VirusTotal & Checksums (`v1.2.3`)
+CI uses the shipped catalog and synthetic signature cases. The local staging4 check also matched 76/76 executable signatures and verified startup with Character Skins, Fast Load, Radio and G 350 d. No live co-op or in-world transactions were tested.
 
-- **Transparent GitHub Actions CI & Build Provenance:** Every commit and release tag is built publicly on GitHub's `windows-latest` runners via [`.github/workflows/release.yml`](.github/workflows/release.yml), verified by 19 automated unit/PE/codec/HMAC-ledger/ProfileStore/auto-pricer/anti-arbitrage/HiDPI-UI test suites (`KERNEL32.dll`-only + 17 exports), and signed with cryptographic SLSA Build Provenance (`actions/attest-build-provenance`).
+## Security, VirusTotal & Checksums
+
+Use the matching release’s `SHA256SUMS.txt` for each build. The historical values below apply only to `v1.2.3`.
+
+- **Transparent GitHub Actions CI & Build Provenance:** The [release workflow](.github/workflows/release.yml) builds `main` and version tags on GitHub's `windows-latest` runners. Each release is verified by 20 automated unit/PE/codec/HMAC-ledger/ProfileStore/auto-pricer/anti-arbitrage/HiDPI-UI test suites (`KERNEL32.dll`-only + 17 exports), and signed with cryptographic SLSA Build Provenance (`actions/attest-build-provenance`).
 - **Exact CI-attested `v1.2.3` checksums (`SHA256SUMS.txt`):**
   - `VERSION.dll` (`793,088` B): `SHA-256 = C8745E97C859E374B255ABB08652C7677339390D5B22ACABE0D5C5CA589B8453`
   - `mod_shop_prices.toml` (`108,388` B): `SHA-256 = 4CA434CC4A0DC5A0EF5DD72D6E8403E4B5777A0D64796AF7106280078C404DF9`

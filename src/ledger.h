@@ -34,6 +34,9 @@ SellRefundCalc ComputeSellRefund(
 
 double ComputeTestDriveFee(double currentShopPrice, double feePercent);
 
+// Delivery can occur after the balance has changed. Return only the amount debited.
+double ChargeTestDriveFee(double* balance, double requested);
+
 class PurchaseLedger {
 public:
     bool Load(const std::wstring& playerDir);

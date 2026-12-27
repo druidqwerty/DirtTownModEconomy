@@ -80,6 +80,9 @@ FileReadStatus ReadUtf8FileStatus(const std::wstring& path, std::string& out) {
 }
 
 bool AtomicWriteUtf8File(const std::wstring& targetPath, const std::string& data) {
+    if (data.size() > kMaxStoreFileBytes) {
+        return false; // Never replace a readable store with one the loader would reject.
+    }
     const std::wstring tmpPath = targetPath + L".tmp";
     HANDLE h = CreateFileW(
         tmpPath.c_str(),
@@ -524,7 +527,7 @@ bool ProfileStore::Load(const std::wstring& playerDir) {
 }
 
 bool ProfileStore::AppendHistory(const HistoryEntry& entry) {
-    if (!loaded_ || entry.item_id.empty()) {
+    if (!loaded_ || history_load_failed_ || !dtme::IsValidItemId(entry.item_id)) {
         return false;
     }
     HistoryEntry clean = entry;
@@ -537,11 +540,21 @@ bool ProfileStore::AppendHistory(const HistoryEntry& entry) {
     if (clean.context.empty()) {
         clean.context = "SP";
     }
-    history_.push_back(std::move(clean));
-    if (history_.size() > kMaxHistoryEntries) {
-        history_.erase(history_.begin(), history_.end() - static_cast<ptrdiff_t>(kMaxHistoryEntries));
+    const bool full = history_.size() == kMaxHistoryEntries;
+    HistoryEntry oldest{};
+    if (full) {
+        oldest = std::move(history_.front());
+        history_.erase(history_.begin());
     }
-    return SaveHistory();
+    history_.push_back(std::move(clean));
+    if (SaveHistory()) {
+        return true;
+    }
+    history_.pop_back();
+    if (full) {
+        history_.insert(history_.begin(), std::move(oldest));
+    }
+    return false;
 }
 
 bool ProfileStore::SaveHistory() const {
@@ -573,13 +586,19 @@ bool ProfileStore::ToggleFavorite(const std::string& itemId) {
     if (!loaded_ || !dtme::IsValidItemId(itemId)) {
         return false;
     }
-    auto it = prefs_.favorites.find(itemId);
-    if (it != prefs_.favorites.end()) {
-        prefs_.favorites.erase(it);
+    const bool added = prefs_.favorites.insert(itemId).second;
+    if (!added) {
+        prefs_.favorites.erase(itemId);
+    }
+    if (SavePrefs()) {
+        return true;
+    }
+    if (added) {
+        prefs_.favorites.erase(itemId);
     } else {
         prefs_.favorites.insert(itemId);
     }
-    return SavePrefs();
+    return false;
 }
 
 bool ProfileStore::IsFavorite(const std::string& itemId) const {
@@ -593,16 +612,26 @@ bool ProfileStore::SetGoalItem(const std::string& itemId) {
     if (!itemId.empty() && !dtme::IsValidItemId(itemId)) {
         return false;
     }
+    std::string previous = prefs_.goal_item_id;
     prefs_.goal_item_id = itemId;
-    return SavePrefs();
+    if (SavePrefs()) {
+        return true;
+    }
+    prefs_.goal_item_id.swap(previous);
+    return false;
 }
 
 bool ProfileStore::SetShowGoalInHud(bool show) {
     if (!loaded_) {
         return false;
     }
+    const bool previous = prefs_.show_goal_in_hud;
     prefs_.show_goal_in_hud = show;
-    return SavePrefs();
+    if (SavePrefs()) {
+        return true;
+    }
+    prefs_.show_goal_in_hud = previous;
+    return false;
 }
 
 bool ProfileStore::SavePrefs() const {

@@ -41,7 +41,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          .\build\test_mod_economy.exe .\build\VERSION.dll --skip-game-exe
+          ctest --test-dir build --output-on-failure --no-tests=error
           python tools/verify_prices.py --ci
 
       - name: Package Release ZIP & SHA256SUMS
@@ -65,6 +65,7 @@ jobs:
               zf.write("config/mod_shop_prices.toml", "mod_shop_prices.toml")
               zf.write("INSTALL.txt", "INSTALL.txt")
               zf.write("LICENSE", "LICENSE")
+              zf.write("third_party/minhook/LICENSE.txt", "MinHook.LICENSE.txt")
           lines = []
           for p, label in [
               ("build/VERSION.dll", "VERSION.dll"),
@@ -99,7 +100,7 @@ jobs:
             build/VERSION.dll
 
       - name: Publish GitHub Release on version tags
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: pwsh
@@ -109,14 +110,5 @@ jobs:
           $tag = "${{ steps.pkg.outputs.tag }}"
           $zip = "${{ steps.pkg.outputs.zip_path }}"
           $notesFile = "docs/RELEASE_$tag.md"
-          $PSNativeCommandUseErrorActionPreference = $false
-          gh release view $tag *> $null
-          $releaseExists = ($LASTEXITCODE -eq 0)
-          $PSNativeCommandUseErrorActionPreference = $true
-          if ($releaseExists) {
-            gh release upload $tag $zip dist/SHA256SUMS.txt --clobber
-          } elseif (Test-Path $notesFile) {
-            gh release create $tag $zip dist/SHA256SUMS.txt --title "Dirt Town: Mod Economy $tag" --notes-file $notesFile
-          } else {
-            gh release create $tag $zip dist/SHA256SUMS.txt --title "Dirt Town: Mod Economy $tag" --generate-notes
-          }
+          if (-not (Test-Path -LiteralPath $notesFile -PathType Leaf)) { throw "Missing release notes: $notesFile" }
+          gh release create $tag $zip dist/SHA256SUMS.txt --verify-tag --title "Dirt Town: Mod Economy $tag" --notes-file $notesFile

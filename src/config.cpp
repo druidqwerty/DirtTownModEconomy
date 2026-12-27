@@ -2103,7 +2103,7 @@ PricePreviewBreakdown ComputePricePreview(
             : 0.0;
         const double sellPct = SanitizeSellRefundPercent(st.sell_refund_percent);
         outSellRef = (st.allow_sell_mod_items && sellPct > 0.0)
-            ? std::floor(outFinal * (sellPct / 100.0) + 1e-6)
+            ? dtme::ledger::ComputeSellRefund(true, outFinal, outFinal, outFinal, sellPct, false).refund_amount
             : 0.0;
     };
 

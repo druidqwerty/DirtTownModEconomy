@@ -2871,6 +2871,28 @@ bool Test16_V12ProfileStoreHistoryAndPrefs() {
         EXPECT_TRUE(!ps2.IsFavorite("ta230x8"), "removed favorite no longer present");
     }
 
+    // Simulate an atomic replacement failure without changing host permissions.
+    {
+        dtme::profile::ProfileStore ps;
+        EXPECT_TRUE(ps.Load(dir), "read profile before failed writes");
+        HANDLE held = CreateFileW(prefPath.c_str(), GENERIC_READ, FILE_SHARE_READ,
+                                  nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        EXPECT_TRUE(held != INVALID_HANDLE_VALUE, "hold prefs against replacement");
+        const bool failed = !ps.ToggleFavorite("gh_large_dozer") && !ps.ToggleFavorite("ta230x8") &&
+                            !ps.SetGoalItem("other") && !ps.SetShowGoalInHud(true);
+        CloseHandle(held);
+        EXPECT_TRUE(failed && ps.IsFavorite("gh_large_dozer") && !ps.IsFavorite("ta230x8") &&
+                    ps.Prefs().goal_item_id == "r9800_hd_standard" && !ps.Prefs().show_goal_in_hud,
+                    "failed writes leave favorites, goal and HUD unchanged");
+        dtme::profile::HistoryEntry huge{};
+        huge.item_id = "oversize";
+        huge.display_name.assign(512 * 1024, 'X');
+        EXPECT_TRUE(!ps.AppendHistory(huge) && ps.History().front().item_id == "item_15" &&
+                    ps.History().back().item_id == "item_214", "failed append preserves full history ring");
+        EXPECT_TRUE(ps.Load(dir) && ps.History().size() == dtme::profile::kMaxHistoryEntries,
+                    "oversized append did not replace readable history");
+    }
+
     // 3. Corrupt file overwrite protection: refused to clobber corrupt history/prefs on disk
     {
         const std::string garbage = "<<<CORRUPT_NOT_TOML>>>\x01\x02";
@@ -3280,6 +3302,45 @@ bool Test19_V121AdaptiveUiLayoutAndScaling() {
     return true;
 }
 
+bool Test20_SettlementAndCatalog(const wchar_t* catalog) {
+    double balance = 17.0;
+    EXPECT_TRUE(dtme::ledger::ChargeTestDriveFee(&balance, 50.0) == 17.0 && balance == 0.0,
+                "delivery credit cannot exceed remaining funds");
+    EXPECT_TRUE(dtme::ledger::ChargeTestDriveFee(&balance, 50.0) == 0.0 &&
+                dtme::ledger::ChargeTestDriveFee(nullptr, 50.0) == 0.0, "no payment means no deposit");
+    balance = 100.0;
+    EXPECT_TRUE(dtme::ledger::ChargeTestDriveFee(&balance, 50.0) == 50.0 && balance == 50.0, "full fee");
+    EXPECT_TRUE(dtme::ledger::ComputeTestDriveFee(50.0, 29.0) == 15.0, "round half up after scaling");
+    dtme::Config cfg{};
+    cfg.settings.sell_refund_percent = 29.0;
+    cfg.items["demo"].has_price = true;
+    cfg.items["demo"].price = 100.0;
+    const auto preview = dtme::ComputePricePreview(cfg, cfg.settings, "demo", 0);
+    const auto sale = dtme::ledger::ComputeSellRefund(true, 100, 100, 100, 29, false);
+    EXPECT_TRUE(sale.refund_amount == 29 && preview.cur_sell_refund == sale.refund_amount,
+                "sale and preview agree at an exact integer boundary");
+    if (catalog) {
+        std::vector<uint8_t> bytes;
+        EXPECT_TRUE(ReadWholeFile(catalog, bytes) && !bytes.empty(), "read shipped price catalog");
+        dtme::Config host{};
+        EXPECT_TRUE(dtme::ParseConfigToml(std::string(bytes.begin(), bytes.end()), host), "parse shipped catalog");
+        EXPECT_EQ_U64(host.items.size(), 276, "shipped price count");
+        const auto packet = dtme::sync::EncodeHostSyncPacket(host);
+        dtme::sync::HostSyncPayload decoded{};
+        EXPECT_TRUE(dtme::sync::DecodeHostSyncPacket(packet.data(), packet.size(), decoded, nullptr), "catalog sync");
+        const auto client = dtme::sync::MergeHostSyncConfig(dtme::Config{}, decoded);
+        EXPECT_EQ_U64(client.items.size(), host.items.size(), "all prices arrived");
+        for (const auto& kv : host.items) {
+            const auto it = client.items.find(kv.first);
+            EXPECT_TRUE(it != client.items.end() && it->second.has_price && it->second.price == kv.second.price &&
+                        it->second.free == kv.second.free, "catalog prices and free flags preserved");
+        }
+        std::printf("PASS: Catalog sync (%zu items, %zu bytes)\n", host.items.size(), packet.size());
+    }
+    std::printf("PASS: Test 20 (delivery and rounding)\n");
+    return true;
+}
+
 } // namespace
 
 int wmain(int argc, wchar_t** argv) {
@@ -3320,6 +3381,7 @@ int wmain(int argc, wchar_t** argv) {
     Test17_V12CalibratedAutoPricerV4();
     Test18_V12TestDriveDepositCreditAntiArbitrage();
     Test19_V121AdaptiveUiLayoutAndScaling();
+    Test20_SettlementAndCatalog(argc >= 4 ? argv[3] : nullptr);
 
     if (g_failures > 0) {
         std::fprintf(stderr, "\nTOTAL FAILURES: %d\n", g_failures);

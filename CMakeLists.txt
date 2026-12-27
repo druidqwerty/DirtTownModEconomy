@@ -80,3 +80,10 @@ target_compile_definitions(test_mod_economy PRIVATE
 if(MSVC)
     target_compile_options(test_mod_economy PRIVATE /W4 /WX /utf-8)
 endif()
+
+enable_testing()
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/test-temp")
+add_test(NAME economy_offline COMMAND test_mod_economy $<TARGET_FILE:VERSION>
+    --skip-game-exe "${CMAKE_CURRENT_SOURCE_DIR}/config/mod_shop_prices.toml")
+set_tests_properties(economy_offline PROPERTIES ENVIRONMENT
+    "TMP=${CMAKE_CURRENT_BINARY_DIR}/test-temp;TEMP=${CMAKE_CURRENT_BINARY_DIR}/test-temp")

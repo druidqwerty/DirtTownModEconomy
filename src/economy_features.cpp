@@ -1362,7 +1362,8 @@ void ExecuteConfirmedSell(
         effCfg.settings.sell_refund_percent,
         isMp
     );
-    if (!calc.allowed || calc.refund_amount < 1.0) {
+    const double afterSale = *creditsPtr + calc.refund_amount;
+    if (!calc.allowed || calc.refund_amount < 1.0 || !std::isfinite(afterSale) || afterSale <= *creditsPtr) {
         return;
     }
 
@@ -1424,7 +1425,7 @@ void StartTestDrive(
     }
 
     double* creditsPtr = GetCreditsPtr(game);
-    if (!creditsPtr || (fee > 0.0 && *creditsPtr < fee)) {
+    if (!creditsPtr || !std::isfinite(*creditsPtr) || !std::isfinite(fee) || *creditsPtr < fee) {
         return;
     }
 
@@ -1450,8 +1451,8 @@ void StartTestDrive(
     if (!isMp || isHost) {
         const int32_t idx = g_localBringEntry(game, &clsFacade, &errOut.str, 0);
         if (idx >= 0) {
+            fee = dtme::ledger::ChargeTestDriveFee(creditsPtr, fee);
             if (fee > 0.0) {
-                *creditsPtr = (std::max)(0.0, *creditsPtr - fee);
                 SaveOwnedNow(game);
             }
             {
@@ -1547,8 +1548,8 @@ void StartTestDrive(
             sentNotice ? 1 : 0
         );
     } else if (rc >= 0) {
+        fee = dtme::ledger::ChargeTestDriveFee(creditsPtr, fee);
         if (fee > 0.0) {
-            *creditsPtr = (std::max)(0.0, *creditsPtr - fee);
             SaveOwnedNow(game);
         }
         {
@@ -3287,8 +3288,8 @@ bool __fastcall Hook_apply_brought_wrapper(
 
     if (ok != 0 && ret && machineIdx >= 0) {
         double* creditsPtr = GetCreditsPtr(game);
-        if (creditsPtr && pending.fee > 0.0) {
-            *creditsPtr = (std::max)(0.0, *creditsPtr - pending.fee);
+        pending.fee = dtme::ledger::ChargeTestDriveFee(creditsPtr, pending.fee);
+        if (pending.fee > 0.0) {
             SaveOwnedNow(game);
         }
         {

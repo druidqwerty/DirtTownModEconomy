@@ -10,7 +10,7 @@ description=[b]Mod Economy[/b] turns all modded machinery into real [b]Forward S
 description=
 description=[b]Guide-Only Workshop Page:[/b] Per Dirt Town Steam Workshop rules, [code].dll[/code], [code].exe[/code], scripts, and archives are [b]not[/b] hosted in the Workshop. Verified CI builds (with SLSA Build Provenance) live on GitHub — see [b]How to Install[/b] below.
 description=
-description=[b]Supported Vehicle Packs Collection (62 Mods, Optional):[/b] [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859]Mod Economy — Supported Vehicle Packs (62 Mods)[/url] — all 62 vehicle & equipment packs (276 items) with hand-balanced prices & EN/RU descriptions. Subscribing is [b]100% optional[/b]: Mod Economy works with any subset of mods and auto-prices any other Workshop vehicle mods!
+description=[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859]Optional collection: 62 packs[/url]. Install any subset. Other vehicles are priced automatically.
 description=
 description=[h2]REQUIRED: "Staging 4" Test Build (staging4)[/h2]
 description=[b]This mod requires the latest "staging4" test build of Dirt Town in Steam[/b] (on the default public branch, it safely disables itself).
@@ -21,12 +21,12 @@ description=[*]Select [b]staging4[/b] ([i]"The next build, before everyone gets 
 description=[*]Wait for Steam to update the game, then install the mod below.
 description=[/olist]
 description=
-description=[h2]Key Features (v1.2.3)[/h2]
+description=[h2]Key Features (v1.2.4)[/h2]
 description=[list]
-description=[*][b]276 hand-balanced items across 62 popular Workshop packs:[/b] excavators (Cat 6090 FS, Liebherr R 914–R 9800), dragline, bucket-wheel, dozers (Cat D11 Mining & Extra Power, PR 736–776, KAT/GH), graders, loaders (LYNX 966/992, LR 626/636, Chargeuses XP, Volvo L350H, MASSFORGE), haulers (incl. TA 230 XL, Maz L50+/L60+), MAZ-537, JCB tractors, Bobcat & Cat 299D3 packs, full 8-vehicle G 350 d pack, crushers (RockMaw RM490, Vertex), conveyors, cranes (LTM 11200 / 1650), trailers, bridges, and 120+ attachments ([b]550 cr – 1.295M cr[/b]).
+description=[*][b]276 items from 62 Workshop packs (550–1,295,000 cr):[/b] excavators, loaders, haulers, dozers, cranes, trailers, all eight G 350 d variants and over 120 attachments.
 description=[*][b]In-Game 4-Tab Economy Panel (HiDPI / 4K Adaptive & Resizable):[/b] live settings editor with 1-click presets ([i]Easy Start / Standard / Hardcore / Free Attachments[/i]), formula preview, per-item price overrides, [code].bak[/code] backup & error recovery, [b]Quick Catalog[/b] (filter by pack, status, category, price, A–Z & Favorites), [b]Mod-Pack Bundle[/b] cost view, [b]Compare (A vs B)[/b], [b]200-entry History[/b], [b]Savings Goal HUD[/b], and [b]Portfolio + container counter (16 cap)[/b].
 description=[*][b]In-Game Sell (80%, modded only):[/b] 2-step sell inside the Forward Station Shop with HMAC-SHA256 purchase history, deployed-unit lock, and co-op anti-arbitrage protection.
-description=[*][b]1-Minute Test Drive (5% fee, Deposit Credit & Buy-from-HUD):[/b] rent unowned modded vehicles/trailers (attachments excluded) for 1 min default (configurable 30–600s) with HUD timer, 30s warning, honest [b]deposit credit[/b] ([code]test_drive_credit_on_buy = true[/code], 0% arbitrage), zero save leaks, and host enforcement in co-op.
+description=[*][b]Test Drive:[/b] rent a vehicle or trailer for 30–600 seconds (default: 60 seconds, 5% fee). Buy from the HUD during the rental to credit the amount actually paid at delivery.
 description=[*][b]Host-authoritative Co-op Sync v2 (live broadcast):[/b] connected modded friends obey the host's economy, Sell, and Test Drive settings on join and live while keeping their own EN/RU language.
 description=[*][b]Calibrated auto-pricing v4:[/b] new Workshop vehicles and attachments are priced automatically from their [code].toml[/code] specs.
 description=[/list]
@@ -42,7 +42,7 @@ description=[/olist]
 description=
 description=[b]Option 2 — Manual Install (GitHub Releases):[/b]
 description=[olist]
-description=[*]Download [b]DirtTownModEconomy-v1.2.3-win64.zip[/b] from: [url=https://github.com/druidqwerty/DirtTownModEconomy/releases/latest]DirtTownModEconomy Releases[/url] (without link, remove the leading dot: [code].github.com/druidqwerty/DirtTownModEconomy/releases/latest[/code]).
+description=[*]Download [b]DirtTownModEconomy-v1.2.4-win64.zip[/b] from: [url=https://github.com/druidqwerty/DirtTownModEconomy/releases/latest]DirtTownModEconomy Releases[/url] (without link, remove the leading dot: [code].github.com/druidqwerty/DirtTownModEconomy/releases/latest[/code]).
 description=[*]Extract [b]both[/b] [code]VERSION.dll[/code] and [code]mod_shop_prices.toml[/code] next to [code]dirttown.exe[/code] (Steam -> [b]Manage[/b] -> [b]Browse local files[/b]).
 description=[/olist]
 description=
@@ -56,13 +56,14 @@ description=[h2]Info & Security[/h2]
 description=[list]
 description=[*][b]Required build:[/b] Dirt Town [code]0.2.0[/code] [b]staging4[/b] (build [code]20263572033[/code]+).
 description=[*][b]Minimal & Open Source (GitHub Actions CI):[/b] Imports [code]KERNEL32.dll[/code] only — no DirectX hooks, no overlays, no external sockets. Built publicly via GitHub Actions with SLSA Build Provenance.
-description=[*][b]SHA-256 (v1.2.3 CI VERSION.dll):[/b] [code]C8745E97C859E374B255ABB08652C7677339390D5B22ACABE0D5C5CA589B8453[/code] (ZIP: [code]F1A9878FAC4120202829D674AA060DF26C57D5E013906F9A9052A2FDB2542A0E[/code])
+description=[*][b]SHA-256:[/b] Check the release’s [code]SHA256SUMS.txt[/code].
 description=[*][b]VirusTotal (v1.0.0 reference ZIP):[/b] [url=https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e]1/65 (64/65 clean)[/url] — single false-positive heuristic ([code]Tamiza: Heur.Win32.DllSideload.ProxyHijack[/code]) on unsigned [code]VERSION.dll[/code] export forwarding (same mechanism as BepInEx/UE4SS/ReShade; 17-line source in [code]src/version_proxy.cpp[/code]).
 description=[*][b]Source code & changelog (remove the leading dot):[/b] [code].github.com/druidqwerty/DirtTownModEconomy[/code]
 description=[/list]
 description=
 description=[h2]My Mods for Dirt Town[/h2]
 description=[list]
+description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3864281015]Dirt Town: Fast Load[/url]
 description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3862873969]Character Skins Pack[/url] (3862873969)
 description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3862616563]Dirt Town Radio[/url] (3862616563)
 description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3862313240]Mercedes-Benz G 350 d Pack[/url] (3862313240)

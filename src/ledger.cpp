@@ -588,7 +588,8 @@ SellRefundCalc ComputeSellRefund(
         usedLedger = false;
     }
 
-    double refund = std::floor(basis * (pct / 100.0));
+    // Divide last: 100 * (29 / 100.0) falls just below 29 in binary64.
+    double refund = std::floor((basis * pct) / 100.0);
     if (basis >= 2.0 && refund >= basis) {
         refund = basis - 1.0;
     }
@@ -610,8 +611,18 @@ double ComputeTestDriveFee(double currentShopPrice, double feePercent) {
         return 0.0;
     }
     const double pct = std::clamp(feePercent, 0.0, kMaxTestDriveFeePercent);
-    const double raw = currentShopPrice * (pct / 100.0);
+    const double raw = (currentShopPrice * pct) / 100.0;
     return std::clamp((std::max)(1.0, std::round(raw)), 1.0, kMaxLedgerPrice);
+}
+
+double ChargeTestDriveFee(double* balance, double requested) {
+    if (!balance || !std::isfinite(*balance) || *balance <= 0.0 ||
+        !std::isfinite(requested) || requested <= 0.0) {
+        return 0.0;
+    }
+    const double before = *balance;
+    *balance = (std::max)(0.0, before - requested);
+    return (std::min)(requested, before - *balance);
 }
 
 bool PurchaseLedger::Load(const std::wstring& playerDir) {

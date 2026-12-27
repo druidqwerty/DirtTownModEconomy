@@ -16,12 +16,12 @@ description=[*]Steam -> ПКМ по [b]Dirt Town[/b] -> [b]Свойства[/b] 
 description=[*]Выберите [b]staging4[/b] (код не нужен) и дождитесь обновления.
 description=[/olist]
 description=
-description=[h2]Возможности (v1.2.3)[/h2]
+description=[h2]Возможности (v1.2.4)[/h2]
 description=[list]
 description=[*][b]276 позиций / 62 мода (550–1.295M кр):[/b] экскаваторы, бульдозеры (вкл. Cat D11 Mining и Extra Power), погрузчики, самосвалы (TA 230 XL, Maz L50+/L60+), МАЗ-537, JCB, Bobcat, Cat 299D3, G 350 d (8 машин), дробилки, краны (LTM 11200/1650), тралы, мосты, 120+ обвесов; авто-прайсер v4 для новинок.
 description=[*][b]Панель «Экономика» (4 вкладки, HiDPI / 4K и ресайз):[/b] живые цены и %, пресеты ([i]Лёгкий / Стандарт / Хардкор / Беспл. обвесы[/i]), формулы, правка цены, бэкап [code].bak[/code], [b]Каталог[/b], [b]Комплекты[/b], [b]A vs B[/b], [b]История (200)[/b], [b]Цель HUD[/b], [b]Портфель + контейнеры (16)[/b].
 description=[*][b]Продажа (80%):[/b] 2 клика с HMAC-защитой, блокировкой на карте и анти-арбитражем (ваниль не продаётся).
-description=[*][b]Тест-драйв (1 мин, 5%):[/b] аренда модовой техники (без обвесов; настраивается 30–600с), таймер, [b]«Купить» в HUD[/b] с [b]зачётом залога[/b] (0% арбитража); без записи в сейвы.
+description=[*][b]Тест-драйв (1 мин, 5%):[/b] аренда модовой техники (без обвесов; настраивается 30–600с), таймер, [b]«Купить» в HUD[/b] с зачётом фактически списанного залога; без записи в сейвы.
 description=[*][b]Синк хоста v2:[/b] гости принимают цены и правила хоста на лету (язык свой).
 description=[/list]
 description=
@@ -36,7 +36,7 @@ description=[/olist]
 description=
 description=[b]Способ 2 — вручную:[/b]
 description=[olist]
-description=[*]Скачайте [b]DirtTownModEconomy-v1.2.3-win64.zip[/b]: [url=https://github.com/druidqwerty/DirtTownModEconomy/releases/latest]GitHub Releases[/url] (или уберите точку: [code].github.com/druidqwerty/DirtTownModEconomy/releases/latest[/code]).
+description=[*]Скачайте [b]DirtTownModEconomy-v1.2.4-win64.zip[/b]: [url=https://github.com/druidqwerty/DirtTownModEconomy/releases/latest]GitHub Releases[/url] (или уберите точку: [code].github.com/druidqwerty/DirtTownModEconomy/releases/latest[/code]).
 description=[*]Распакуйте [code]VERSION.dll[/code] и [code]mod_shop_prices.toml[/code] рядом с [code]dirttown.exe[/code] (Steam -> [b]Локальные файлы[/b]).
 description=[/olist]
 description=
@@ -49,14 +49,15 @@ description=
 description=[h2]Информация и безопасность[/h2]
 description=[list]
 description=[*][b]Билд:[/b] Dirt Town [code]0.2.0[/code] [b]staging4[/b] ([code]20263572033[/code]+).
-description=[*][b]Open Source (CI):[/b] только [code]KERNEL32.dll[/code], без DirectX-хуков и сети; SLSA Build Provenance.
-description=[*][b]SHA-256 (v1.2.3 VERSION.dll):[/b] [code]C8745E97C859E374B255ABB08652C7677339390D5B22ACABE0D5C5CA589B8453[/code] (ZIP: [code]F1A9878FAC4120202829D674AA060DF26C57D5E013906F9A9052A2FDB2542A0E[/code])
+description=[*][b]Open Source (CI):[/b] только [code]KERNEL32.dll[/code], без DirectX-хуков и отдельных сетевых подключений; SLSA Build Provenance.
+description=[*][b]SHA-256:[/b] Сверьте суммы с [code]SHA256SUMS.txt[/code] из того же релиза.
 description=[*][b]VirusTotal (v1.0.0):[/b] [url=https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e]1/65[/url] — ложная эвристика [code]Tamiza: Heur.Win32.DllSideload.ProxyHijack[/code] на прокси-[code]VERSION.dll[/code] ([code]src/version_proxy.cpp[/code]).
 description=[*][b]Исходники (уберите точку):[/b] [code].github.com/druidqwerty/DirtTownModEconomy[/code]
 description=[/list]
 description=
 description=[h2]Мои моды для Dirt Town[/h2]
 description=[list]
+description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3864281015]Dirt Town: Fast Load[/url]
 description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3862873969]Character Skins Pack[/url]
 description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3862616563]Dirt Town Radio[/url]
 description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3862313240]Mercedes-Benz G 350 d Pack[/url]

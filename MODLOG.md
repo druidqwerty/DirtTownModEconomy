@@ -1,5 +1,15 @@
 # MODLOG — Dirt Town: Mod Economy
 
+## v1.2.4 (2026-12-27) — delivery credit and profile reliability
+
+- `src/economy_features.cpp`, `src/ledger.*`, `src/config.cpp`: use the amount actually debited on delivery for history, notifications and purchase credit. A balance of 17 at delivery against a requested fee of 50 previously allowed 50 credit. Refuse to erase ownership when the refund cannot increase the balance. Multiply before dividing percentages (29% of 100 → 29, 29% of 50 → fee 15); route preview through the same refund calculation. No changes to ledger authentication or network format.
+- `src/profile_store.cpp`: roll back failed preference/history writes, including the oldest ring entry; never replace a profile file with one exceeding its 512 KiB read limit. Updated panel labels to v1.2.4.
+- Registered CTest and wired it into the release workflow. MSVC x64 Release `/MT /W4 /WX` built locally; vendored MinHook reports a CMake compatibility deprecation. `ctest --test-dir build/audit124 -C Release -V --no-tests=error`: 1/1 passed (20 numbered groups, synthetic AOB only, KERNEL32-only and 17 forwarders). Shipped catalog → v2 → client: 276 items, 7,000 bytes, all prices and free flags matched. `python -B tools/verify_prices.py --ci` passed; 62 distinct IDs in the dependency list / 276 entries.
+- CI release ZIP now includes `MinHook.LICENSE.txt` alongside `LICENSE`; verified all five local ZIP members against sources. Updated EN/RU guides and the local card copy.
+- Local staging4: 76/76 signature checks, 276 rules loaded, 24 hooks installed. Combined five-mod startup to the menu and clean exit; protected files unchanged. Dedicated modkit registry passed. In-world purchases, sales and online sessions not exercised.
+
+---
+
 ## v1.2.3 (2026-12-27)
 
 ### Catalog Expansion: +TA 230 XL Articulated Dump Truck (`3861039981`, `62` Packs / `276` Items)
