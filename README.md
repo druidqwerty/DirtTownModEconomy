@@ -1,7 +1,7 @@
 # Dirt Town: Mod Economy (`v1.2.3`)
 
 [![Build, Test & Attest Release](https://github.com/druidqwerty/DirtTownModEconomy/actions/workflows/release.yml/badge.svg)](https://github.com/druidqwerty/DirtTownModEconomy/actions/workflows/release.yml)
-[![Support on Boosty](https://raw.githubusercontent.com/druidqwerty/DirtTownModEconomy/1272b7e5d932eeaf730ded8424778f5606591219/docs/banner.png)](https://boosty.to/lrgpp)
+[![Support on Boosty](https://raw.githubusercontent.com/druidqwerty/DirtTownModEconomy/3ec17e813dea2fa1891e30998925ff3173507a39/docs/banner.png)](https://boosty.to/lrgpp)
 
 > Free and open source. The code is written by an AI; the direction, the testing and the time are mine. If the mod made your game better: [support on Boosty](https://boosty.to/lrgpp).
 

@@ -1,6 +1,6 @@
 title=Dirt Town: Mod Economy — Paid Mod Shop (270+ Vehicles & Tools) [Guide • GitHub]
 visibility=public
-description=[url=https://boosty.to/lrgpp][img]https://raw.githubusercontent.com/druidqwerty/DirtTownModEconomy/1272b7e5d932eeaf730ded8424778f5606591219/docs/banner.png[/img][/url]
+description=[url=https://boosty.to/lrgpp][img]https://raw.githubusercontent.com/druidqwerty/DirtTownModEconomy/3ec17e813dea2fa1891e30998925ff3173507a39/docs/banner.png[/img][/url]
 description=Free and open source. The code is written by an AI; the direction, the testing and the time are mine. If the mod made your game better: [url=https://boosty.to/lrgpp]support on Boosty[/url].
 description=
 description=[h1]Dirt Town: Mod Economy — Paid Shop for All Modded Machinery[/h1]
