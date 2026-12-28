@@ -9,14 +9,14 @@ description=В ваниле модовая техника бесплатна. [b
 description=
 description=[b]Коллекция техники (62 мода, опционально):[/b] [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859]Коллекция техники с балансом цен (62 мода)[/url] — 62 пака (276 позиций) с ручным балансом. Подписываться [b]не нужно[/b]: аддон сам оценивает любые моды!
 description=
-description=[h2]ОБЯЗАТЕЛЬНО: билд «staging4»[/h2]
-description=[b]Нужен тестовый билд «staging4»[/b] (на обычной ветке мод отключится):
+description=[h2]ОБЯЗАТЕЛЬНО: билд «staging5»[/h2]
+description=[b]Нужен тестовый билд «staging5»[/b] (на старых билдах и обычной ветке мод отключится):
 description=[olist]
 description=[*]Steam -> ПКМ по [b]Dirt Town[/b] -> [b]Свойства[/b] -> [b]Бета-версии[/b].
-description=[*]Выберите [b]staging4[/b] (код не нужен) и дождитесь обновления.
+description=[*]Выберите [b]staging5[/b] (код не нужен) и дождитесь обновления.
 description=[/olist]
 description=
-description=[h2]Возможности (v1.2.4)[/h2]
+description=[h2]Возможности (v1.2.5)[/h2]
 description=[list]
 description=[*][b]276 позиций / 62 мода (550–1.295M кр):[/b] экскаваторы, бульдозеры (вкл. Cat D11 Mining и Extra Power), погрузчики, самосвалы (TA 230 XL, Maz L50+/L60+), МАЗ-537, JCB, Bobcat, Cat 299D3, G 350 d (8 машин), дробилки, краны (LTM 11200/1650), тралы, мосты, 120+ обвесов; авто-прайсер v4 для новинок.
 description=[*][b]Панель «Экономика» (4 вкладки, HiDPI / 4K и ресайз):[/b] живые цены и %, пресеты ([i]Лёгкий / Стандарт / Хардкор / Беспл. обвесы[/i]), формулы, правка цены, бэкап [code].bak[/code], [b]Каталог[/b], [b]Комплекты[/b], [b]A vs B[/b], [b]История (200)[/b], [b]Цель HUD[/b], [b]Портфель + контейнеры (16)[/b].
@@ -31,12 +31,12 @@ description=
 description=[b]Способ 1 — установщик в 1 клик (рекомендуется):[/b]
 description=[olist]
 description=[*]Скачайте текстовый [b]DirtTownModInstaller.bat[/b]: [url=https://github.com/druidqwerty/DirtTownModInstaller/releases/latest]GitHub Releases[/url] (или уберите точку: [code].github.com/druidqwerty/DirtTownModInstaller/releases/latest[/code]).
-description=[*]Запустите — проверит [b]staging4[/b], SHA-256, сделает бэкап сейвов, умеет чинить запуск и откатывать.
+description=[*]Запустите — проверит [b]staging5[/b], SHA-256, сделает бэкап сейвов, умеет чинить запуск и откатывать.
 description=[/olist]
 description=
 description=[b]Способ 2 — вручную:[/b]
 description=[olist]
-description=[*]Скачайте [b]DirtTownModEconomy-v1.2.4-win64.zip[/b]: [url=https://github.com/druidqwerty/DirtTownModEconomy/releases/latest]GitHub Releases[/url] (или уберите точку: [code].github.com/druidqwerty/DirtTownModEconomy/releases/latest[/code]).
+description=[*]Скачайте [b]DirtTownModEconomy-v1.2.5-win64.zip[/b]: [url=https://github.com/druidqwerty/DirtTownModEconomy/releases/latest]GitHub Releases[/url] (или уберите точку: [code].github.com/druidqwerty/DirtTownModEconomy/releases/latest[/code]).
 description=[*]Распакуйте [code]VERSION.dll[/code] и [code]mod_shop_prices.toml[/code] рядом с [code]dirttown.exe[/code] (Steam -> [b]Локальные файлы[/b]).
 description=[/olist]
 description=
@@ -48,7 +48,7 @@ description=[/list]
 description=
 description=[h2]Информация и безопасность[/h2]
 description=[list]
-description=[*][b]Билд:[/b] Dirt Town [code]0.2.0[/code] [b]staging4[/b] ([code]20263572033[/code]+).
+description=[*][b]Билд:[/b] Dirt Town [code]0.2.0 d92831bb5c11[/code] [b]staging5[/b] ([code]20263610013[/code], buildid [code]27700264[/code]).
 description=[*][b]Open Source (CI):[/b] только [code]KERNEL32.dll[/code], без DirectX-хуков и отдельных сетевых подключений; SLSA Build Provenance.
 description=[*][b]SHA-256:[/b] Сверьте суммы с [code]SHA256SUMS.txt[/code] из того же релиза.
 description=[*][b]VirusTotal (v1.0.0):[/b] [url=https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e]1/65[/url] — ложная эвристика [code]Tamiza: Heur.Win32.DllSideload.ProxyHijack[/code] на прокси-[code]VERSION.dll[/code] ([code]src/version_proxy.cpp[/code]).

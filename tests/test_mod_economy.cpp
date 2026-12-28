@@ -483,7 +483,7 @@ bool Test3_BuildModShopToml() {
     return true;
 }
 
-// Test 4: AOB module/PE validation + real dirttown.exe PE .text extraction asserting all 69 targets (13 core + 4 handshake + 5 sync + 47 features)
+// Test 4: AOB module/PE validation + real dirttown.exe PE .text extraction asserting all 76 targets (13 core + 4 handshake + 5 sync + 47 features + 5 v1.2 UI + 2 v1.2 container)
 bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
     // Negative sanity checks on ResolveTargetsFromText & ResolveTargetsFromModule
     {
@@ -590,98 +590,98 @@ bool Test4_RealBinaryAobResolution(const std::wstring& exePath) {
         return false;
     }
 
-    EXPECT_EQ_U64(t.is_owned,          0x140d601d0ULL, "is_owned");
-    EXPECT_EQ_U64(t.is_owned_mod_tail, 0x140d602c5ULL, "is_owned_mod_tail");
+    EXPECT_EQ_U64(t.is_owned,          0x140cf1ad0ULL, "is_owned");
+    EXPECT_EQ_U64(t.is_owned_mod_tail, 0x140cf1bc5ULL, "is_owned_mod_tail");
     EXPECT_EQ_U64(t.jmp_rel8,          0x1EULL,        "jmp_rel8");
-    EXPECT_EQ_U64(t.find_shop_entry,   0x1400e5aa0ULL, "find_shop_entry");
-    EXPECT_EQ_U64(t.load_shop,         0x1400e5720ULL, "load_shop");
-    EXPECT_EQ_U64(t.parse_shop,        0x1400e2b10ULL, "parse_shop");
-    EXPECT_EQ_U64(t.shop_singleton,    0x141fdd530ULL, "shop_singleton");
-    EXPECT_EQ_U64(t.shop_once_guard,   0x141fdd520ULL, "shop_once_guard");
-    EXPECT_EQ_U64(t.shop_dtor,         0x1400db370ULL, "shop_dtor");
-    EXPECT_EQ_U64(t.station_items,     0x140591cf0ULL, "station_items");
-    EXPECT_EQ_U64(t.get_mod_registry,  0x1404a8a50ULL, "get_mod_registry");
-    EXPECT_EQ_U64(t.find_mod_item,     0x140493e50ULL, "find_mod_item");
-    EXPECT_EQ_U64(t.get_mod_gen,       0x140494130ULL, "get_mod_gen");
+    EXPECT_EQ_U64(t.find_shop_entry,   0x1400e2210ULL, "find_shop_entry");
+    EXPECT_EQ_U64(t.load_shop,         0x1400e1e30ULL, "load_shop");
+    EXPECT_EQ_U64(t.parse_shop,        0x1400dfcd0ULL, "parse_shop");
+    EXPECT_EQ_U64(t.shop_singleton,    0x141e3e570ULL, "shop_singleton");
+    EXPECT_EQ_U64(t.shop_once_guard,   0x141e3e560ULL, "shop_once_guard");
+    EXPECT_EQ_U64(t.shop_dtor,         0x1400df1b0ULL, "shop_dtor");
+    EXPECT_EQ_U64(t.station_items,     0x1405b0b30ULL, "station_items");
+    EXPECT_EQ_U64(t.get_mod_registry,  0x1404cc690ULL, "get_mod_registry");
+    EXPECT_EQ_U64(t.find_mod_item,     0x1404bac80ULL, "find_mod_item");
+    EXPECT_EQ_U64(t.get_mod_gen,       0x1404baf40ULL, "get_mod_gen");
 
     const uintptr_t imgBase = static_cast<uintptr_t>(nt->OptionalHeader.ImageBase);
     EXPECT_TRUE(t.coop_targets_resolved, "coop_targets_resolved must be true on real dirttown.exe");
-    EXPECT_EQ_U64(t.serialize_hello   - imgBase, 0x08c3c80ULL, "serialize_hello RVA");
-    EXPECT_EQ_U64(t.deserialize_hello - imgBase, 0x08b2930ULL, "deserialize_hello RVA");
-    EXPECT_EQ_U64(t.check_data_stamp  - imgBase, 0x08b48b0ULL, "check_data_stamp RVA");
-    EXPECT_EQ_U64(t.game_operator_new - imgBase, 0x1c974d0ULL, "game_operator_new RVA");
+    EXPECT_EQ_U64(t.serialize_hello   - imgBase, 0x08a51d0ULL, "serialize_hello RVA");
+    EXPECT_EQ_U64(t.deserialize_hello - imgBase, 0x0894730ULL, "deserialize_hello RVA");
+    EXPECT_EQ_U64(t.check_data_stamp  - imgBase, 0x0896560ULL, "check_data_stamp RVA");
+    EXPECT_EQ_U64(t.game_operator_new - imgBase, 0x1b24ce0ULL, "game_operator_new RVA");
 
     EXPECT_TRUE(t.coop_sync_targets_resolved, "coop_sync_targets_resolved must be true on real dirttown.exe");
-    EXPECT_EQ_U64(t.handle_net_message - imgBase, 0x0bca8f0ULL, "handle_net_message RVA");
-    EXPECT_EQ_U64(t.serialize_welcome  - imgBase, 0x08bf170ULL, "serialize_welcome RVA");
-    EXPECT_EQ_U64(t.net_session_dtor   - imgBase, 0x0baad50ULL, "net_session_dtor RVA");
-    EXPECT_EQ_U64(t.net_session_leave  - imgBase, 0x0b96140ULL, "net_session_leave RVA");
-    EXPECT_EQ_U64(t.net_peer_drop      - imgBase, 0x0bc3de0ULL, "net_peer_drop RVA");
+    EXPECT_EQ_U64(t.handle_net_message - imgBase, 0x0b67640ULL, "handle_net_message RVA");
+    EXPECT_EQ_U64(t.serialize_welcome  - imgBase, 0x08a00f0ULL, "serialize_welcome RVA");
+    EXPECT_EQ_U64(t.net_session_dtor   - imgBase, 0x0b620c0ULL, "net_session_dtor RVA");
+    EXPECT_EQ_U64(t.net_session_leave  - imgBase, 0x0b3a4e0ULL, "net_session_leave RVA");
+    EXPECT_EQ_U64(t.net_peer_drop      - imgBase, 0x0b60680ULL, "net_peer_drop RVA");
 
     EXPECT_TRUE(t.features_targets_resolved, "features_targets_resolved must be true on real dirttown.exe");
     // Shop UI, OwnedState & Native Helpers (10)
-    EXPECT_EQ_U64(t.station_board_draw          - imgBase, 0x130f6a0ULL, "station_board_draw RVA");
-    EXPECT_EQ_U64(t.buy_exec                    - imgBase, 0x0d646d0ULL, "buy_exec RVA");
-    EXPECT_EQ_U64(t.game_credits                - imgBase, 0x0d60380ULL, "game_credits RVA");
-    EXPECT_EQ_U64(t.game_owned_classes          - imgBase, 0x0d60360ULL, "game_owned_classes RVA");
-    EXPECT_EQ_U64(t.save_owned                  - imgBase, 0x0b21850ULL, "save_owned RVA");
-    EXPECT_EQ_U64(t.get_player_dir              - imgBase, 0x07e9c80ULL, "get_player_dir RVA");
-    EXPECT_EQ_U64(t.rb_tree_rebalance_for_erase - imgBase, 0x1c86f10ULL, "rb_tree_rebalance_for_erase RVA");
-    EXPECT_EQ_U64(t.std_string_dtor             - imgBase, 0x1c4e810ULL, "std_string_dtor RVA");
-    EXPECT_EQ_U64(t.game_operator_delete        - imgBase, 0x1c97450ULL, "game_operator_delete RVA");
-    EXPECT_EQ_U64(t.show_toast                  - imgBase, 0x0cc3270ULL, "show_toast RVA");
+    EXPECT_EQ_U64(t.station_board_draw          - imgBase, 0x1236110ULL, "station_board_draw RVA");
+    EXPECT_EQ_U64(t.buy_exec                    - imgBase, 0x0cf5c50ULL, "buy_exec RVA");
+    EXPECT_EQ_U64(t.game_credits                - imgBase, 0x0cf1c80ULL, "game_credits RVA");
+    EXPECT_EQ_U64(t.game_owned_classes          - imgBase, 0x0cf1c60ULL, "game_owned_classes RVA");
+    EXPECT_EQ_U64(t.save_owned                  - imgBase, 0x0ab5680ULL, "save_owned RVA");
+    EXPECT_EQ_U64(t.get_player_dir              - imgBase, 0x07e9470ULL, "get_player_dir RVA");
+    EXPECT_EQ_U64(t.rb_tree_rebalance_for_erase - imgBase, 0x1b1b4e0ULL, "rb_tree_rebalance_for_erase RVA");
+    EXPECT_EQ_U64(t.std_string_dtor             - imgBase, 0x1af13b0ULL, "std_string_dtor RVA");
+    EXPECT_EQ_U64(t.game_operator_delete        - imgBase, 0x1b24c60ULL, "game_operator_delete RVA");
+    EXPECT_EQ_U64(t.show_toast                  - imgBase, 0x0c5d4c0ULL, "show_toast RVA");
     // ImGui 1.92.9 Internal Functions (19)
-    EXPECT_EQ_U64(t.imgui_begin                 - imgBase, 0x181a1d0ULL, "imgui_begin RVA");
-    EXPECT_EQ_U64(t.imgui_end                   - imgBase, 0x1826af0ULL, "imgui_end RVA");
-    EXPECT_EQ_U64(t.imgui_button                - imgBase, 0x1884f30ULL, "imgui_button RVA");
-    EXPECT_EQ_U64(t.imgui_same_line             - imgBase, 0x17f8780ULL, "imgui_same_line RVA");
-    EXPECT_EQ_U64(t.imgui_begin_disabled        - imgBase, 0x17f1f00ULL, "imgui_begin_disabled RVA");
-    EXPECT_EQ_U64(t.imgui_end_disabled          - imgBase, 0x18234b0ULL, "imgui_end_disabled RVA");
-    EXPECT_EQ_U64(t.imgui_text_colored          - imgBase, 0x1882790ULL, "imgui_text_colored RVA");
-    EXPECT_EQ_U64(t.imgui_push_style_color_u32  - imgBase, 0x17e66a0ULL, "imgui_push_style_color_u32 RVA");
-    EXPECT_EQ_U64(t.imgui_pop_style_color       - imgBase, 0x18205a0ULL, "imgui_pop_style_color RVA");
-    EXPECT_EQ_U64(t.imgui_is_item_hovered       - imgBase, 0x1822de0ULL, "imgui_is_item_hovered RVA");
-    EXPECT_EQ_U64(t.imgui_set_tooltip           - imgBase, 0x182a010ULL, "imgui_set_tooltip RVA");
-    EXPECT_EQ_U64(t.imgui_push_id_str           - imgBase, 0x18145b0ULL, "imgui_push_id_str RVA");
-    EXPECT_EQ_U64(t.imgui_pop_id                - imgBase, 0x1823a70ULL, "imgui_pop_id RVA");
-    EXPECT_EQ_U64(t.imgui_set_next_window_pos   - imgBase, 0x17f3210ULL, "imgui_set_next_window_pos RVA");
-    EXPECT_EQ_U64(t.imgui_set_cursor_screen_pos - imgBase, 0x17f8870ULL, "imgui_set_cursor_screen_pos RVA");
-    EXPECT_EQ_U64(t.imgui_get_item_rect_min     - imgBase, 0x17f11d0ULL, "imgui_get_item_rect_min RVA");
-    EXPECT_EQ_U64(t.imgui_get_item_rect_max     - imgBase, 0x17f11e0ULL, "imgui_get_item_rect_max RVA");
-    EXPECT_EQ_U64(t.imgui_calc_text_size        - imgBase, 0x17efd40ULL, "imgui_calc_text_size RVA");
-    EXPECT_EQ_U64(t.imgui_get_io                - imgBase, 0x17ef7a0ULL, "imgui_get_io RVA");
+    EXPECT_EQ_U64(t.imgui_begin                 - imgBase, 0x173fa10ULL, "imgui_begin RVA");
+    EXPECT_EQ_U64(t.imgui_end                   - imgBase, 0x174c330ULL, "imgui_end RVA");
+    EXPECT_EQ_U64(t.imgui_button                - imgBase, 0x17aa770ULL, "imgui_button RVA");
+    EXPECT_EQ_U64(t.imgui_same_line             - imgBase, 0x171dfc0ULL, "imgui_same_line RVA");
+    EXPECT_EQ_U64(t.imgui_begin_disabled        - imgBase, 0x1717740ULL, "imgui_begin_disabled RVA");
+    EXPECT_EQ_U64(t.imgui_end_disabled          - imgBase, 0x1748cf0ULL, "imgui_end_disabled RVA");
+    EXPECT_EQ_U64(t.imgui_text_colored          - imgBase, 0x17a7fd0ULL, "imgui_text_colored RVA");
+    EXPECT_EQ_U64(t.imgui_push_style_color_u32  - imgBase, 0x170bee0ULL, "imgui_push_style_color_u32 RVA");
+    EXPECT_EQ_U64(t.imgui_pop_style_color       - imgBase, 0x1745de0ULL, "imgui_pop_style_color RVA");
+    EXPECT_EQ_U64(t.imgui_is_item_hovered       - imgBase, 0x1748620ULL, "imgui_is_item_hovered RVA");
+    EXPECT_EQ_U64(t.imgui_set_tooltip           - imgBase, 0x174f850ULL, "imgui_set_tooltip RVA");
+    EXPECT_EQ_U64(t.imgui_push_id_str           - imgBase, 0x1739df0ULL, "imgui_push_id_str RVA");
+    EXPECT_EQ_U64(t.imgui_pop_id                - imgBase, 0x17492b0ULL, "imgui_pop_id RVA");
+    EXPECT_EQ_U64(t.imgui_set_next_window_pos   - imgBase, 0x1718a50ULL, "imgui_set_next_window_pos RVA");
+    EXPECT_EQ_U64(t.imgui_set_cursor_screen_pos - imgBase, 0x171e0b0ULL, "imgui_set_cursor_screen_pos RVA");
+    EXPECT_EQ_U64(t.imgui_get_item_rect_min     - imgBase, 0x1716a10ULL, "imgui_get_item_rect_min RVA");
+    EXPECT_EQ_U64(t.imgui_get_item_rect_max     - imgBase, 0x1716a20ULL, "imgui_get_item_rect_max RVA");
+    EXPECT_EQ_U64(t.imgui_calc_text_size        - imgBase, 0x1715580ULL, "imgui_calc_text_size RVA");
+    EXPECT_EQ_U64(t.imgui_get_io                - imgBase, 0x1714fe0ULL, "imgui_get_io RVA");
     // Roster / Bring / Send-Back / Save / World Tick (18)
-    EXPECT_EQ_U64(t.get_machine_class_id        - imgBase, 0x0cce5f0ULL, "get_machine_class_id RVA");
-    EXPECT_EQ_U64(t.is_walker                   - imgBase, 0x0ca1b60ULL, "is_walker RVA");
-    EXPECT_EQ_U64(t.get_coupled_tool            - imgBase, 0x0cce3e0ULL, "get_coupled_tool RVA");
-    EXPECT_EQ_U64(t.local_bring_entry           - imgBase, 0x0dded70ULL, "local_bring_entry RVA");
-    EXPECT_EQ_U64(t.host_bring                  - imgBase, 0x0ddb5d0ULL, "host_bring RVA");
-    EXPECT_EQ_U64(t.local_send_back             - imgBase, 0x0dda640ULL, "local_send_back RVA");
-    EXPECT_EQ_U64(t.apply_brought_wrapper       - imgBase, 0x102b610ULL, "apply_brought_wrapper RVA");
-    EXPECT_EQ_U64(t.before_remove_unseat        - imgBase, 0x102a6f0ULL, "before_remove_unseat RVA");
-    EXPECT_EQ_U64(t.remove_machine              - imgBase, 0x1043080ULL, "remove_machine RVA");
-    EXPECT_EQ_U64(t.queue_brought_broadcast     - imgBase, 0x102e910ULL, "queue_brought_broadcast RVA");
-    EXPECT_EQ_U64(t.leave_seat                  - imgBase, 0x0d12d60ULL, "leave_seat RVA");
-    EXPECT_EQ_U64(t.recovery_fee                - imgBase, 0x0d67400ULL, "recovery_fee RVA");
-    EXPECT_EQ_U64(t.record_found                - imgBase, 0x0d61b00ULL, "record_found RVA");
-    EXPECT_EQ_U64(t.save_core                   - imgBase, 0x1066c60ULL, "save_core RVA");
-    EXPECT_EQ_U64(t.save_sync                   - imgBase, 0x106b7b0ULL, "save_sync RVA");
-    EXPECT_EQ_U64(t.run_world                   - imgBase, 0x09503f0ULL, "run_world RVA");
-    EXPECT_EQ_U64(t.world_step                  - imgBase, 0x1162860ULL, "world_step RVA");
-    EXPECT_EQ_U64(t.hud_overlay                 - imgBase, 0x1323dc0ULL, "hud_overlay RVA");
+    EXPECT_EQ_U64(t.get_machine_class_id        - imgBase, 0x0c68850ULL, "get_machine_class_id RVA");
+    EXPECT_EQ_U64(t.is_walker                   - imgBase, 0x0c33ae0ULL, "is_walker RVA");
+    EXPECT_EQ_U64(t.get_coupled_tool            - imgBase, 0x0c68640ULL, "get_coupled_tool RVA");
+    EXPECT_EQ_U64(t.local_bring_entry           - imgBase, 0x0d697f0ULL, "local_bring_entry RVA");
+    EXPECT_EQ_U64(t.host_bring                  - imgBase, 0x0d65fb0ULL, "host_bring RVA");
+    EXPECT_EQ_U64(t.local_send_back             - imgBase, 0x0d65050ULL, "local_send_back RVA");
+    EXPECT_EQ_U64(t.apply_brought_wrapper       - imgBase, 0x0f72600ULL, "apply_brought_wrapper RVA");
+    EXPECT_EQ_U64(t.before_remove_unseat        - imgBase, 0x0f71690ULL, "before_remove_unseat RVA");
+    EXPECT_EQ_U64(t.remove_machine              - imgBase, 0x0f8b510ULL, "remove_machine RVA");
+    EXPECT_EQ_U64(t.queue_brought_broadcast     - imgBase, 0x0f76d90ULL, "queue_brought_broadcast RVA");
+    EXPECT_EQ_U64(t.leave_seat                  - imgBase, 0x0ca5f00ULL, "leave_seat RVA");
+    EXPECT_EQ_U64(t.recovery_fee                - imgBase, 0x0cf88d0ULL, "recovery_fee RVA");
+    EXPECT_EQ_U64(t.record_found                - imgBase, 0x0cf3240ULL, "record_found RVA");
+    EXPECT_EQ_U64(t.save_core                   - imgBase, 0x0fa7030ULL, "save_core RVA");
+    EXPECT_EQ_U64(t.save_sync                   - imgBase, 0x0fad120ULL, "save_sync RVA");
+    EXPECT_EQ_U64(t.run_world                   - imgBase, 0x0919240ULL, "run_world RVA");
+    EXPECT_EQ_U64(t.world_step                  - imgBase, 0x109f9e0ULL, "world_step RVA");
+    EXPECT_EQ_U64(t.hud_overlay                 - imgBase, 0x1249a80ULL, "hud_overlay RVA");
 
     // v1.2.0 Extended ImGui & StationBoard Selection Targets (5)
     EXPECT_TRUE(t.v12_ui_targets_resolved, "v12_ui_targets_resolved must be true on real dirttown.exe");
-    EXPECT_EQ_U64(t.imgui_set_next_window_size  - imgBase, 0x17f3250ULL, "imgui_set_next_window_size RVA");
-    EXPECT_EQ_U64(t.imgui_set_next_item_width   - imgBase, 0x17f8af0ULL, "imgui_set_next_item_width RVA");
-    EXPECT_EQ_U64(t.imgui_begin_child           - imgBase, 0x1829d10ULL, "imgui_begin_child RVA");
-    EXPECT_EQ_U64(t.imgui_end_child             - imgBase, 0x1826f80ULL, "imgui_end_child RVA");
-    EXPECT_EQ_U64(t.std_string_assign           - imgBase, 0x1c51810ULL, "std_string_assign RVA");
+    EXPECT_EQ_U64(t.imgui_set_next_window_size  - imgBase, 0x1718a90ULL, "imgui_set_next_window_size RVA");
+    EXPECT_EQ_U64(t.imgui_set_next_item_width   - imgBase, 0x171e330ULL, "imgui_set_next_item_width RVA");
+    EXPECT_EQ_U64(t.imgui_begin_child           - imgBase, 0x174f550ULL, "imgui_begin_child RVA");
+    EXPECT_EQ_U64(t.imgui_end_child             - imgBase, 0x174c7c0ULL, "imgui_end_child RVA");
+    EXPECT_EQ_U64(t.std_string_assign           - imgBase, 0x1af43b0ULL, "std_string_assign RVA");
 
     // v1.2.0 Read-Only Site Container & Spawn-Check Targets (2)
     EXPECT_TRUE(t.v12_container_targets_resolved, "v12_container_targets_resolved must be true on real dirttown.exe");
-    EXPECT_EQ_U64(t.can_bring_class             - imgBase, 0x1027de0ULL, "can_bring_class RVA");
-    EXPECT_EQ_U64(t.container_extra_slots       - imgBase, 0x0cd0510ULL, "container_extra_slots RVA");
+    EXPECT_EQ_U64(t.can_bring_class             - imgBase, 0x0f6eef0ULL, "can_bring_class RVA");
+    EXPECT_EQ_U64(t.container_extra_slots       - imgBase, 0x0c6a7f0ULL, "container_extra_slots RVA");
 
     // Verify ResolveTargetsFromModule with mapped headers + .text:
     // (a) SizeOfImage too small for .bss singleton/guard MUST fail and zero `out`

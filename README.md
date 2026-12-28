@@ -1,6 +1,6 @@
-# Dirt Town: Mod Economy (`v1.2.4`)
+# Dirt Town: Mod Economy (`v1.2.5`)
 
-[Patch notes](docs/RELEASE_v1.2.4.md): test-drive credit follows the actual debit at delivery, refunds match the price preview, and failed profile writes no longer change the displayed history or preferences.
+[Patch notes](docs/RELEASE_v1.2.5.md): updated all AOB signatures and struct offsets for Dirt Town **`staging5`** (`0.2.0 d92831bb5c11`, build `20263610013`, Steam buildid `27700264`).
 
 [![Build, Test & Attest Release](https://github.com/druidqwerty/DirtTownModEconomy/actions/workflows/release.yml/badge.svg)](https://github.com/druidqwerty/DirtTownModEconomy/actions/workflows/release.yml)
 [![Support on Boosty](https://raw.githubusercontent.com/druidqwerty/DirtTownModEconomy/3ec17e813dea2fa1891e30998925ff3173507a39/docs/banner.png)](https://boosty.to/lrgpp)
@@ -9,7 +9,7 @@
 
 - **Steam Workshop (Guide-Only Page):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
 - **GitHub Releases (Official CI Builds):** https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
-- **Required Game Build:** **`staging4` (Staging 4)** test branch in Steam (see switching guide below)
+- **Required Game Build:** **`staging5` (Staging 5)** test branch in Steam (see switching guide below)
 - **Optional Vehicle Packs Collection (62 Mods / 276 Items):** https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859 — all 62 vehicle packs with hand-balanced prices & EN/RU descriptions (**100% optional** — Mod Economy works with any subset and automatically prices any other Workshop vehicle mods!)
 
 ![Dirt Town: Mod Economy Cover](docs/cover.jpg)
@@ -18,7 +18,7 @@ Makes **every modded vehicle, heavy machine, crane, crusher, conveyor, bridge, r
 
 ## Why This Addon Exists
 
-In Dirt Town (`0.2.0` **`staging4`**, build `20263572033`), `Game::is_owned()` unconditionally returns `true` for every loaded Workshop mod item, and `mod.toml` (`format = 2`) has no price or shop fields. As a result, all modded machinery spawns for free on `DISPATCH -> YOURS` and bypasses career progression.
+In Dirt Town (`0.2.0 d92831bb5c11` **`staging5`**, build `20263610013`, Steam buildid `27700264`), `Game::is_owned()` unconditionally returns `true` for every loaded Workshop mod item, and `mod.toml` (`format = 2`) has no price or shop fields. As a result, all modded machinery spawns for free on `DISPATCH -> YOURS` and bypasses career progression.
 
 **Dirt Town: Mod Economy** solves this cleanly via a minimal, open-source `VERSION.dll` proxy (`KERNEL32.dll`-only, 17 standard exports forwarded to `System32\version.dll`):
 
@@ -36,35 +36,35 @@ In Dirt Town (`0.2.0` **`staging4`**, build `20263572033`), `Game::is_owned()` u
 - **Persistent Ownership & Save-Guard Safe:** Purchased mod items are saved to `player/owned.toml` using the game's native save flow. Safe to add to and safe to remove from existing saves at any time.
 - **Hot Reload & Patch Resilience:** Automatically rebuilds the shop when mods are reloaded in the main menu (`mod_gen` tracking, preventing the vanilla `ud2` crash on removed entries). Uses 100% unique AOB signature scanning (no hardcoded RVAs) and safely disables itself if a future game update changes the binary.
 
-## Prerequisites — Required Game Build: `Staging 4` (`staging4`)
+## Prerequisites — Required Game Build: `Staging 5` (`staging5`)
 
-> **IMPORTANT:** This mod requires the latest **`staging4`** test branch of Dirt Town in Steam (build `20263572033`+). On the default public branch, the mod will safely detect the binary mismatch and disable itself without crashing.
+> **IMPORTANT:** This mod requires the **`staging5`** test branch of Dirt Town in Steam (`0.2.0 d92831bb5c11`, build `20263610013`, Steam buildid `27700264`). On older builds (including `staging4`) or the default public branch, the mod will safely detect the binary mismatch and disable itself without crashing.
 
-### How to switch to `Staging 4` in Steam
+### How to switch to `Staging 5` in Steam
 
 **English:**
 1. Open your **Steam Library**, right-click **Dirt Town** → **Properties...**
 2. Go to the **Game Versions & Betas** (or **Betas**) tab.
-3. Select **`staging4`** (*"The next build, before everyone gets it"*) — **no access code is required**.
-4. Wait for Steam to finish downloading the `staging4` update, then install the mod below.
+3. Select **`staging5`** — **no access code is required**.
+4. Wait for Steam to finish downloading the `staging5` update, then install the mod below.
 
 **Русский:**
 1. В библиотеке **Steam** нажмите ПКМ по **Dirt Town** → **Свойства...**
 2. Откройте вкладку **Версии и бета-версии** (или **Бета-версии**).
-3. Выберите **`staging4`** (*«The next build, before everyone gets it»*) — **код доступа не требуется**.
+3. Выберите **`staging5`** — **код доступа не требуется**.
 4. Дождитесь завершения загрузки обновления в Steam, затем установите мод по инструкции ниже.
 
 ## Installation
 
 ### Option 1 (Recommended — 1-Click Unified `.bat` Installer)
 
-1. Make sure Dirt Town is switched to **`staging4`** in Steam (see above).
-2. Download the plain-text **[`DirtTownModInstaller.bat`](https://github.com/druidqwerty/DirtTownModInstaller/releases/latest)** and run it (verifies `staging4`, checks SHA-256 checksums, backs up saves, installs/updates `VERSION.dll` + `mod_shop_prices.toml`, and supports rollback & launch repair).
+1. Make sure Dirt Town is switched to **`staging5`** in Steam (see above).
+2. Download the plain-text **[`DirtTownModInstaller.bat`](https://github.com/druidqwerty/DirtTownModInstaller/releases/latest)** and run it (verifies `staging5`, checks SHA-256 checksums, backs up saves, installs/updates `VERSION.dll` + `mod_shop_prices.toml`, and supports rollback & launch repair).
 
 ### Option 2 (Manual — GitHub Releases)
 
-1. Make sure Dirt Town is switched to **`staging4`** in Steam (see above).
-2. Download **`DirtTownModEconomy-v1.2.4-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) (CI-built binary with SLSA Build Provenance & `SHA256SUMS.txt`; per Dirt Town Steam Workshop policy, `.dll` files are hosted on GitHub rather than the Workshop).
+1. Make sure Dirt Town is switched to **`staging5`** in Steam (see above).
+2. Download **`DirtTownModEconomy-v1.2.5-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) (CI-built binary with SLSA Build Provenance & `SHA256SUMS.txt`; per Dirt Town Steam Workshop policy, `.dll` files are hosted on GitHub rather than the Workshop).
 3. Extract **`VERSION.dll`** and **`mod_shop_prices.toml`** into the game root folder next to `dirttown.exe`.
 
 To uninstall, simply delete `VERSION.dll` and `mod_shop_prices.toml`.
@@ -123,7 +123,7 @@ debug_log = false
   - **Host with addon + Client without addon (`require_mod_in_coop = true`, default):** The host automatically rejects unmodded joiners (or players with `enabled = false`) before map download with a clear EN/RU on-screen message so nobody can spawn modded vehicles for free. Set `require_mod_in_coop = false` on the host to allow vanilla friends to join (vanilla clients receive zero extra packets).
   - **Driving a teammate's modded vehicle:** Allowed normally without granting a free shop unlock.
 - **Minimal & Auditable:** Built with MSVC `/MT` (zero external runtime DLLs), imports strictly `KERNEL32.dll` only — no DirectX hooks, no overlays, no external sockets.
-- **Required & Tested Build:** Dirt Town `0.2.0` **`staging4`** (build `20263572033`).
+- **Required & Tested Build:** Dirt Town `0.2.0 d92831bb5c11` **`staging5`** (build `20263610013`, Steam buildid `27700264`).
 
 ## Building from Source
 
@@ -136,7 +136,7 @@ ctest --test-dir build --output-on-failure --no-tests=error
 python tools\verify_prices.py --ci
 ```
 
-CI uses the shipped catalog and synthetic signature cases. The local staging4 check also matched 76/76 executable signatures and verified startup with Character Skins, Fast Load, Radio and G 350 d. No live co-op or in-world transactions were tested.
+CI uses the shipped catalog and synthetic signature cases. The local staging5 offline check also matched 76/76 executable signatures against `dirttown.exe` (build `20263610013`, Steam buildid `27700264`). Live game launch, co-op, and in-world transactions were not tested yet for `v1.2.5`.
 
 ## Security, VirusTotal & Checksums
 

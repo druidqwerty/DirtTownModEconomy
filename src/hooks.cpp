@@ -34,7 +34,7 @@
 namespace dtme::hooks {
 namespace {
 
-// Exact MinGW GCC x64 / libstdc++ ABI layouts for dirttown.exe (build 20263572033)
+// Exact MinGW GCC x64 / libstdc++ ABI layouts for dirttown.exe staging5 (0.2.0 d92831bb5c11, build 20263610013)
 struct LibstdcxxStringView {
     size_t len;
     const char* ptr;
@@ -97,7 +97,7 @@ static_assert(offsetof(LibstdcxxByteVec, cap) == 0x10, "LibstdcxxByteVec::cap of
 
 constexpr size_t kNetSessionPeersDataOff  = 0x1460; // void**
 constexpr size_t kNetSessionPeersCountOff = 0x1468; // size_t
-constexpr size_t kNetSessionIsHostOff     = 0x1BBC; // uint8_t
+constexpr size_t kNetSessionIsHostOff     = 0x1BA4; // uint8_t
 constexpr size_t kMaxSessionPeersScan     = 64;
 
 constexpr size_t kPeerLinkOff             = 0x00;   // void*

@@ -1,17 +1,17 @@
 ========================================================================
-Dirt Town: Mod Economy v1.2.4 — Installation & Configuration Guide
+Dirt Town: Mod Economy v1.2.5 — Installation & Configuration Guide
 ========================================================================
 
 [ENGLISH]
 
-REQUIRED GAME BUILD: "Staging 4" (staging4)
+REQUIRED GAME BUILD: "Staging 5" (staging5)
 -------------------------------------------
-This mod REQUIRES the latest "staging4" test build of Dirt Town in Steam!
-How to switch to Staging 4 in Steam:
+This mod REQUIRES the "staging5" test build of Dirt Town in Steam
+(0.2.0 d92831bb5c11, build 20263610013, Steam buildid 27700264)!
+How to switch to Staging 5 in Steam:
 1. In your Steam Library, right-click "Dirt Town" -> Properties...
 2. Open "Game Versions & Betas" (or "Betas").
-3. Select "staging4" ("The next build, before everyone gets it") — no
-   access code is required.
+3. Select "staging5" — no access code is required.
 4. Wait for Steam to finish updating Dirt Town, then install the mod.
 
 What it does:
@@ -33,16 +33,16 @@ What it does:
   economy sync v2 in co-op.
 
 Install — Option 1 (Recommended — 1-Click Unified .bat Installer):
-1. Switch Dirt Town to the "staging4" branch in Steam (see above).
+1. Switch Dirt Town to the "staging5" branch in Steam (see above).
 2. Download DirtTownModInstaller.bat from:
    https://github.com/druidqwerty/DirtTownModInstaller/releases/latest
-3. Run DirtTownModInstaller.bat — it verifies staging4, checks SHA-256,
+3. Run DirtTownModInstaller.bat — it verifies staging5, checks SHA-256,
    backs up saves, installs VERSION.dll + mod_shop_prices.toml, and supports
    clean rollback or launch repair.
 
 Install — Option 2 (Manual — GitHub Releases Archive):
-1. Switch Dirt Town to the "staging4" branch in Steam (see above).
-2. Download DirtTownModEconomy-v1.2.4-win64.zip from:
+1. Switch Dirt Town to the "staging5" branch in Steam (see above).
+2. Download DirtTownModEconomy-v1.2.5-win64.zip from:
    https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
 3. Extract BOTH VERSION.dll and mod_shop_prices.toml next to dirttown.exe.
    (Per Dirt Town Steam Workshop rules, native .dll files are hosted on
@@ -79,14 +79,14 @@ Uninstall / Save-Guard:
 
 [РУССКИЙ]
 
-ОБЯЗАТЕЛЬНОЕ ТРЕБОВАНИЕ: тестовый билд "Staging 4" (staging4)
+ОБЯЗАТЕЛЬНОЕ ТРЕБОВАНИЕ: тестовый билд "Staging 5" (staging5)
 -------------------------------------------------------------
-Для работы мода ОБЯЗАТЕЛЕН последний тестовый билд игры "staging4" в Steam!
-Как установить Staging 4 через Steam:
+Для работы мода ОБЯЗАТЕЛЕН тестовый билд игры "staging5" в Steam
+(0.2.0 d92831bb5c11, билд 20263610013, Steam buildid 27700264)!
+Как установить Staging 5 через Steam:
 1. В библиотеке Steam нажмите ПКМ по «Dirt Town» -> Свойства...
 2. Откройте вкладку «Версии и бета-версии» (или «Бета-версии»).
-3. Выберите «staging4» («The next build, before everyone gets it») —
-   код доступа не требуется.
+3. Выберите «staging5» — код доступа не требуется.
 4. Дождитесь завершения обновления игры в Steam, затем установите мод.
 
 Что делает аддон:
@@ -108,16 +108,16 @@ Uninstall / Save-Guard:
   синхронизация настроек от хоста (v2).
 
 Установка — Способ 1 (рекомендуемый — единый .bat-установщик в 1 клик):
-1. Переключите Dirt Town на ветку «staging4» в Steam (инструкция выше).
+1. Переключите Dirt Town на ветку «staging5» в Steam (инструкция выше).
 2. Скачайте текстовый DirtTownModInstaller.bat с:
    https://github.com/druidqwerty/DirtTownModInstaller/releases/latest
-3. Запустите DirtTownModInstaller.bat — он проверит staging4, сверит SHA-256,
+3. Запустите DirtTownModInstaller.bat — он проверит staging5, сверит SHA-256,
    сделает бэкап сейвов, установит VERSION.dll + mod_shop_prices.toml и умеет
    чисто откатывать изменения или чинить запуск.
 
 Установка — Способ 2 (вручную — архив с GitHub Releases):
-1. Переключите Dirt Town на ветку «staging4» в Steam (инструкция выше).
-2. Скачайте DirtTownModEconomy-v1.2.4-win64.zip с:
+1. Переключите Dirt Town на ветку «staging5» в Steam (инструкция выше).
+2. Скачайте DirtTownModEconomy-v1.2.5-win64.zip с:
    https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
 3. Распакуйте ОБА файла (VERSION.dll и mod_shop_prices.toml) рядом с dirttown.exe.
    (По правилам Steam Workshop Dirt Town нативные .dll размещаются на GitHub.)

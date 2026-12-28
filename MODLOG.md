@@ -1,5 +1,16 @@
 # MODLOG — Dirt Town: Mod Economy
 
+## v1.2.5 (2026-12-28) — Dirt Town staging5 compatibility
+
+- `src/aob.{h,cpp}`: updated all 76 AOB patterns, RVAs, and cross-checks for Dirt Town `staging5` (`0.2.0 d92831bb5c11`, build `20263610013`, Steam buildid `27700264`, `dirttown.exe` 31,951,640 B). Fixed `load_shop` offsets (`shop_once_guard` at `+0x07`, `shop_singleton` at `+0x0E`, `parse_anchor` at `+0x15a`/`0x00e1f8a`, `dtor_anchor` at `+0x1b5`), tightened `save_core` (`0x0fa7030`, avoiding false match at `0x040e180`), tightened `remove_machine` (`0x0f8b510`), cross-checked `get_mod_registry` (`0x04cc690`) and decoded `get_mod_gen` (`0x04baf40`) from `station_items` calls (`+0x33`/`+0x3B`), and decoded `get_player_dir` (`0x07e9470`) from `save_owned+0x21` with prologue verification. Updated co-op teardown targets (`net_session_dtor = 0x0b620c0`, `net_session_leave = 0x0b3a4e0` called from `run_world` at `0x92c6a3`, `net_peer_drop = 0x0b60680`). All 23 ImGui 1.92.9 targets shifted by `-0xda7c0` and resolved uniquely.
+- `src/hooks.cpp`, `src/economy_features.cpp`: updated `kNetSessionIsHostOff = 0x1BA4` and all `Game*` offsets (`kGameIsEditorOff = 0x0D8E8`, `kGameOwnedStateOff = 0x0E018`, `kGameMachinesDataOff = 0x11820`, `kGameMachinesCountOff = 0x11828`, `kGameBedPoolOff = 0x11A18`, `kGameBringPendingOff = 0x11A20`, `kGameIsHostOff = 0x11A28`, `kGameSeatedIdxOff = 0x11A4C`, `kGameSeatStateOff = 0x11A50`, `kGameLocalPlayerIdOff = 0x11B14`, `kGameBroughtDataOff = 0x11DB0`, `kGameBroughtCountOff = 0x11DB8`, `kGameBringerDataOff = 0x11DC8`, `kGameBringerCountOff = 0x11DD0`, `kGameHostIsGoneOff = 0x12148`, `kGameIsMultiplayerOff = 0x121C0`, `kGameIsPlayingTakeOff = 0x121C2`, `kGameContainerTotalOff = 0x12398`, `kGameContainerFreeOff = 0x123B0`).
+- `src/economy_ui.cpp`: bumped version labels to `v1.2.5`.
+- `tests/test_mod_economy.cpp`: updated all 76 expected staging5 RVAs in `Test4_RealBinaryAobResolution`.
+- Updated `README.md`, `INSTALL.txt`, `workshop/content/README.txt`, `workshop/workshop_en.txt`, `workshop/workshop_ru.txt`, `docs/BOOSTY_1.0.0.md`, and created `docs/RELEASE_v1.2.5.md`. Left historical `docs/RELEASE_v1.0.3..1.2.4.md` untouched.
+- Verification: MSVC x64 Release (`/MT /W4 /WX`, 0 warnings), `ctest --test-dir build --output-on-failure --no-tests=error` (`--skip-game-exe`) 1/1 passed (`0.39s`), `test_mod_economy.exe` against live `staging5` `dirttown.exe` passed 20/20 test groups + catalog sync (`276` items, `7,000` B) + `76/76` AOB targets + `KERNEL32.dll`-only & 17 forwarder exports, `python -B tools/verify_prices.py --ci` passed (`62` mods, `276` items). Live game launch, in-world transactions, and co-op were not run.
+
+---
+
 ## v1.2.4 (2026-12-27) — delivery credit and profile reliability
 
 - `src/economy_features.cpp`, `src/ledger.*`, `src/config.cpp`: use the amount actually debited on delivery for history, notifications and purchase credit. A balance of 17 at delivery against a requested fee of 50 previously allowed 50 credit. Refuse to erase ownership when the refund cannot increase the balance. Multiply before dividing percentages (29% of 100 → 29, 29% of 50 → fee 15); route preview through the same refund calculation. No changes to ledger authentication or network format.

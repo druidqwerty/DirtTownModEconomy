@@ -6,13 +6,13 @@ Title / Заголовок: Dirt Town: Mod Economy — Paid Mod Shop (270+ Vehic
 
 Free and open source. The code is written by an AI; the direction, the testing and the time are mine. If the mod made your game better: [support on Boosty](https://boosty.to/lrgpp).
 
-**Dirt Town: Mod Economy (`v1.2.4`)** fixes one of the biggest progression issues in modded **Dirt Town**: in the base game, every vehicle and attachment from Steam Workshop spawns completely **free**.
+**Dirt Town: Mod Economy (`v1.2.5`)** fixes one of the biggest progression issues in modded **Dirt Town**: in the base game, every vehicle and attachment from Steam Workshop spawns completely **free**.
 
 This addon moves all modded machinery into the in-game **Forward Station Shop** (`MACHINES` and `ATTACHMENTS` tabs) with native mod thumbnails, persistent purchases saved in `player/owned.toml`, and balanced prices calibrated against vanilla Dirt Town!
 
 > **Optional Vehicle Packs Collection (62 Mods):** All 62 vehicle packs with hand-balanced prices & EN/RU descriptions are gathered in a single optional Steam Workshop collection: https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859 . Subscribing is **100% optional** — Mod Economy works with any subset of mods and automatically estimates prices for any other Workshop vehicle mods!
 >
-> **Required Game Build (`Staging 4`):** Requires the latest **`staging4`** test branch in Steam: right-click **Dirt Town** → **Properties...** → **Game Versions & Betas** → select **`staging4`** (*"The next build, before everyone gets it"*, no access code needed).
+> **Required Game Build (`Staging 5`):** Requires the **`staging5`** test branch in Steam (`0.2.0 d92831bb5c11`, build `20263610013`, Steam buildid `27700264`): right-click **Dirt Town** → **Properties...** → **Game Versions & Betas** → select **`staging5`** (no access code needed).
 
 ### Key Features
 - **276 hand-balanced items across 62 popular Workshop packs:** excavators (incl. Cat 6090 FS, Liebherr R 914–R 9800), walking dragline, bucket-wheel excavator, dozers (Cat D11 Mining & Extra Power, Liebherr PR 736–776, KAT/GH), graders, wheel & crawler loaders (LYNX 966/992, LR 626/636, Chargeuses XP, Volvo L350H, MASSFORGE), haulers (incl. TA 230 XL, Maz L50+/L60+ Sideboards), MAZ-537, JCB tractors, Bobcat & Cat 299D3 compact packs, SUVs (incl. full 8-item G 350 d Pack), jaw crushers (RockMaw RM490, Vertex), chip spreaders, conveyors, heavy cranes (LTM 11200 / 1650), trailers/lowloaders, modular bridges, rigging kits, and 120+ attachments (`550 cr` → `1,295,000 cr`). *(Gathered in an optional [Steam Workshop Collection](https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859) — the mod works with any subset and auto-prices any other Workshop mods!)*
@@ -27,9 +27,9 @@ This addon moves all modded machinery into the in-game **Forward Station Shop** 
 - **Minimal & Open Source:** `VERSION.dll` proxy importing strictly `KERNEL32.dll` only — no DirectX hooks, no external sockets.
 
 ### Quick Install
-- **Step 0 (Required):** Switch **Dirt Town** to **`staging4`** in Steam (`Properties...` → `Game Versions & Betas` → `staging4`).
-- **Option 1 (Recommended — 1-Click Unified `.bat` Installer):** Download **`DirtTownModInstaller.bat`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModInstaller/releases/latest) and run it (verifies `staging4`, SHA-256, backs up saves, supports rollback & launch repair).
-- **Option 2 (Manual — GitHub Releases):** Download **`DirtTownModEconomy-v1.2.4-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) and extract `VERSION.dll` + `mod_shop_prices.toml` next to `dirttown.exe`.
+- **Step 0 (Required):** Switch **Dirt Town** to **`staging5`** in Steam (`Properties...` → `Game Versions & Betas` → `staging5`).
+- **Option 1 (Recommended — 1-Click Unified `.bat` Installer):** Download **`DirtTownModInstaller.bat`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModInstaller/releases/latest) and run it (verifies `staging5`, SHA-256, backs up saves, supports rollback & launch repair).
+- **Option 2 (Manual — GitHub Releases):** Download **`DirtTownModEconomy-v1.2.5-win64.zip`** from [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) and extract `VERSION.dll` + `mod_shop_prices.toml` next to `dirttown.exe`.
 
 - **Steam Workshop (guide-only page, zero DLLs per Dirt Town rules):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
 - **GitHub (source, verified CI builds & SLSA Build Provenance):** https://github.com/druidqwerty/DirtTownModEconomy
@@ -43,13 +43,13 @@ Copyright (c) 2026 druidqwerty. MIT License.
 
 Бесплатно, исходники открыты. Код пишет нейросеть, а с меня — постановка задач, тесты и время. Если мод сделал игру лучше: [поддержать на Boosty](https://boosty.to/lrgpp).
 
-**Dirt Town: Mod Economy (`v1.2.4`)** решает главную проблему модов в **Dirt Town**: в базовой игре вся техника и навесное оборудование из Steam Workshop выдаются **бесплатно**, ломая карьерную прогрессию.
+**Dirt Town: Mod Economy (`v1.2.5`)** решает главную проблему модов в **Dirt Town**: в базовой игре вся техника и навесное оборудование из Steam Workshop выдаются **бесплатно**, ломая карьерную прогрессию.
 
 Аддон переносит всю модовую технику в **магазин передовой станции** (вкладки «Машины» и «Навесное») с родными превью, постоянным сохранением покупок в `player/owned.toml` и сбалансированными ценами под экономику игры!
 
 > **Опциональная коллекция техники (62 мода):** все 62 мода техники с ручным балансом цен и RU/EN описаниями собраны в единую опциональную коллекцию Steam Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859 . Подписываться на неё **не нужно** — аддон работает с любым набором модов и автоматически рассчитывает цены для любых других модов!
 >
-> **Обязательный билд игры («Staging 4»):** требуется последняя тестовая ветка **`staging4`** в Steam: ПКМ по **Dirt Town** → **Свойства...** → **Версии и бета-версии** → выбрать **`staging4`** (*«The next build, before everyone gets it»*, код доступа не нужен).
+> **Обязательный билд игры («Staging 5»):** требуется тестовая ветка **`staging5`** в Steam (`0.2.0 d92831bb5c11`, билд `20263610013`, Steam buildid `27700264`): ПКМ по **Dirt Town** → **Свойства...** → **Версии и бета-версии** → выбрать **`staging5`** (код доступа не нужен).
 
 ### Основные возможности
 - **276 вручную сбалансированных позиций из 62 популярных модов Workshop:** экскаваторы (Cat 6090 FS, Liebherr R 914–R 9800 и др.), драглайн, роторный экскаватор, бульдозеры (Cat D11 Mining и Extra Power, Liebherr PR 736–776, KAT/GH), грейдеры, колёсные и гусеничные погрузчики (LYNX 966/992, LR 626/636, Chargeuses XP, Volvo L350H, MASSFORGE), самосвалы (вкл. TA 230 XL, Maz L50+/L60+ с наращёнными бортами), МАЗ-537, тракторы JCB Fastrac, компактная техника (Bobcat, Cat 299D3), внедорожники (полный пак G 350 d из 8 машин), дробилки (RockMaw RM490, Vertex), щебнераспределители, конвейеры, тяжёлые автокраны (LTM 11200 / 1650), прицепы и тралы, мосты, стропы и более 120 обвесов (`550 кр` → `1 295 000 кр`). *(Все 62 мода собраны в опциональную [коллекцию Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859) — мод работает с любым набором и автоматически ставит цены для любых других модов!)*
@@ -64,9 +64,9 @@ Copyright (c) 2026 druidqwerty. MIT License.
 - **Минимализм и открытый код:** прокси `VERSION.dll`, импортирующий строго только `KERNEL32.dll` — без перехвата DirectX и сторонней сети.
 
 ### Быстрая установка
-- **Шаг 0 (обязательно):** переключите **Dirt Town** на ветку **`staging4`** в Steam (`Свойства...` → `Версии и бета-версии` → `staging4`).
-- **Способ 1 (рекомендуемый — единый `.bat`-установщик в 1 клик):** скачайте **`DirtTownModInstaller.bat`** с [GitHub Releases](https://github.com/druidqwerty/DirtTownModInstaller/releases/latest) и запустите (проверяет `staging4`, SHA-256, делает бэкап сейвов, умеет откатывать и чинить запуск).
-- **Способ 2 (вручную — GitHub Releases):** скачайте **`DirtTownModEconomy-v1.2.4-win64.zip`** с [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) и распакуйте `VERSION.dll` + `mod_shop_prices.toml` рядом с `dirttown.exe`.
+- **Шаг 0 (обязательно):** переключите **Dirt Town** на ветку **`staging5`** в Steam (`Свойства...` → `Версии и бета-версии` → `staging5`).
+- **Способ 1 (рекомендуемый — единый `.bat`-установщик в 1 клик):** скачайте **`DirtTownModInstaller.bat`** с [GitHub Releases](https://github.com/druidqwerty/DirtTownModInstaller/releases/latest) и запустите (проверяет `staging5`, SHA-256, делает бэкап сейвов, умеет откатывать и чинить запуск).
+- **Способ 2 (вручную — GitHub Releases):** скачайте **`DirtTownModEconomy-v1.2.5-win64.zip`** с [GitHub Releases](https://github.com/druidqwerty/DirtTownModEconomy/releases/latest) и распакуйте `VERSION.dll` + `mod_shop_prices.toml` рядом с `dirttown.exe`.
 
 - **Steam Workshop (страница-гайд без DLL по правилам Dirt Town):** https://steamcommunity.com/sharedfiles/filedetails/?id=3862247526
 - **GitHub (исходный код, проверенные CI-сборки и SLSA Build Provenance):** https://github.com/druidqwerty/DirtTownModEconomy

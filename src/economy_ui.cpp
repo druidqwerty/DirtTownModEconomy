@@ -1439,7 +1439,7 @@ void RenderPortfolioTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics
 
     // 3. Mod Health & Co-op Status
     const features::RuntimeStatusSnapshot& st = ctx.status;
-    ui.text_colored(&kColCyan, "%s", ru ? "Диагностика состояния мода (v1.2.4):" : "Mod Economy Health (v1.2.4):");
+    ui.text_colored(&kColCyan, "%s", ru ? "Диагностика состояния мода (v1.2.5):" : "Mod Economy Health (v1.2.5):");
     ui.text_colored(
         &kColWhite,
         "AOB: Core=13/13 | Co-op=%s | Sync=%s | Feat=%s | v1.2 UI=%s | Cont=%s",
@@ -1684,7 +1684,7 @@ void RenderEconomyPanelToggleAndWindow(const EconomyPanelContext& ctx) {
                             ctx.containers.active_containers, ctx.containers.max_containers);
             } else {
                 _snprintf_s(btnLbl, sizeof(btnLbl), _TRUNCATE, "%s",
-                            ru ? "Экономика v1.2.4##dtme_tgl" : "Mod Economy v1.2.4##dtme_tgl");
+                            ru ? "Экономика v1.2.5##dtme_tgl" : "Mod Economy v1.2.5##dtme_tgl");
             }
             const uint32_t colN = hasCfgIssue ? PackCol(184, 118, 20, 245)
                                               : (contFull ? PackCol(168, 46, 46, 240)
@@ -1717,7 +1717,7 @@ void RenderEconomyPanelToggleAndWindow(const EconomyPanelContext& ctx) {
     }
 
     // 2. Measure real rendered text widths in current font & language so zero controls clip
-    const float titleW = MeasureText(ui, "Dirt Town: Mod Economy v1.2.4", fontH).x;
+    const float titleW = MeasureText(ui, "Dirt Town: Mod Economy v1.2.5", fontH).x;
     const float headerRowW =
         titleW + probeM.sp_wide +
         MeasureBtnW(ui, ru ? "Настройки" : "Settings", probeM) + probeM.sp_small +
@@ -1907,7 +1907,7 @@ void RenderEconomyPanelToggleAndWindow(const EconomyPanelContext& ctx) {
 
     if (ui.begin("##dtme_economy_main_panel", nullptr, kMainPanelFlags)) {
         // Header + tabs + close button (on cramped viewports, keep X beside title and wrap tabs to line 2)
-        ui.text_colored(&kColCyan, "%s", "Dirt Town: Mod Economy v1.2.4");
+        ui.text_colored(&kColCyan, "%s", "Dirt Town: Mod Economy v1.2.5");
         if (layout.header_wrap) {
             ui.same_line(0.0f, layout.sp_wide);
             if (StyledButton(ui, " X ##dtme_close", PackCol(150, 44, 44, 235), PackCol(186, 58, 58, 250), PackCol(118, 32, 32, 255))) {

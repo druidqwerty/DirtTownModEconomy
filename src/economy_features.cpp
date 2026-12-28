@@ -33,7 +33,7 @@ namespace {
 
 // ============================================================================
 // Exact MinGW GCC x64 / libstdc++ & Dear ImGui 1.92.9 ABI layouts
-// Verified by disassembly against dirttown.exe build 20263572033.
+// Verified by disassembly against dirttown.exe staging5 (0.2.0 d92831bb5c11, build 20263610013).
 // ============================================================================
 
 struct PodVec2 {
@@ -120,33 +120,33 @@ struct ShopEntry {
 static_assert(sizeof(ShopEntry) == 0x48, "ShopEntry must be 72 bytes");
 static_assert(offsetof(ShopEntry, price) == 0x40, "ShopEntry::price offset");
 
-// Verified Game* offsets
-constexpr size_t kGameIsEditorOff        = 0x0D920; // uint8_t
-constexpr size_t kGameOwnedStateOff      = 0x0E058; // uint8_t*
-constexpr size_t kGameMachinesDataOff    = 0x11870; // void**
-constexpr size_t kGameMachinesCountOff   = 0x11878; // size_t
-constexpr size_t kGameBedPoolOff         = 0x11A50; // void* (container/bed pool struct: +0x30 data, +0x38 count, stride 0xF0, +0x40 ownerIdx)
-constexpr size_t kGameBringPendingOff    = 0x11A58; // void*
-constexpr size_t kGameIsHostOff          = 0x11A60; // uint8_t
-constexpr size_t kGameSeatedIdxOff       = 0x11A84; // int32_t
-constexpr size_t kGameSeatStateOff       = 0x11A88; // int32_t (2 == seated)
-constexpr size_t kGameLocalPlayerIdOff   = 0x11B34; // int32_t
-constexpr size_t kGameBroughtDataOff     = 0x11DD0; // uint8_t* (0=starter, 1=attached, 2=delivered)
-constexpr size_t kGameBroughtCountOff    = 0x11DD8; // size_t
-constexpr size_t kGameBringerDataOff     = 0x11DE8; // uint8_t* (player_id+1, 0xFF=none)
-constexpr size_t kGameBringerCountOff    = 0x11DF0; // size_t
-constexpr size_t kGameHostIsGoneOff      = 0x12168; // uint8_t
-constexpr size_t kGameIsMultiplayerOff   = 0x121E0; // uint8_t
-constexpr size_t kGameIsPlayingTakeOff   = 0x121E2; // uint8_t
-constexpr size_t kGameContainerTotalOff  = 0x123D0; // int64_t / size_t
-constexpr size_t kGameContainerFreeOff   = 0x123E8; // int64_t / size_t
+// Verified Game* offsets (staging5, build 20263610013)
+constexpr size_t kGameIsEditorOff        = 0x0D8E8; // uint8_t
+constexpr size_t kGameOwnedStateOff      = 0x0E018; // uint8_t*
+constexpr size_t kGameMachinesDataOff    = 0x11820; // void**
+constexpr size_t kGameMachinesCountOff   = 0x11828; // size_t
+constexpr size_t kGameBedPoolOff         = 0x11A18; // void* (container/bed pool struct: +0x30 data, +0x38 count, stride 0xF0, +0x40 ownerIdx)
+constexpr size_t kGameBringPendingOff    = 0x11A20; // void*
+constexpr size_t kGameIsHostOff          = 0x11A28; // uint8_t
+constexpr size_t kGameSeatedIdxOff       = 0x11A4C; // int32_t
+constexpr size_t kGameSeatStateOff       = 0x11A50; // int32_t (2 == seated)
+constexpr size_t kGameLocalPlayerIdOff   = 0x11B14; // int32_t
+constexpr size_t kGameBroughtDataOff     = 0x11DB0; // uint8_t* (0=starter, 1=attached, 2=delivered)
+constexpr size_t kGameBroughtCountOff    = 0x11DB8; // size_t
+constexpr size_t kGameBringerDataOff     = 0x11DC8; // uint8_t* (player_id+1, 0xFF=none)
+constexpr size_t kGameBringerCountOff    = 0x11DD0; // size_t
+constexpr size_t kGameHostIsGoneOff      = 0x12148; // uint8_t
+constexpr size_t kGameIsMultiplayerOff   = 0x121C0; // uint8_t
+constexpr size_t kGameIsPlayingTakeOff   = 0x121C2; // uint8_t
+constexpr size_t kGameContainerTotalOff  = 0x12398; // int64_t / size_t
+constexpr size_t kGameContainerFreeOff   = 0x123B0; // int64_t / size_t
 
 // Verified OwnedState offsets
 constexpr size_t kOwnedPrimaryCreditsOff = 0x68;    // double
 constexpr size_t kOwnedUseAltOff         = 0x70;    // uint8_t
 constexpr size_t kOwnedAltCreditsOff     = 0xA8;    // double
 
-// Verified BringPending offsets (*(Game + 0x11A58))
+// Verified BringPending offsets (*(Game + 0x11A20))
 constexpr size_t kBringPendingClassLenOff     = 0x08; // size_t
 constexpr size_t kBringPendingSendBackIdxOff  = 0x20; // int32_t
 constexpr size_t kBringPendingFieldBringIdxOff = 0x24; // int32_t
