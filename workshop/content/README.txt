@@ -1,92 +1,67 @@
-Dirt Town: Mod Economy v1.2.5 — Installation Guide / Инструкция по установке
-============================================================================
+Dirt Town: Mod Economy v1.3.0 — installation / установка
+========================================================
 
-[ENGLISH]
-NOTE: Per Dirt Town Steam Workshop policy, native .dll binaries, executables,
-scripts, and archives are NOT hosted in the Steam Workshop. This Workshop item
-is a guide-only page pointing to the official open-source GitHub CI releases
-(built with GitHub Actions & SLSA Build Provenance).
+ENGLISH
 
-REQUIRED: Switch Dirt Town to the "staging5" test build in Steam first!
-  Steam Library -> Right-click "Dirt Town" -> Properties... ->
-  Game Versions & Betas -> select "staging5" (no access code needed).
-  Required build: Dirt Town 0.2.0 d92831bb5c11 staging5 (build 20263610013, Steam buildid 27700264).
+This Workshop item is a text guide, not an installer. No DLL, executable,
+script or archive is included. The Windows x64 mod is built on GitHub.
 
-Option 1 (Recommended — 1-click installer):
-  Download the single plain-text installer DirtTownModInstaller.bat from:
-    https://github.com/druidqwerty/DirtTownModInstaller/releases/latest
-  What it does:
-    - Verifies that Dirt Town is on the staging5 branch
-    - Downloads official CI releases and verifies SHA-256 checksums
-    - Backs up your saves before installing
-    - Can repair launch issues and cleanly roll back/uninstall changes
+1. In Steam, open Dirt Town > Properties > Game Versions & Betas. Select
+   staging5 (0.2.0 d92831bb5c11, build 27700264). Wait for the update.
+2. Close the game and back up your profile. Run DirtTownModInstaller.bat:
+   https://github.com/druidqwerty/DirtTownModInstaller/releases/latest
+   Or download DirtTownModEconomy-v1.3.0-win64.zip and SHA256SUMS.txt:
+   https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.3.0
+3. For manual installation, check the ZIP hash and put VERSION.dll AND
+   mod_shop_prices.toml next to dirttown.exe. Keep personal changes in
+   mod_shop_prices.local.toml. Do not overwrite an unrelated VERSION.dll.
 
-Option 2 (Manual install from GitHub Releases):
-  1. Download DirtTownModEconomy-v1.2.5-win64.zip from:
-       https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
-  2. Open the Dirt Town root folder in Steam:
-       Right-click "Dirt Town" -> Manage -> Browse local files
-       (folder containing dirttown.exe).
-  3. Extract BOTH files next to dirttown.exe:
-       - VERSION.dll
-       - mod_shop_prices.toml
-  4. Verify SHA-256 checksums (see below) and launch Dirt Town normally.
+Open Forward Station > Mod Economy > Catalog. Press +Plan to add a machine
+or attachment. In Plan, set a reserve, choose priority or cheapest first,
+and open a shop card. Planning never spends money or sells equipment.
+Select one owned and one unowned item with +AB to estimate a replacement.
+History shows filtered costs for the last 200 recorded transactions.
 
-Optional Vehicle Packs Collection (62 Mods / 276 Hand-Balanced Items):
-  https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859
-  (100% optional — Mod Economy works with any subset and auto-prices other mods.)
+Optional collection (62 packs, 279 hand-priced items):
+https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859
 
-Verify the DLL and ZIP against SHA256SUMS.txt from the same GitHub release.
+Save-Guard: safe to add to and remove from existing saves. Finish any test
+drive and close the game first. Use installer rollback or remove only the
+two files from step 3. The profile keeps purchases, the plan and favorites.
+Log: dirttown_mod_economy.log next to the game executable.
 
-Uninstall:
-  Use DirtTownModInstaller.bat rollback, or delete VERSION.dll and
-  mod_shop_prices.toml from the Dirt Town folder (vanilla ignores saved mod IDs
-  in player/owned.toml with zero errors).
+© 2026 druidqwerty. MIT License.
 
-----------------------------------------------------------------------------
+------------------------------------------------------------------------
 
-[РУССКИЙ]
-Dirt Town: Mod Economy v1.2.5 — Экономика для модовой техники
+РУССКИЙ
 
-ВАЖНО: По правилам Steam Workshop игры Dirt Town файлы .dll, исполняемые
-файлы, скрипты и архивы НЕ размещаются в Мастерской. Эта страница служит
-только гайдом со ссылками на официальные открытые CI-сборки на GitHub
-(публичная сборка GitHub Actions с SLSA Build Provenance).
+В Мастерской размещена только текстовая инструкция. Подписка не ставит
+мод. Здесь нет DLL, программ, скриптов и архивов. Сборка для Windows x64
+доступна на GitHub.
 
-ОБЯЗАТЕЛЬНО: сначала переключите Dirt Town на тестовый билд «staging5»!
-  Библиотека Steam -> ПКМ по «Dirt Town» -> Свойства... ->
-  Версии и бета-версии -> выберите «staging5» (код доступа не нужен).
-  Требуемый билд: Dirt Town 0.2.0 d92831bb5c11 staging5 (билд 20263610013, Steam buildid 27700264).
+1. В Steam откройте Dirt Town > Свойства > Версии и бета-версии. Выберите
+   staging5 (0.2.0 d92831bb5c11, сборка 27700264). Дождитесь обновления.
+2. Закройте игру и сохраните копию профиля. Запустите DirtTownModInstaller.bat:
+   https://github.com/druidqwerty/DirtTownModInstaller/releases/latest
+   Или скачайте DirtTownModEconomy-v1.3.0-win64.zip и SHA256SUMS.txt:
+   https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.3.0
+3. При ручной установке сверьте хеш архива и положите рядом с dirttown.exe
+   ОБА файла: VERSION.dll и mod_shop_prices.toml. Личные правки держите в
+   mod_shop_prices.local.toml. Не перезаписывайте VERSION.dll другого мода.
 
-Способ 1 (рекомендуемый — установщик в 1 клик):
-  Скачайте единый текстовый установщик DirtTownModInstaller.bat с:
-    https://github.com/druidqwerty/DirtTownModInstaller/releases/latest
-  Что он делает:
-    - Проверяет, что Dirt Town переключена на ветку staging5
-    - Скачивает официальные CI-релизы и сверяет контрольные суммы SHA-256
-    - Делает резервную копию сейвов перед установкой
-    - Умеет чинить проблемы запуска и чисто откатывать/удалять изменения
+На передовой станции откройте «Экономика» > «Каталог». Добавьте технику
+и навесное кнопкой «+План». Во вкладке «План» задайте резерв и порядок
+покупок. Открытие карточки не тратит деньги и ничего не продаёт. Кнопкой
+«+AB» отметьте свою и новую модель, чтобы увидеть расчёт замены. «История»
+пересчитывает расходы по фильтрам для последних 200 операций.
 
-Способ 2 (вручную с GitHub Releases):
-  1. Скачайте DirtTownModEconomy-v1.2.5-win64.zip с:
-       https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
-  2. Откройте корневую папку Dirt Town в Steam:
-       ПКМ по «Dirt Town» -> Управление -> Просмотреть локальные файлы
-       (папка с dirttown.exe).
-  3. Распакуйте ОБА файла рядом с dirttown.exe:
-       - VERSION.dll
-       - mod_shop_prices.toml
-  4. Сверьте SHA-256 (см. ниже) и запускайте Dirt Town как обычно.
+Необязательная коллекция (62 пака, 279 позиций с ручными ценами):
+https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859
 
-Опциональная коллекция техники (62 мода / 276 позиций с ручным балансом):
-  https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859
-  (Необязательно — Mod Economy работает с любым набором и сам оценивает новые моды.)
+Save-Guard: можно установить и удалить мод в существующем сохранении.
+Завершите тест-драйв, закройте игру, используйте откат установщика либо
+удалите только два файла из пункта 3. В профиле останутся записи о покупках,
+план и избранное. Лог: dirttown_mod_economy.log рядом с игрой.
 
-Сверьте DLL и ZIP с SHA256SUMS.txt из того же релиза GitHub.
-
-Удаление:
-  Используйте откат в DirtTownModInstaller.bat либо удалите VERSION.dll и
-  mod_shop_prices.toml из папки Dirt Town (ванильная игра без ошибок
-  игнорирует сохранённые ID модов в player/owned.toml).
-
-Copyright (c) 2026 druidqwerty. MIT License.
+© 2026 druidqwerty. Лицензия MIT.

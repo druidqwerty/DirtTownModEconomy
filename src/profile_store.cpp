@@ -6,6 +6,7 @@
 #include <windows.h>
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -329,110 +330,83 @@ bool ParseHistoryToml(const std::string& content, std::vector<HistoryEntry>& out
     return true;
 }
 
+// Saved class IDs use the game's bare ASCII alphabet. A partial parse must not
+// silently discard the rest of a player's list on the next preference write.
+bool ParseIdList(std::string_view value, bool plan, ProfilePrefs& prefs) {
+    if (value.size() < 2 || value.front() != '[' || value.back() != ']') return false;
+    value.remove_prefix(1);
+    value.remove_suffix(1);
+    while (!value.empty()) {
+        const size_t comma = value.find(',');
+        const std::string token = Trim(value.substr(0, comma));
+        if (token.empty() && comma == std::string_view::npos) break; // [] or trailing comma
+        if (token.size() < 3 || token.front() != '"' || token.back() != '"') return false;
+        auto id = token.substr(1, token.size() - 2);
+        if (!IsValidItemId(id)) return false;
+        if (plan) {
+            if (prefs.plan.item_ids.size() >= kMaxPlanItems || prefs.plan.Contains(id)) return false;
+            prefs.plan.item_ids.push_back(std::move(id));
+        } else {
+            prefs.favorites.insert(std::move(id));
+        }
+        if (comma == std::string_view::npos) break;
+        value.remove_prefix(comma + 1);
+    }
+    return true;
+}
+
 bool ParsePrefsToml(const std::string& content, ProfilePrefs& out) {
-    out = ProfilePrefs{};
     std::string_view view(content);
     StripUtf8Bom(view);
-    if (HasUnexpectedControlChar(view)) {
-        return false;
-    }
-
+    if (HasUnexpectedControlChar(view)) return false;
+    ProfilePrefs parsed{};
     bool inPrefs = false;
-    bool inFavoritesArray = false;
-
-    auto extractQuotedItems = [&](std::string_view fragment) {
-        size_t i = 0;
-        while (i < fragment.size()) {
-            if (fragment[i] == '"') {
-                size_t j = i + 1;
-                bool esc = false;
-                while (j < fragment.size()) {
-                    if (esc) {
-                        esc = false;
-                    } else if (fragment[j] == '\\') {
-                        esc = true;
-                    } else if (fragment[j] == '"') {
-                        break;
-                    }
-                    ++j;
-                }
-                if (j < fragment.size()) {
-                    std::string item;
-                    if (ParseQuotedString(fragment.substr(i, j - i + 1), item) && dtme::IsValidItemId(item)) {
-                        out.favorites.insert(std::move(item));
-                    }
-                    i = j + 1;
-                    continue;
-                }
-            }
-            ++i;
-        }
+    std::unordered_set<std::string> keys;
+    auto readLine = [&view]() {
+        const size_t nl = view.find('\n');
+        auto line = StripComment(view.substr(0, nl));
+        view.remove_prefix(nl == std::string_view::npos ? view.size() : nl + 1);
+        return line;
     };
-
-    size_t pos = 0;
-    while (pos <= view.size()) {
-        const size_t nl = view.find('\n', pos);
-        const std::string_view rawLine = (nl == std::string_view::npos)
-            ? view.substr(pos)
-            : view.substr(pos, nl - pos);
-        const std::string line = StripComment(rawLine);
-
-        if (!line.empty()) {
-            if (inFavoritesArray) {
-                extractQuotedItems(line);
-                if (line.find(']') != std::string::npos) {
-                    inFavoritesArray = false;
+    while (!view.empty()) {
+        const std::string line = readLine();
+        if (line.empty()) continue;
+        if (line == "[prefs]" && !inPrefs) {
+            inPrefs = true;
+            continue;
+        }
+        const size_t eq = line.find('=');
+        if (!inPrefs || eq == std::string::npos) return false;
+        const auto key = Trim(std::string_view(line).substr(0, eq));
+        auto val = Trim(std::string_view(line).substr(eq + 1));
+        if (key.empty() || val.empty() || !keys.insert(key).second) return false;
+        if (key == "goal_item_id") {
+            if (val.find('\\') != std::string::npos || !ParseQuotedString(val, parsed.goal_item_id) ||
+                (!parsed.goal_item_id.empty() && !IsValidItemId(parsed.goal_item_id))) return false;
+        } else if (key == "show_goal_in_hud" || key == "plan_cheapest_first") {
+            if (val != "true" && val != "false") return false;
+            bool& flag = key == "show_goal_in_hud" ? parsed.show_goal_in_hud : parsed.plan.cheapest_first;
+            flag = val == "true";
+        } else if (key == "plan_reserve") {
+            const auto end = val.data() + val.size();
+            const auto result = std::from_chars(val.data(), end, parsed.plan.reserve);
+            if (result.ec != std::errc{} || result.ptr != end) return false;
+        } else if (key == "favorites" || key == "plan_items") {
+            if (val.front() != '[') return false;
+            while (val.back() != ']' && !view.empty()) {
+                const auto continuation = readLine();
+                if (!continuation.empty()) {
+                    val += ' ';
+                    val += continuation;
                 }
-            } else if (line.front() == '[') {
-                if (line.back() != ']') {
-                    out = ProfilePrefs{};
-                    return false;
-                }
-                inPrefs = (line == "[prefs]");
-            } else if (inPrefs) {
-                const size_t eq = line.find('=');
-                if (eq == std::string::npos) {
-                    out = ProfilePrefs{};
-                    return false;
-                }
-                const std::string key = Trim(std::string_view(line).substr(0, eq));
-                const std::string val = Trim(std::string_view(line).substr(eq + 1));
-                if (key.empty() || val.empty()) {
-                    out = ProfilePrefs{};
-                    return false;
-                }
-                std::string strVal;
-                if (key == "goal_item_id" && ParseQuotedString(val, strVal)) {
-                    if (strVal.empty() || dtme::IsValidItemId(strVal)) {
-                        out.goal_item_id = std::move(strVal);
-                    }
-                } else if (key == "show_goal_in_hud") {
-                    if (val == "true") {
-                        out.show_goal_in_hud = true;
-                    } else if (val == "false") {
-                        out.show_goal_in_hud = false;
-                    }
-                } else if (key == "favorites") {
-                    extractQuotedItems(val);
-                    if (val.find('[') != std::string::npos && val.find(']') == std::string::npos) {
-                        inFavoritesArray = true;
-                    }
-                }
-            } else {
-                out = ProfilePrefs{};
-                return false;
             }
+            if (!ParseIdList(val, key == "plan_items", parsed)) return false;
+        } else {
+            return false; // unknown schema: don't overwrite it
         }
-
-        if (nl == std::string_view::npos) {
-            break;
-        }
-        pos = nl + 1;
     }
-    if (inFavoritesArray) {
-        out = ProfilePrefs{};
-        return false;
-    }
+    if (!parsed.plan.IsValid()) return false;
+    out = std::move(parsed);
     return true;
 }
 
@@ -634,6 +608,27 @@ bool ProfileStore::SetShowGoalInHud(bool show) {
     return false;
 }
 
+bool PurchasePlan::Contains(const std::string& id) const {
+    return std::find(item_ids.begin(), item_ids.end(), id) != item_ids.end();
+}
+
+bool PurchasePlan::IsValid() const {
+    if (reserve < 0 || reserve > kMaxPlanReserve || item_ids.size() > kMaxPlanItems) return false;
+    std::unordered_set<std::string_view> seen;
+    for (const auto& id : item_ids) {
+        if (!IsValidItemId(id) || !seen.insert(id).second) return false;
+    }
+    return true;
+}
+
+bool ProfileStore::SetPurchasePlan(PurchasePlan plan) {
+    if (!PrefsAvailable() || !plan.IsValid()) return false;
+    std::swap(plan, prefs_.plan);
+    if (SavePrefs()) return true;
+    std::swap(plan, prefs_.plan);
+    return false;
+}
+
 bool ProfileStore::SavePrefs() const {
     if (!loaded_ || player_dir_.empty() || prefs_load_failed_) {
         return false;
@@ -643,54 +638,61 @@ bool ProfileStore::SavePrefs() const {
 
     std::string out;
     out.reserve(sortedFavs.size() * 28 + 160);
-    out += "# Dirt Town: Mod Economy — Local UI Preferences (Favorites & Savings Goal)\n\n";
+    out += "# Dirt Town: Mod Economy — Local UI Preferences (Favorites, Goal & Purchase Plan)\n\n";
     out += "[prefs]\n";
     out += "goal_item_id = \"" + dtme::EscapeTomlString(prefs_.goal_item_id) + "\"\n";
     out += std::string("show_goal_in_hud = ") + (prefs_.show_goal_in_hud ? "true" : "false") + "\n";
-    out += "favorites = [";
-    for (size_t i = 0; i < sortedFavs.size(); ++i) {
-        if (i > 0) {
-            out += ", ";
+    auto writeIds = [&out](const char* key, const std::vector<std::string>& ids) {
+        out += key;
+        out += " = [";
+        for (size_t i = 0; i < ids.size(); ++i) {
+            if (i > 0) out += ", ";
+            out += "\"" + dtme::EscapeTomlString(ids[i]) + "\"";
         }
-        out += "\"" + dtme::EscapeTomlString(sortedFavs[i]) + "\"";
-    }
-    out += "]\n";
+        out += "]\n";
+    };
+    writeIds("favorites", sortedFavs);
+    writeIds("plan_items", prefs_.plan.item_ids);
+    out += "plan_reserve = " + std::to_string(prefs_.plan.reserve) + "\n";
+    out += std::string("plan_cheapest_first = ") + (prefs_.plan.cheapest_first ? "true\n" : "false\n");
     return AtomicWriteUtf8File(JoinPath(player_dir_, kPrefsFileName), out);
+}
+
+bool HistoryFilter::Matches(const HistoryEntry& entry) const {
+    if (!context.empty() && entry.context != context) return false;
+    if (!item_id.empty() && entry.item_id != item_id) return false;
+    switch (kind) {
+        case Kind::All: return true;
+        case Kind::Purchases: return entry.kind == HistoryKind::Buy || entry.kind == HistoryKind::BuyWithTdCredit;
+        case Kind::Sales: return entry.kind == HistoryKind::Sell;
+        case Kind::TestDrives: return entry.kind == HistoryKind::TestDrive;
+    }
+    return false;
+}
+
+void HistorySummary::Add(const HistoryEntry& e) {
+    switch (e.kind) {
+        case HistoryKind::BuyWithTdCredit:
+            if (e.credit_applied > 0.0) total_td_credited += e.credit_applied;
+            [[fallthrough]];
+        case HistoryKind::Buy:
+            ++buy_count;
+            if (e.amount_delta < 0.0) total_spent -= e.amount_delta;
+            break;
+        case HistoryKind::Sell:
+            ++sell_count;
+            if (e.amount_delta > 0.0) total_refunded += e.amount_delta;
+            break;
+        case HistoryKind::TestDrive:
+            ++td_count;
+            if (e.amount_delta < 0.0) total_td_fees -= e.amount_delta;
+            break;
+    }
 }
 
 HistorySummary ProfileStore::ComputeSummary() const {
     HistorySummary s{};
-    for (const HistoryEntry& e : history_) {
-        switch (e.kind) {
-            case HistoryKind::Buy:
-                ++s.buy_count;
-                if (e.amount_delta < 0.0) {
-                    s.total_spent += -e.amount_delta;
-                }
-                break;
-            case HistoryKind::BuyWithTdCredit:
-                ++s.buy_count;
-                if (e.amount_delta < 0.0) {
-                    s.total_spent += -e.amount_delta;
-                }
-                if (e.credit_applied > 0.0) {
-                    s.total_td_credited += e.credit_applied;
-                }
-                break;
-            case HistoryKind::Sell:
-                ++s.sell_count;
-                if (e.amount_delta > 0.0) {
-                    s.total_refunded += e.amount_delta;
-                }
-                break;
-            case HistoryKind::TestDrive:
-                ++s.td_count;
-                if (e.amount_delta < 0.0) {
-                    s.total_td_fees += -e.amount_delta;
-                }
-                break;
-        }
-    }
+    for (const auto& entry : history_) s.Add(entry);
     return s;
 }
 

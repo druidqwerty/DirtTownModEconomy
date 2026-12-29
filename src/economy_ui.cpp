@@ -1,4 +1,5 @@
 #include "economy_ui.h"
+#include "shopping.h"
 
 #include <algorithm>
 #include <cctype>
@@ -15,9 +16,6 @@ namespace {
 constexpr int kColWindowBg        = 2;
 constexpr int kColChildBg         = 3;
 constexpr int kColBorder          = 5;
-constexpr int kColButton          = 21;
-constexpr int kColButtonHovered   = 22;
-constexpr int kColButtonActive    = 23;
 
 constexpr int kCondAlways         = 1;
 constexpr int kCondFirstUseEver   = 4;
@@ -159,7 +157,7 @@ bool MatchesAlphaGroup(const std::string& name, int group) {
 
 struct PanelState {
     bool open = false;
-    int activeTab = 0; // 0=Settings, 1=Catalog, 2=History, 3=Portfolio
+    int activeTab = 0; // 0=Settings, 1=Catalog, 2=History, 3=Portfolio, 4=Plan
 
     // Settings draft state
     bool draftInitialized = false;
@@ -181,8 +179,11 @@ struct PanelState {
     std::string compareIdA;
     std::string compareIdB;
 
-    // History filter
-    int historyFilter = 0;  // 0=All, 1=Buy, 2=Sell, 3=TestDrive
+    profile::HistoryFilter historyFilter;
+    enum class Notice { None, WriteFailed, PlanFull, InvalidQuote, NothingNew, BatchAdded };
+    Notice notice = Notice::None;
+    size_t added = 0;
+    bool clearPlanArmed = false;
 
     // Dynamic viewport / DPI / language tracking so user manual drag/resize is preserved
     bool hasInitialLayout = false;
@@ -247,6 +248,82 @@ const CatalogRow* FindRowById(const std::vector<CatalogRow>& rows, const std::st
         }
     }
     return nullptr;
+}
+
+using Notice = PanelState::Notice;
+
+void PreferenceResult(bool saved) {
+    g_ui.notice = saved ? Notice::None : Notice::WriteFailed;
+}
+
+bool SavePlan(const EconomyPanelContext& ctx, const profile::PurchasePlan& updated) {
+    g_ui.clearPlanArmed = false;
+    const bool saved = ctx.prefs_available && ctx.on_set_plan && ctx.on_set_plan(ctx.user, updated);
+    PreferenceResult(saved);
+    return saved;
+}
+
+void TogglePlanItem(const EconomyPanelContext& ctx, const CatalogRow& row) {
+    auto plan = ctx.plan;
+    const auto it = std::find(plan.item_ids.begin(), plan.item_ids.end(), row.id);
+    if (it != plan.item_ids.end()) {
+        plan.item_ids.erase(it);
+    } else if (row.is_owned || row.is_free) {
+        return;
+    } else if (plan.item_ids.size() >= profile::kMaxPlanItems) {
+        g_ui.notice = Notice::PlanFull;
+        return;
+    } else {
+        plan.item_ids.push_back(row.id);
+    }
+    SavePlan(ctx, plan);
+}
+
+void AddPlanBatch(const EconomyPanelContext& ctx, const std::string& modId) {
+    g_ui.clearPlanArmed = false;
+    auto plan = ctx.plan;
+    switch (AddToPlan(plan, ctx.catalog, modId)) {
+        case PlanAddResult::Added:
+            if (SavePlan(ctx, plan)) {
+                g_ui.added = plan.item_ids.size() - ctx.plan.item_ids.size();
+                g_ui.notice = Notice::BatchAdded;
+            }
+            break;
+        case PlanAddResult::NothingNew: g_ui.notice = Notice::NothingNew; break;
+        case PlanAddResult::Full: g_ui.notice = Notice::PlanFull; break;
+        case PlanAddResult::Invalid: g_ui.notice = Notice::InvalidQuote; break;
+    }
+}
+
+void RenderPreferenceNotice(const EconomyPanelContext& ctx, const PanelLayoutMetrics& m) {
+    const ImGuiApi& ui = ctx.imgui;
+    const bool ru = ctx.use_ru;
+    if (!ctx.prefs_available) {
+        ui.text_colored(&kColYellow, "%s", ru ? "Личные настройки недоступны. Проверьте mod_economy_prefs.toml."
+                                             : "Preferences unavailable. Check mod_economy_prefs.toml.");
+        return;
+    }
+    if (g_ui.notice == Notice::None) return;
+    switch (g_ui.notice) {
+        case Notice::WriteFailed:
+            ui.text_colored(&kColRed, "%s", ru ? "Не удалось сохранить настройки. Изменение отменено." : "Could not save preferences. Change rolled back.");
+            break;
+        case Notice::PlanFull:
+            ui.text_colored(&kColYellow, ru ? "В плане максимум %zu позиций. Ничего не добавлено." : "Plan limit: %zu items. Nothing added.", profile::kMaxPlanItems);
+            break;
+        case Notice::InvalidQuote:
+            ui.text_colored(&kColYellow, "%s", ru ? "Некорректная позиция в магазине. План не изменён." : "Invalid shop entry. Plan unchanged.");
+            break;
+        case Notice::NothingNew:
+            ui.text_colored(&kColMuted, "%s", ru ? "Новых платных позиций для плана нет." : "No new paid items to add.");
+            break;
+        case Notice::BatchAdded:
+            ui.text_colored(&kColGreen, ru ? "В план добавлено: %zu. Покупок не совершено." : "Added to plan: %zu. Nothing purchased.", g_ui.added);
+            break;
+        case Notice::None: break;
+    }
+    ui.same_line(0.0f, m.sp_med);
+    if (ChipButton(ui, "OK##notice", false)) g_ui.notice = Notice::None;
 }
 
 void RenderSettingsTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics& m, float valColX) {
@@ -385,7 +462,7 @@ void RenderSettingsTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics&
                               : (ctx.show_goal_in_hud ? "Goal HUD: ON##cl_gh" : "Goal HUD: OFF##cl_gh"),
                        ctx.show_goal_in_hud)) {
             if (ctx.on_set_show_goal_in_hud) {
-                ctx.on_set_show_goal_in_hud(ctx.user, !ctx.show_goal_in_hud);
+                PreferenceResult(ctx.on_set_show_goal_in_hud(ctx.user, !ctx.show_goal_in_hud));
             }
         }
         if (!g_ui.feedbackMsg.empty()) {
@@ -561,7 +638,7 @@ void RenderSettingsTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics&
     ui.same_line(0.0f, m.sp_med);
     if (ChipButton(ui, ctx.show_goal_in_hud ? (ru ? "Цель в HUD: ВКЛ##gh" : "Goal HUD: ON##gh") : (ru ? "Цель в HUD: ВЫКЛ##gh" : "Goal HUD: OFF##gh"), ctx.show_goal_in_hud)) {
         if (ctx.on_set_show_goal_in_hud) {
-            ctx.on_set_show_goal_in_hud(ctx.user, !ctx.show_goal_in_hud);
+            PreferenceResult(ctx.on_set_show_goal_in_hud(ctx.user, !ctx.show_goal_in_hud));
         }
     }
 
@@ -805,6 +882,38 @@ void RenderSettingsTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics&
     }
 }
 
+void RenderSwapQuote(const EconomyPanelContext& ctx, const CatalogRow& a, const CatalogRow& b) {
+    if (a.is_owned == b.is_owned) return;
+    const bool ru = ctx.use_ru;
+    const auto& from = a.is_owned ? a : b;
+    const auto& to = a.is_owned ? b : a;
+    const auto& cfg = ctx.effective_cfg.settings;
+    const bool enabled = cfg.enabled && cfg.allow_sell_mod_items && cfg.sell_refund_percent > 0.0 && ctx.count_deployed;
+    // Scan deployed machines at most once, only for an open comparison of one owned and one paid item.
+    const size_t deployed = enabled && !to.is_free && from.sell_refund > 0.0 ? ctx.count_deployed(ctx.user, from.id) : 0;
+    const auto quote = EstimateSwap(from, to, ctx.credits, ctx.prefs_available ? ctx.plan.reserve : 0, enabled, deployed);
+    const auto& ui = ctx.imgui;
+    const char* direction = a.is_owned ? "A -> B" : "B -> A";
+    switch (quote.status) {
+        case SwapStatus::NotApplicable: break;
+        case SwapStatus::Unavailable:
+            ui.text_colored(&kColMuted, ru ? "Замена %s: продажа недоступна." : "Swap %s: resale unavailable.", direction);
+            break;
+        case SwapStatus::Deployed:
+            ui.text_colored(&kColYellow, ru ? "Замена %s: сначала верните технику с карты (%zu)." : "Swap %s: return deployed units first (%zu).", direction, deployed);
+            break;
+        case SwapStatus::Quoted:
+            ui.text_colored(quote.shortfall > 0.0 ? &kColGold : &kColGreen,
+                            ru ? "Расчёт %s: %s %s кр  |  Не хватает %s: %s кр"
+                               : "Estimate %s: %s %s cr  |  Shortfall %s: %s cr",
+                            direction, quote.difference < 0.0 ? (ru ? "остаток от продажи" : "surplus") : (ru ? "доплата" : "top-up"),
+                            FmtCr(std::fabs(quote.difference)).c_str(),
+                            ctx.prefs_available ? (ru ? "с резервом" : "incl. reserve") : (ru ? "без резерва" : "excl. reserve"),
+                            FmtCr(std::ceil(quote.shortfall)).c_str());
+            break;
+    }
+}
+
 void RenderCatalogTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics& m) {
     const ImGuiApi& ui = ctx.imgui;
     const bool ru = ctx.use_ru;
@@ -903,6 +1012,13 @@ void RenderCatalogTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics& 
     ui.same_line(0.0f, m.sp_small);
     if (ChipButton(ui, ru ? "Имя##so3" : "Name##so3", g_ui.sortMode == 3)) g_ui.sortMode = 3;
 
+    ui.same_line(0.0f, m.sp_med);
+    if (ChipButton(ui, ru ? "Сбросить##catalog_reset" : "Reset##catalog_reset", false)) {
+        g_ui.statusFilter = g_ui.catFilter = g_ui.priceFilter = g_ui.alphaFilter = g_ui.sortMode = 0;
+        g_ui.packPickerOpen = false;
+        g_ui.selectedModId.clear();
+    }
+
     // Collapsible Mod-Pack picker drawer
     if (g_ui.packPickerOpen) {
         bool pkChildVis = true;
@@ -924,7 +1040,7 @@ void RenderCatalogTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics& 
             return a->modName < b->modName;
         });
         for (const PackAgg* p : sortedPacks) {
-            char buf[160]{};
+            char buf[256]{};
             _snprintf_s(
                 buf, sizeof(buf), _TRUNCATE,
                 "%s (%zu/%zu)##pk_%s",
@@ -994,10 +1110,9 @@ void RenderCatalogTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics& 
 
     ui.text_colored(
         &kColMuted,
-        ru ? "Найдено: %zu из %zu  (клик по названию открывает карточку в магазине)"
-           : "Showing %zu of %zu  (click item name to select in Forward Station)",
-        filtered.size(),
-        ctx.catalog.size()
+        ru ? "Найдено: %zu из %zu   |   В плане: %zu   |   Нажмите название, чтобы открыть карточку"
+           : "Showing %zu of %zu   |   Planned: %zu   |   Click a name to open its shop card",
+        filtered.size(), ctx.catalog.size(), ctx.plan.item_ids.size()
     );
 
     bool listChildVis = true;
@@ -1009,7 +1124,8 @@ void RenderCatalogTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics& 
     const float favW  = (std::max)(m.btn_h, MeasureBtnW(ui, "*", m));
     const float goalW = MeasureBtnW(ui, ru ? "Цель" : "Goal", m);
     const float cmpW  = MeasureBtnW(ui, "+AB", m);
-    const float rightReserveW = goalW + cmpW + m.sp_small * 2.0f + 1.0f;
+    const float planW = MeasureBtnW(ui, ru ? "+План" : "+Plan", m);
+    const float rightReserveW = goalW + cmpW + planW + m.sp_small * 3.0f + 1.0f;
 
     const size_t renderCap = (std::min)(filtered.size(), static_cast<size_t>(1024));
     for (size_t i = 0; i < renderCap; ++i) {
@@ -1017,7 +1133,7 @@ void RenderCatalogTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics& 
         const bool isSel = (r->id == ctx.selected_item_id);
 
         // Favorite star button
-        char favLbl[96]{};
+        char favLbl[160]{};
         _snprintf_s(favLbl, sizeof(favLbl), _TRUNCATE, "%s##fv_%s", r->is_favorite ? "*" : ".", r->id.c_str());
         if (StyledButton(
                 ui,
@@ -1028,13 +1144,13 @@ void RenderCatalogTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics& 
                 favW,
                 0.0f)) {
             if (ctx.on_toggle_favorite) {
-                ctx.on_toggle_favorite(ctx.user, r->id);
+                PreferenceResult(ctx.on_toggle_favorite(ctx.user, r->id));
             }
         }
         ui.same_line(0.0f, m.sp_small);
 
-        // Item select button (negative width dynamically fills remaining row width before Goal & +AB)
-        char nameLbl[180]{};
+        // Item select button (negative width dynamically fills remaining row width before +Plan, Goal & +AB)
+        char nameLbl[256]{};
         const char* tag = r->is_owned ? (ru ? "[МОЯ]" : "[OWN]")
                                       : (r->is_free ? (ru ? "[БЕСПЛ]" : "[FREE]")
                                                     : (r->shop_price <= ctx.credits ? "[OK]" : "[--]"));
@@ -1069,18 +1185,32 @@ void RenderCatalogTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics& 
             ui.set_tooltip("%s", tip);
         }
 
+        // Use the complete class ID (up to 128 bytes), not a truncated display name.
+        ui.same_line(0.0f, m.sp_small);
+        const bool planned = ctx.plan.Contains(r->id);
+        const bool editable = ctx.prefs_available && (planned || (!r->is_owned && !r->is_free));
+        const char* planText = !editable ? "-" : planned ? (ru ? "-План" : "-Plan") : (ru ? "+План" : "+Plan");
+        const std::string planLabel = std::string(planText) + "##plan_" + r->id;
+        ui.begin_disabled(!editable);
+        if (ChipButton(ui, planLabel.c_str(), planned, planW) && editable) TogglePlanItem(ctx, *r);
+        ui.end_disabled();
+        if (editable && ui.is_item_hovered(kHoveredAllowDis)) {
+            ui.set_tooltip("%s", planned ? (ru ? "Убрать из плана" : "Remove from plan")
+                                         : (ru ? "Добавить в план без покупки" : "Add to plan without buying"));
+        }
+
         // Goal button (C2) for unowned paid items
         ui.same_line(0.0f, m.sp_small);
         if (!r->is_owned && !r->is_free) {
-            char goalLbl[96]{};
+            char goalLbl[160]{};
             _snprintf_s(goalLbl, sizeof(goalLbl), _TRUNCATE, "%s##gl_%s", ru ? "Цель" : "Goal", r->id.c_str());
             if (ChipButton(ui, goalLbl, r->is_goal, goalW)) {
                 if (ctx.on_set_goal) {
-                    ctx.on_set_goal(ctx.user, r->is_goal ? std::string() : r->id);
+                    PreferenceResult(ctx.on_set_goal(ctx.user, r->is_goal ? std::string() : r->id));
                 }
             }
         } else {
-            char padLbl[96]{};
+            char padLbl[160]{};
             _snprintf_s(padLbl, sizeof(padLbl), _TRUNCATE, "-##glp_%s", r->id.c_str());
             ui.begin_disabled(true);
             ChipButton(ui, padLbl, false, goalW);
@@ -1091,7 +1221,7 @@ void RenderCatalogTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics& 
         ui.same_line(0.0f, m.sp_small);
         const bool isA = (g_ui.compareIdA == r->id);
         const bool isB = (g_ui.compareIdB == r->id);
-        char cmpLbl[96]{};
+        char cmpLbl[160]{};
         _snprintf_s(cmpLbl, sizeof(cmpLbl), _TRUNCATE, "%s##cm_%s", isA ? "A" : (isB ? "B" : "+AB"), r->id.c_str());
         if (ChipButton(ui, cmpLbl, isA || isB, cmpW)) {
             if (isA) {
@@ -1115,11 +1245,11 @@ void RenderCatalogTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics& 
     // ------------------------------------------------------------------------
     // Bottom Pane Switcher: Pack Bundle (B2) vs Side-by-Side Compare (E1)
     // ------------------------------------------------------------------------
-    if (ChipButton(ui, ru ? "Комплект мод-пака (B2)##bp0" : "Pack Bundle (B2)##bp0", g_ui.bottomPaneMode == 0)) {
+    if (ChipButton(ui, ru ? "Комплект##bp0" : "Pack bundle##bp0", g_ui.bottomPaneMode == 0)) {
         g_ui.bottomPaneMode = 0;
     }
     ui.same_line(0.0f, m.sp_med);
-    if (ChipButton(ui, ru ? "Сравнение A vs B (E1)##bp1" : "Compare A vs B (E1)##bp1", g_ui.bottomPaneMode == 1)) {
+    if (ChipButton(ui, ru ? "Сравнить A и B##bp1" : "Compare A and B##bp1", g_ui.bottomPaneMode == 1)) {
         g_ui.bottomPaneMode = 1;
     }
 
@@ -1163,8 +1293,12 @@ void RenderCatalogTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics& 
                 FmtCr(totalPack).c_str(),
                 FmtCr(remainingPack).c_str()
             );
+            if (ctx.prefs_available && remainingPack > 0.0 &&
+                ChipButton(ui, ru ? "+ В план: недостающее из пака##plan_pack" : "+ Plan missing pack items##plan_pack", false)) {
+                AddPlanBatch(ctx, sel->mod_id);
+            }
             for (const CatalogRow* pr : packItems) {
-                char b[160]{};
+                char b[256]{};
                 _snprintf_s(
                     b, sizeof(b), _TRUNCATE,
                     "%s %s (%s)##pk_go_%s",
@@ -1185,10 +1319,12 @@ void RenderCatalogTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics& 
         bool anyCmpBtn = false;
         if (ctx.selected_is_mod && !ctx.selected_item_id.empty()) {
             if (ChipButton(ui, ru ? "Выбранную -> A##cmp_sa" : "Selected -> A##cmp_sa", false)) {
+                if (g_ui.compareIdB == ctx.selected_item_id) g_ui.compareIdB.clear();
                 g_ui.compareIdA = ctx.selected_item_id;
             }
             ui.same_line(0.0f, m.sp_med);
             if (ChipButton(ui, ru ? "Выбранную -> B##cmp_sb" : "Selected -> B##cmp_sb", false)) {
+                if (g_ui.compareIdA == ctx.selected_item_id) g_ui.compareIdA.clear();
                 g_ui.compareIdB = ctx.selected_item_id;
             }
             anyCmpBtn = true;
@@ -1230,10 +1366,11 @@ void RenderCatalogTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics& 
                 diff > 0.0 ? "+" : "",
                 (a && b) ? FmtCr(diff).c_str() : "-"
             );
+            if (a && b) RenderSwapQuote(ctx, *a, *b);
             ui.text_colored(
                 &kColWhite,
-                ru ? "Тест-драйв: %s vs %s  |  Возврат: +%s vs +%s"
-                   : "Test Drive: %s vs %s  |  Sell refund: +%s vs +%s",
+                ru ? "Тест-драйв: %s vs %s  |  Оценка продажи: %s vs %s"
+                   : "Test drive: %s vs %s  |  Est. resale: %s vs %s",
                 (a && a->td_fee > 0.0) ? FmtCr(a->td_fee).c_str() : "-",
                 (b && b->td_fee > 0.0) ? FmtCr(b->td_fee).c_str() : "-",
                 (a && a->sell_refund > 0.0) ? FmtCr(a->sell_refund).c_str() : "-",
@@ -1272,24 +1409,221 @@ void RenderCatalogTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics& 
     }
 }
 
+void RenderPlanTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics& m) {
+    const ImGuiApi& ui = ctx.imgui;
+    const bool ru = ctx.use_ru;
+    const auto& plan = ctx.plan;
+    if (!ctx.prefs_available) return;
+    const auto report = BuildPlanReport(plan, ctx.catalog, ctx.credits);
+    const bool canOpen = ctx.can_select_shop_item && ctx.on_select_shop_item;
+    ui.text_colored(&kColCyan, ru ? "План закупок  %zu/%zu   |   Баланс: %s кр   |   Бюджет: %s кр"
+                                  : "Purchase plan  %zu/%zu   |   Balance: %s cr   |   Budget: %s cr",
+                    plan.item_ids.size(), profile::kMaxPlanItems, FmtCr(ctx.credits).c_str(), FmtCr(report.budget).c_str());
+    ui.text_colored(&kColMuted, "%s", ru ? "Только расчёт по ценам магазина. Резерв не блокирует деньги. Зачёт тест-драйва не учтён."
+                                          : "Shop quotes only. The reserve does not lock funds. Test drive credits are not included.");
+
+    ui.text_colored(&kColWhite, ru ? "Резерв: %s кр" : "Reserve: %s cr", FmtCr(plan.reserve).c_str());
+    auto reserveButton = [&](const char* label, int value, bool preset) {
+        ui.same_line(0.0f, m.sp_small);
+        if (ChipButton(ui, label, preset && value == plan.reserve) && value != plan.reserve) {
+            auto updated = plan;
+            updated.reserve = value;
+            SavePlan(ctx, updated);
+        }
+    };
+    reserveButton("0##res0", 0, true);
+    reserveButton("10k##res10", 10000, true);
+    reserveButton("25k##res25", 25000, true);
+    reserveButton("50k##res50", 50000, true);
+    reserveButton("100k##res100", 100000, true);
+    reserveButton("250k##res250", 250000, true);
+    reserveButton("-5k##res_minus", (std::max)(0, plan.reserve - 5000), false);
+    reserveButton("+5k##res_plus", (std::min)(profile::kMaxPlanReserve, plan.reserve + 5000), false);
+
+    const bool priority = ChipButton(ui, ru ? "По приоритету##order_priority" : "Priority##order_priority", !plan.cheapest_first);
+    ui.same_line(0.0f, m.sp_small);
+    const bool cheap = ChipButton(ui, ru ? "Сначала дешёвые##order_cheapest" : "Cheapest first##order_cheapest", plan.cheapest_first);
+    if ((priority && plan.cheapest_first) || (cheap && !plan.cheapest_first)) {
+        auto updated = plan;
+        updated.cheapest_first = cheap;
+        SavePlan(ctx, updated);
+    }
+    ui.same_line(0.0f, m.sp_med);
+    if (ChipButton(ui, ru ? "+ Из избранного##plan_favs" : "+ From favorites##plan_favs", false)) AddPlanBatch(ctx, {});
+    ui.same_line(0.0f, m.sp_small);
+    if (ChipButton(ui, ru ? "В каталог##plan_catalog" : "Catalog##plan_catalog", false)) SetEconomyActiveTab(1);
+
+    if (plan.item_ids.empty()) {
+        ui.text_colored(&kColGold, "%s", ru ? "Начните с «+План» в каталоге или добавьте недостающие позиции из комплекта."
+                                            : "Use +Plan in the catalog, add missing pack items, or start with your favorites.");
+        return;
+    }
+
+    ui.text_colored(report.shortfall > 0.0 ? &kColGold : &kColGreen,
+                    ru ? "К оплате: %s кр   |   Не хватает с учётом резерва: %s кр"
+                       : "To buy: %s cr   |   Shortfall including reserve: %s cr",
+                    FmtCr(report.due).c_str(), FmtCr(std::ceil(report.shortfall)).c_str());
+    ui.text_colored(&kColWhite,
+                    ru ? "Сейчас: %zu из %zu за %s кр   |   Останется на счету: %s кр"
+                       : "Ready: %zu of %zu for %s cr   |   Balance after: %s cr",
+                    report.ready, report.pending, FmtCr(report.ready_cost).c_str(), FmtCr(ctx.credits - report.ready_cost).c_str());
+    if (report.missing) {
+        ui.text_colored(&kColYellow, ru ? "Нет цены или мода: %zu. Эти позиции не входят в расчёт."
+                                       : "Missing mod or price: %zu. Excluded from totals.", report.missing);
+    }
+    ui.text_colored(&kColMuted, "%s", ru ? "[OK] — входит в бюджет. Дорогие позиции пропускаются. Нажмите название для просмотра."
+                                         : "[OK] fits the remaining budget. Unaffordable items are skipped. Click a name to inspect.");
+
+    if (g_ui.clearPlanArmed) {
+        if (ChipButton(ui, ru ? "Отмена##plan_cancel" : "Cancel##plan_cancel", false)) g_ui.clearPlanArmed = false;
+        ui.same_line(0.0f, m.sp_wide);
+        if (StyledButton(ui, ru ? "Да, убрать весь список##plan_confirm" : "Yes, remove all items##plan_confirm",
+                         PackCol(146, 52, 48), PackCol(174, 65, 60), PackCol(116, 45, 40))) {
+            auto updated = plan;
+            updated.item_ids.clear();
+            SavePlan(ctx, updated);
+        }
+    } else {
+        ui.begin_disabled(!canOpen || !report.next);
+        if (ChipButton(ui, ru ? "Показать первую [OK]##plan_next" : "Show first [OK]##plan_next", false) && canOpen && report.next) {
+            ctx.on_select_shop_item(ctx.user, report.next->id, report.next->cat);
+        }
+        ui.end_disabled();
+        ui.same_line(0.0f, m.sp_med);
+        ui.begin_disabled(!report.owned);
+        if (ChipButton(ui, ru ? "Убрать купленное##plan_prune" : "Remove owned##plan_prune", false) && report.owned) {
+            auto updated = plan;
+            auto& ids = updated.item_ids;
+            ids.erase(std::remove_if(ids.begin(), ids.end(), [&](const auto& id) {
+                const auto* row = FindRowById(ctx.catalog, id);
+                return row && row->is_owned;
+            }), ids.end());
+            SavePlan(ctx, updated);
+        }
+        ui.end_disabled();
+        ui.same_line(0.0f, m.sp_med);
+        if (ChipButton(ui, ru ? "Очистить список##plan_clear" : "Clear list##plan_clear", false)) g_ui.clearPlanArmed = true;
+    }
+
+    const bool hasChild = ui.begin_child && ui.end_child;
+    const Vec2 listSize{0.0f, m.plan_list_y};
+    if (!hasChild || ui.begin_child("##dtme_plan_list", &listSize, kChildFlagsBorders, 0)) {
+        const float goalW = MeasureBtnW(ui, ru ? "Цель" : "Goal", m);
+        for (const PlanLine& line : report.lines) {
+            const auto& id = plan.item_ids[line.priority];
+            const CatalogRow* item = line.item;
+            const bool paid = line.status == PlanStatus::Ready || line.status == PlanStatus::Later;
+            if (ChipButton(ui, ("X##drop_" + id).c_str(), false)) {
+                auto updated = plan;
+                updated.item_ids.erase(updated.item_ids.begin() + static_cast<ptrdiff_t>(line.priority));
+                SavePlan(ctx, updated);
+            }
+            if (ui.is_item_hovered(kHoveredAllowDis)) ui.set_tooltip("%s", ru ? "Убрать из плана" : "Remove from plan");
+            if (!plan.cheapest_first) {
+                ui.same_line(0.0f, m.sp_small);
+                ui.begin_disabled(line.priority == 0);
+                if (ChipButton(ui, ("^##first_" + id).c_str(), false) && line.priority > 0) {
+                    auto updated = plan;
+                    auto first = updated.item_ids.begin();
+                    auto selected = first + static_cast<ptrdiff_t>(line.priority);
+                    std::rotate(first, selected, selected + 1);
+                    SavePlan(ctx, updated);
+                }
+                ui.end_disabled();
+                if (ui.is_item_hovered(kHoveredAllowDis)) ui.set_tooltip("%s", ru ? "Переместить в начало" : "Move to top");
+            }
+            ui.same_line(0.0f, m.sp_small);
+            const bool goal = ctx.goal_item_id == id;
+            const std::string goalLabel = std::string(ru ? "Цель" : "Goal") + "##target_" + id;
+            ui.begin_disabled(!paid && !goal);
+            if (ChipButton(ui, goalLabel.c_str(), goal, goalW) && (paid || goal) && ctx.on_set_goal) {
+                PreferenceResult(ctx.on_set_goal(ctx.user, goal ? std::string{} : id));
+            }
+            ui.end_disabled();
+            ui.same_line(0.0f, m.sp_small);
+            const char* tag = "";
+            switch (line.status) {
+                case PlanStatus::Missing: tag = ru ? "[НЕТ]" : "[N/A]"; break;
+                case PlanStatus::Owned:   tag = ru ? "[КУПЛЕНО]" : "[OWNED]"; break;
+                case PlanStatus::Free:    tag = ru ? "[БЕСПЛ.]" : "[FREE]"; break;
+                case PlanStatus::Ready:   tag = "[OK]"; break;
+                case PlanStatus::Later:   tag = ru ? "[ПОЗЖЕ]" : "[LATER]"; break;
+            }
+            std::string label = std::string(tag) + " ";
+            if (paid) label += FmtCr(item->shop_price) + (ru ? " кр  |  " : " cr  |  ");
+            label += TruncUtf8(item ? item->display_name : id, 56) + "##view_" + id;
+            ui.begin_disabled(!item || !canOpen);
+            const uint32_t color = ctx.selected_item_id == id ? PackCol(38, 120, 164) :
+                (line.status == PlanStatus::Ready ? PackCol(36, 104, 78) : PackCol(44, 52, 66));
+            if (StyledButton(ui, label.c_str(), color, PackCol(54, 125, 156), PackCol(34, 86, 110), -1.0f) && item && canOpen) {
+                ctx.on_select_shop_item(ctx.user, id, item->cat);
+            }
+            ui.end_disabled();
+            if (ui.is_item_hovered(kHoveredAllowDis)) ui.set_tooltip("%s", item ? item->display_name.c_str() : id.c_str());
+        }
+    }
+    if (hasChild) ui.end_child();
+}
+
 void RenderHistoryTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics& m) {
     const ImGuiApi& ui = ctx.imgui;
     const bool ru = ctx.use_ru;
     const bool hasChild = (ui.begin_child && ui.end_child);
 
-    if (ChipButton(ui, ru ? "Все##hf0" : "All##hf0", g_ui.historyFilter == 0)) g_ui.historyFilter = 0;
+    if (!ctx.history_available) {
+        ui.text_colored(&kColYellow, "%s", ru ? "Журнал недоступен. Проверьте mod_economy_history.toml." : "History unavailable. Check mod_economy_history.toml.");
+        return;
+    }
+    auto& filter = g_ui.historyFilter;
+    using Kind = profile::HistoryFilter::Kind;
+    if (ChipButton(ui, ru ? "Все##hf0" : "All##hf0", filter.kind == Kind::All)) filter.kind = Kind::All;
     ui.same_line(0.0f, m.sp_small);
-    if (ChipButton(ui, ru ? "Покупки##hf1" : "Purchases##hf1", g_ui.historyFilter == 1)) g_ui.historyFilter = 1;
+    if (ChipButton(ui, ru ? "Покупки##hf1" : "Purchases##hf1", filter.kind == Kind::Purchases)) filter.kind = Kind::Purchases;
     ui.same_line(0.0f, m.sp_small);
-    if (ChipButton(ui, ru ? "Продажи##hf2" : "Sales##hf2", g_ui.historyFilter == 2)) g_ui.historyFilter = 2;
+    if (ChipButton(ui, ru ? "Продажи##hf2" : "Sales##hf2", filter.kind == Kind::Sales)) filter.kind = Kind::Sales;
     ui.same_line(0.0f, m.sp_small);
-    if (ChipButton(ui, ru ? "Тест-драйвы##hf3" : "Test Drives##hf3", g_ui.historyFilter == 3)) g_ui.historyFilter = 3;
+    if (ChipButton(ui, ru ? "Тест-драйвы##hf3" : "Test drives##hf3", filter.kind == Kind::TestDrives)) filter.kind = Kind::TestDrives;
+    ui.same_line(0.0f, m.sp_med);
+    if (ChipButton(ui, ru ? "Сбросить##hf_reset" : "Reset##hf_reset", false)) filter = {};
 
-    const profile::HistorySummary& s = ctx.history_summary;
+    if (ChipButton(ui, ru ? "Все режимы##hc0" : "All modes##hc0", filter.context.empty())) filter.context.clear();
+    ui.same_line(0.0f, m.sp_small);
+    if (ChipButton(ui, ru ? "Один##hc1" : "Solo##hc1", filter.context == "SP")) filter.context = "SP";
+    ui.same_line(0.0f, m.sp_small);
+    if (ChipButton(ui, ru ? "Хост##hc2" : "Host##hc2", filter.context == "Host")) filter.context = "Host";
+    ui.same_line(0.0f, m.sp_small);
+    if (ChipButton(ui, ru ? "Гость##hc3" : "Guest##hc3", filter.context == "Co-op")) filter.context = "Co-op";
+    ui.same_line(0.0f, m.sp_med);
+    const bool hasSelection = ctx.selected_is_mod && !ctx.selected_item_id.empty();
+    ui.begin_disabled(!hasSelection);
+    if (ChipButton(ui, ru ? "Выбранная модель##hf_item" : "Selected item##hf_item", hasSelection && filter.item_id == ctx.selected_item_id) && hasSelection) {
+        filter.item_id = (filter.item_id == ctx.selected_item_id) ? std::string{} : ctx.selected_item_id;
+    }
+    ui.end_disabled();
+    if (!filter.item_id.empty()) {
+        const auto* row = FindRowById(ctx.catalog, filter.item_id);
+        ui.same_line(0.0f, m.sp_small);
+        const std::string label = TruncUtf8(row ? row->display_name : filter.item_id, 30) + "  X##hf_clear_item";
+        if (ChipButton(ui, label.c_str(), true)) filter.item_id.clear();
+    }
+
+    profile::HistorySummary s{};
+    std::vector<const profile::HistoryEntry*> visible;
+    visible.reserve(ctx.history.size());
+    for (auto it = ctx.history.rbegin(); it != ctx.history.rend(); ++it) {
+        if (filter.Matches(*it)) {
+            s.Add(*it);
+            visible.push_back(&*it);
+        }
+    }
+    ui.text_colored(s.Net() >= 0.0 ? &kColGreen : &kColGold,
+                    ru ? "Операции: %zu из %zu   |   Изменение баланса по выборке: %s%s кр"
+                       : "Transactions: %zu of %zu   |   Net change for selection: %s%s cr",
+                    visible.size(), ctx.history.size(), s.Net() > 0 ? "+" : "", FmtCr(s.Net()).c_str());
     ui.text_colored(
         &kColCyan,
-        ru ? "Покупки (%zu): -%s кр | Продажи (%zu): +%s кр | Аренда (%zu): -%s кр (зачтено +%s)"
-           : "Buys (%zu): -%s cr | Sells (%zu): +%s cr | Test Drives (%zu): -%s cr (credited +%s)",
+        ru ? "Покупки (%zu): -%s кр | Продажи (%zu): +%s кр | Тесты (%zu): -%s кр (зачёт %s)"
+           : "Buys (%zu): -%s cr | Sells (%zu): +%s cr | Test drives (%zu): -%s cr (credit %s)",
         s.buy_count, FmtCr(s.total_spent).c_str(),
         s.sell_count, FmtCr(s.total_refunded).c_str(),
         s.td_count, FmtCr(s.total_td_fees).c_str(), FmtCr(s.total_td_credited).c_str()
@@ -1302,12 +1636,8 @@ void RenderHistoryTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics& 
     }
 
     if (histChildVis) {
-    size_t shown = 0;
-    for (auto it = ctx.history.rbegin(); it != ctx.history.rend(); ++it) {
-        const profile::HistoryEntry& e = *it;
-        if (g_ui.historyFilter == 1 && e.kind != profile::HistoryKind::Buy && e.kind != profile::HistoryKind::BuyWithTdCredit) continue;
-        if (g_ui.historyFilter == 2 && e.kind != profile::HistoryKind::Sell) continue;
-        if (g_ui.historyFilter == 3 && e.kind != profile::HistoryKind::TestDrive) continue;
+    for (const auto* entry : visible) {
+        const profile::HistoryEntry& e = *entry;
 
         const char* kindTxt = "";
         const Vec4* col = &kColWhite;
@@ -1344,16 +1674,12 @@ void RenderHistoryTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics& 
             e.context.c_str()
         );
         ui.text_colored(col, "%s", line);
-        ++shown;
     }
 
-    if (shown == 0) {
-        ui.text_colored(
-            &kColMuted,
-            "%s",
-            ru ? "Записей пока нет. Журнал записывает все покупки, продажи и тест-драйвы начиная с v1.2.0."
-               : "No records yet. History logs all purchases, sales, and Test Drives starting from v1.2.0."
-        );
+    if (visible.empty()) {
+        ui.text_colored(&kColMuted, "%s", ctx.history.empty()
+            ? (ru ? "Покупки, продажи и тест-драйвы появятся здесь." : "Purchases, sales and test drives will appear here.")
+            : (ru ? "По этим фильтрам операций нет." : "No transactions match these filters."));
     }
     } // histChildVis
 
@@ -1402,12 +1728,12 @@ void RenderPortfolioTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics
                 FmtCr(price).c_str(),
                 FmtCr(rem).c_str()
             );
-            ui.same_line(0.0f, m.sp_med);
-            if (ChipButton(ui, ru ? "Снять цель##clr_gl" : "Clear Goal##clr_gl", false)) {
-                if (ctx.on_set_goal) {
-                    ctx.on_set_goal(ctx.user, std::string());
-                }
-            }
+        } else {
+            ui.text_colored(&kColYellow, ru ? "Цель недоступна: %s" : "Goal unavailable: %s", TruncUtf8(ctx.goal_item_id, 42).c_str());
+        }
+        ui.same_line(0.0f, m.sp_med);
+        if (ChipButton(ui, ru ? "Снять цель##clr_gl" : "Clear Goal##clr_gl", false) && ctx.on_set_goal) {
+            PreferenceResult(ctx.on_set_goal(ctx.user, std::string()));
         }
     }
 
@@ -1439,7 +1765,7 @@ void RenderPortfolioTab(const EconomyPanelContext& ctx, const PanelLayoutMetrics
 
     // 3. Mod Health & Co-op Status
     const features::RuntimeStatusSnapshot& st = ctx.status;
-    ui.text_colored(&kColCyan, "%s", ru ? "Диагностика состояния мода (v1.2.5):" : "Mod Economy Health (v1.2.5):");
+    ui.text_colored(&kColCyan, "%s", ru ? "Диагностика состояния мода (v1.3.0):" : "Mod Economy Health (v1.3.0):");
     ui.text_colored(
         &kColWhite,
         "AOB: Core=13/13 | Co-op=%s | Sync=%s | Feat=%s | v1.2 UI=%s | Cont=%s",
@@ -1573,7 +1899,7 @@ PanelLayoutMetrics ComputeEconomyPanelLayout(const PanelLayoutInput& in) {
     const float maxPanelH = (std::max)(220.0f, dispH - m.panel_top_y - bottomMargin);
 
     // Ideal vertical layout fits: Header + Presets + 9 Settings rows + Preview header + 4 Preview lines + Action row + Feedback
-    const float headerRows = m.header_wrap ? 2.0f : 1.0f;
+    const float headerRows = (m.header_wrap ? 2.0f : 1.0f) + (in.has_notice ? 1.0f : 0.0f);
     const float presetsRows = m.presets_wrap ? 2.0f : 1.0f;
     const float idealPreviewH = 4.25f * m.text_row_h + m.win_pad_y * 2.0f;
     const float topOverheadH = m.row_h * (headerRows + presetsRows) + m.win_pad_y * 2.0f;
@@ -1610,9 +1936,13 @@ PanelLayoutMetrics ComputeEconomyPanelLayout(const PanelLayoutInput& in) {
     const float estCatalogAvailH = freeForPackAndList - (in.pack_picker_open ? (m.pack_picker_h + m.item_sp_y) : 0.0f);
     m.catalog_list_y = (estCatalogAvailH >= minListBtnH) ? -catalogReserveH : minListBtnH;
 
-    // History tab: Header + Filter row + Summary line + History List + Footer line
+    // Plan: reserve, ordering, actions and up to six lines of status including missing mods.
+    const float estPlanAvailH = m.panel_h - m.row_h * (headerRows + 3.0f) - 6.0f * m.text_row_h - m.win_pad_y * 2.0f;
+    m.plan_list_y = estPlanAvailH >= minListBtnH ? 0.0f : minListBtnH;
+
+    // History: two filter rows, two summary lines and a footer.
     const float historyReserveH = std::round(m.text_row_h + m.item_sp_y * 0.75f);
-    const float estHistoryAvailH = m.panel_h - (m.row_h * (headerRows + 1.0f) + m.text_row_h + m.win_pad_y * 2.0f) - historyReserveH;
+    const float estHistoryAvailH = m.panel_h - (m.row_h * (headerRows + 2.0f) + 2.0f * m.text_row_h + m.win_pad_y * 2.0f) - historyReserveH;
     m.history_list_y = (estHistoryAvailH >= minListTxtH) ? -historyReserveH : minListTxtH;
 
     // Portfolio tab: Header + ~12 text lines/sections + Auto-priced List + optional Feedback line
@@ -1628,10 +1958,13 @@ bool IsEconomyPanelOpen() {
 
 void SetEconomyPanelOpen(bool open) {
     g_ui.open = open;
+    if (!open) g_ui.clearPlanArmed = false;
 }
 
 void SetEconomyActiveTab(int tab) {
-    g_ui.activeTab = (tab >= 0 && tab <= 3) ? tab : 0;
+    g_ui.clearPlanArmed = false;
+    g_ui.notice = Notice::None;
+    g_ui.activeTab = (tab >= 0 && tab <= 4) ? tab : 0;
 }
 
 void ResetUiState() {
@@ -1684,14 +2017,14 @@ void RenderEconomyPanelToggleAndWindow(const EconomyPanelContext& ctx) {
                             ctx.containers.active_containers, ctx.containers.max_containers);
             } else {
                 _snprintf_s(btnLbl, sizeof(btnLbl), _TRUNCATE, "%s",
-                            ru ? "Экономика v1.2.5##dtme_tgl" : "Mod Economy v1.2.5##dtme_tgl");
+                            ru ? "Экономика v1.3.0##dtme_tgl" : "Mod Economy v1.3.0##dtme_tgl");
             }
             const uint32_t colN = hasCfgIssue ? PackCol(184, 118, 20, 245)
                                               : (contFull ? PackCol(168, 46, 46, 240)
                                                           : (g_ui.open ? PackCol(42, 134, 178, 245) : PackCol(32, 92, 128, 235)));
             const uint32_t colH = hasCfgIssue ? PackCol(214, 142, 32, 255) : PackCol(56, 158, 206, 250);
             if (StyledButton(ui, btnLbl, colN, colH, PackCol(24, 78, 108, 255))) {
-                g_ui.open = !g_ui.open;
+                SetEconomyPanelOpen(!g_ui.open);
                 if (g_ui.open) {
                     if (ctx.full_data_populated) {
                         SyncDraftFromContext(ctx, false);
@@ -1703,8 +2036,8 @@ void RenderEconomyPanelToggleAndWindow(const EconomyPanelContext& ctx) {
             if (ui.is_item_hovered(kHoveredAllowDis)) {
                 ui.set_tooltip(
                     "%s",
-                    ru ? "Открыть панель Dirt Town: Mod Economy (настройки, каталог, сравнение, история, портфель)"
-                       : "Open Dirt Town: Mod Economy panel (settings, catalog, compare, history, portfolio)"
+                    ru ? "Открыть панель Dirt Town: Mod Economy (настройки, каталог, план, история, портфель)"
+                       : "Open Dirt Town: Mod Economy panel (settings, catalog, plan, history, portfolio)"
                 );
             }
         }
@@ -1717,11 +2050,12 @@ void RenderEconomyPanelToggleAndWindow(const EconomyPanelContext& ctx) {
     }
 
     // 2. Measure real rendered text widths in current font & language so zero controls clip
-    const float titleW = MeasureText(ui, "Dirt Town: Mod Economy v1.2.5", fontH).x;
+    const float titleW = MeasureText(ui, "Dirt Town: Mod Economy v1.3.0", fontH).x;
     const float headerRowW =
         titleW + probeM.sp_wide +
         MeasureBtnW(ui, ru ? "Настройки" : "Settings", probeM) + probeM.sp_small +
         MeasureBtnW(ui, ru ? "Каталог" : "Catalog", probeM) + probeM.sp_small +
+        MeasureBtnW(ui, ru ? "План" : "Plan", probeM) + probeM.sp_small +
         MeasureBtnW(ui, ru ? "История" : "History", probeM) + probeM.sp_small +
         MeasureBtnW(ui, ru ? "Портфель" : "Portfolio", probeM) + probeM.sp_wide +
         MeasureBtnW(ui, " X ", probeM);
@@ -1877,6 +2211,7 @@ void RenderEconomyPanelToggleAndWindow(const EconomyPanelContext& ctx) {
     layoutIn.presets_row_w = presetsRowW;
     layoutIn.has_config_banner = hasCfgIssue;
     layoutIn.pack_picker_open = g_ui.packPickerOpen;
+    layoutIn.has_notice = !ctx.prefs_available || g_ui.notice != Notice::None;
     const PanelLayoutMetrics layout = ComputeEconomyPanelLayout(layoutIn);
 
     const bool viewportOrFontChanged =
@@ -1907,35 +2242,30 @@ void RenderEconomyPanelToggleAndWindow(const EconomyPanelContext& ctx) {
 
     if (ui.begin("##dtme_economy_main_panel", nullptr, kMainPanelFlags)) {
         // Header + tabs + close button (on cramped viewports, keep X beside title and wrap tabs to line 2)
-        ui.text_colored(&kColCyan, "%s", "Dirt Town: Mod Economy v1.2.5");
-        if (layout.header_wrap) {
+        ui.text_colored(&kColCyan, "%s", "Dirt Town: Mod Economy v1.3.0");
+        auto closeButton = [&]() {
             ui.same_line(0.0f, layout.sp_wide);
             if (StyledButton(ui, " X ##dtme_close", PackCol(150, 44, 44, 235), PackCol(186, 58, 58, 250), PackCol(118, 32, 32, 255))) {
-                g_ui.open = false;
+                SetEconomyPanelOpen(false);
             }
-            if (ChipButton(ui, ru ? "Настройки##tab0" : "Settings##tab0", g_ui.activeTab == 0)) g_ui.activeTab = 0;
-            ui.same_line(0.0f, layout.sp_small);
-            if (ChipButton(ui, ru ? "Каталог##tab1" : "Catalog##tab1", g_ui.activeTab == 1)) g_ui.activeTab = 1;
-            ui.same_line(0.0f, layout.sp_small);
-            if (ChipButton(ui, ru ? "История##tab2" : "History##tab2", g_ui.activeTab == 2)) g_ui.activeTab = 2;
-            ui.same_line(0.0f, layout.sp_small);
-            if (ChipButton(ui, ru ? "Портфель##tab3" : "Portfolio##tab3", g_ui.activeTab == 3)) g_ui.activeTab = 3;
-        } else {
-            ui.same_line(0.0f, layout.sp_wide);
-            if (ChipButton(ui, ru ? "Настройки##tab0" : "Settings##tab0", g_ui.activeTab == 0)) g_ui.activeTab = 0;
-            ui.same_line(0.0f, layout.sp_small);
-            if (ChipButton(ui, ru ? "Каталог##tab1" : "Catalog##tab1", g_ui.activeTab == 1)) g_ui.activeTab = 1;
-            ui.same_line(0.0f, layout.sp_small);
-            if (ChipButton(ui, ru ? "История##tab2" : "History##tab2", g_ui.activeTab == 2)) g_ui.activeTab = 2;
-            ui.same_line(0.0f, layout.sp_small);
-            if (ChipButton(ui, ru ? "Портфель##tab3" : "Portfolio##tab3", g_ui.activeTab == 3)) g_ui.activeTab = 3;
-            ui.same_line(0.0f, layout.sp_wide);
-            if (StyledButton(ui, " X ##dtme_close", PackCol(150, 44, 44, 235), PackCol(186, 58, 58, 250), PackCol(118, 32, 32, 255))) {
-                g_ui.open = false;
-            }
-        }
+        };
+        if (layout.header_wrap) closeButton();
+        else ui.same_line(0.0f, layout.sp_wide);
+        if (ChipButton(ui, ru ? "Настройки##tab0" : "Settings##tab0", g_ui.activeTab == 0)) SetEconomyActiveTab(0);
+        ui.same_line(0.0f, layout.sp_small);
+        if (ChipButton(ui, ru ? "Каталог##tab1" : "Catalog##tab1", g_ui.activeTab == 1)) SetEconomyActiveTab(1);
+        ui.same_line(0.0f, layout.sp_small);
+        if (ChipButton(ui, ru ? "План##tab4" : "Plan##tab4", g_ui.activeTab == 4)) SetEconomyActiveTab(4);
+        ui.same_line(0.0f, layout.sp_small);
+        if (ChipButton(ui, ru ? "История##tab2" : "History##tab2", g_ui.activeTab == 2)) SetEconomyActiveTab(2);
+        ui.same_line(0.0f, layout.sp_small);
+        if (ChipButton(ui, ru ? "Портфель##tab3" : "Portfolio##tab3", g_ui.activeTab == 3)) SetEconomyActiveTab(3);
+        if (!layout.header_wrap) closeButton();
+        RenderPreferenceNotice(ctx, layout);
 
-        if (g_ui.activeTab == 0) {
+        if (g_ui.activeTab == 4) {
+            RenderPlanTab(ctx, layout);
+        } else if (g_ui.activeTab == 0) {
             RenderSettingsTab(ctx, layout, valColX);
         } else if (g_ui.activeTab == 1) {
             RenderCatalogTab(ctx, layout);

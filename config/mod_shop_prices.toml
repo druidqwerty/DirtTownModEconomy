@@ -1,6 +1,6 @@
 # ==============================================================================
 # Dirt Town Mod Economy — Balanced Shop Prices & Taglines
-# Covers all 62 supported Steam Workshop mods (276 items) for AppID 5275590.
+# Covers all 62 supported Steam Workshop mods (279 items) for AppID 5275590.
 # Place overrides in mod_shop_prices.local.toml (same folder) to customize
 # individual prices or settings without losing defaults on updates.
 # Encoding: UTF-8 without BOM.
@@ -492,13 +492,18 @@ tagline = "30 m flagship spreader beam with 8 hooks. Handles the longest decks a
 tagline_ru = "Флагманская траверса 30 м на 8 крюков. Подходит для самых длинных плит и пролётов 36 м."
 
 # ------------------------------------------------------------------------------
-# Volvo L350H Wheel loader ORIGINAL (Workshop 3857389546) — 6 items
+# Volvo L350H Wheel loader ORIGINAL (Workshop 3857389546) — 7 items
 # ------------------------------------------------------------------------------
 
 [volvo_l350h]
 price = 270000.0
 tagline = "Iconic heavy wheel loader, 572 kW. Strong breakout force for quarry loading and stockpiles."
 tagline_ru = "Знаменитый тяжёлый погрузчик Volvo L350H, 572 кВт. Мощное усилие отрыва для карьеров и отвалов."
+
+[volvo_l350h_classic]
+price = 270000.0
+tagline = "Volvo L350H Classic (V76), 55 t, 572 kW. A heavy wheel loader for filling trucks and building stockpiles."
+tagline_ru = "Volvo L350H Classic (V76), 55 т, 572 кВт. Тяжёлый фронтальный погрузчик для загрузки самосвалов и формирования штабелей."
 
 [l350h_pallet_forks]
 price = 8500.0
@@ -904,12 +909,22 @@ price = 95000.0
 tagline = "11.5 t 6x4 tipping dump truck, 180 kW, 80 km/h. Road-fast tandem hauler with rock bed and rear tow pin."
 tagline_ru = "Самосвал 6x4, 11.5 т, 180 кВт, 80 км/ч. Быстрый трёхосный дорожный самосвал с кузовом и задней сцепкой."
 
-# === Liebherr Pack: R 956, R 938, R 936, R 914, Long Reach (Workshop 3856661761) ===
+# === Liebherr Pack: R 956, R 938, R 936, R 924, R 920, R 914, Long Reach (Workshop 3856661761) ===
 
 [liebherr_r914]
 price = 165000.0
 tagline = "20.8 t compact crawler excavator Liebherr R 914, 165 kW, 13.3 km/h. 835 kN track drive, 2.75 m backfill blade, and S70 coupler."
 tagline_ru = "Компактный гусеничный экскаватор Liebherr R 914, 20.8 т, 165 кВт, 13.3 км/ч. Тяга 835 кН, отвал 2.75 м и быстросъём S70."
+
+[liebherr_r920]
+price = 180000.0
+tagline = "Liebherr R 920 Compact, 27.8 t, 201 kW. A two-piece boom and backfill blade for trench work in tight spaces."
+tagline_ru = "Liebherr R 920 Compact, 27,8 т, 201 кВт. Составная стрела и отвал для рытья и засыпки траншей в тесных условиях."
+
+[liebherr_r924]
+price = 190000.0
+tagline = "Liebherr R 924 Litronic, 30.5 t, 236 kW. A one-piece boom and long crawler undercarriage for stable digging."
+tagline_ru = "Liebherr R 924 Litronic, 30,5 т, 236 кВт. Моноблочная стрела и удлинённая гусеничная база для устойчивой работы при копании."
 
 [pelle_jaune]
 price = 195000.0

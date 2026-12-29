@@ -7,7 +7,7 @@ Works on Python 3.10+ without requiring third-party packages:
   - UTF-8 without BOM
   - No duplicate sections or duplicate keys
   - Strict string escaping & no control characters
-  - Exact coverage of all subscribed Workshop mod.toml [[item]] entries + catalog parity (62 mods / 276 items)
+  - Exact coverage of all subscribed Workshop mod.toml [[item]] entries + catalog parity (62 mods / 279 items)
   - Price family monotonicity & equality rules
 """
 
@@ -26,7 +26,7 @@ DEFAULT_CONFIG = PROJECT_ROOT / "config" / "mod_shop_prices.toml"
 DEFAULT_WORKSHOP = Path(r"G:\Steam\steamapps\workshop\content\5275590")
 
 EXPECTED_MOD_COUNT = 62
-EXPECTED_ITEM_COUNT = 276
+EXPECTED_ITEM_COUNT = 279
 
 # Supported public Workshop items kept in mod_shop_prices.toml even when unsubscribed locally
 # (still present in public Workshop Collection 3863798859 for other players).
@@ -485,9 +485,10 @@ def main() -> int:
 
     # v1.1.1+ packs
     check_lt("Liebherr excavators R 914..R 956 Polypes", [
-        "liebherr_r914", "pelle_jaune", "liebherr_r938", "pelle_longue_jaune",
-        "liebherr_r956", "r956_long_reach", "r956_grappin",
+        "liebherr_r914", "liebherr_r920", "liebherr_r924", "pelle_jaune",
+        "liebherr_r938", "pelle_longue_jaune", "liebherr_r956", "r956_long_reach", "r956_grappin",
     ])
+    check_eq("Volvo L350H == Classic", ["volvo_l350h", "volvo_l350h_classic"])
     check_lt("Volvo L350H attachments forks < smooth < rock < high_tip < screen", [
         "l350h_pallet_forks", "l350h_smooth", "l350h_rock",
         "volvo_l350h_high_tip_bucket", "l350h_screen",

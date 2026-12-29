@@ -1,152 +1,121 @@
-========================================================================
-Dirt Town: Mod Economy v1.2.5 — Installation & Configuration Guide
-========================================================================
+Dirt Town: Mod Economy v1.3.0  |  Windows x64  |  EN / RU
+==========================================================
 
-[ENGLISH]
+ENGLISH
 
-REQUIRED GAME BUILD: "Staging 5" (staging5)
--------------------------------------------
-This mod REQUIRES the "staging5" test build of Dirt Town in Steam
-(0.2.0 d92831bb5c11, build 20263610013, Steam buildid 27700264)!
-How to switch to Staging 5 in Steam:
-1. In your Steam Library, right-click "Dirt Town" -> Properties...
-2. Open "Game Versions & Betas" (or "Betas").
-3. Select "staging5" — no access code is required.
-4. Wait for Steam to finish updating Dirt Town, then install the mod.
+Requirements: Steam > Dirt Town > Properties > Game Versions & Betas >
+staging5. Wait for the update to finish. Tested target: Dirt Town 0.2.0
+d92831bb5c11 (Steam build 27700264). Other game versions are not supported.
 
-What it does:
-- Makes all modded vehicles, heavy machinery, cranes, crushers, conveyors,
-  and attachments purchasable in the in-game Forward Station Shop instead
-  of spawning for free.
-- Includes hand-balanced prices and EN/RU shop descriptions for 276 mod
-  items across 62 popular Steam Workshop packs (optional Steam Workshop
-  Collection: https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859),
-  plus calibrated v4 automatic pricing for any other mods.
-- In-game 4-tab Economy Panel inside Forward Station (live settings, 1-click
-  presets, price preview, quick item overrides, .bak recovery, Quick Catalog
-  with mod-pack/status/price filters & Favorites, Mod-Pack Bundles, Side-by-Side
-  Machine Compare A vs B, 200-entry Transaction History, Savings Goal HUD, and
-  Portfolio / site container slot counter).
-- In-game Sell button for modded vehicles & attachments (80% of recorded purchase
-  price with HMAC anti-abuse), 1-minute Test Drive for modded vehicles (5% fee,
-  Buy-from-HUD + deposit credit on buy, vehicles only), and live Host -> Client
-  economy sync v2 in co-op.
-
-Install — Option 1 (Recommended — 1-Click Unified .bat Installer):
-1. Switch Dirt Town to the "staging5" branch in Steam (see above).
-2. Download DirtTownModInstaller.bat from:
+INSTALL OR UPDATE
+1. Finish any test drive, exit Dirt Town and back up your profile. Keep your
+   own overrides in mod_shop_prices.local.toml so updates cannot replace them.
+2. Use DirtTownModInstaller.bat from:
    https://github.com/druidqwerty/DirtTownModInstaller/releases/latest
-3. Run DirtTownModInstaller.bat — it verifies staging5, checks SHA-256,
-   backs up saves, installs VERSION.dll + mod_shop_prices.toml, and supports
-   clean rollback or launch repair.
+   OR use DirtTownModEconomy-v1.3.0-win64.zip from:
+   https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.3.0
+3. Manual install: verify the ZIP against SHA256SUMS.txt. In Steam > Manage >
+   Browse local files, copy BOTH VERSION.dll and mod_shop_prices.toml next to
+   dirttown.exe. Replace the previous Mod Economy pair, not an unrelated DLL.
+   The old Workshop guide is unavailable. No Steam subscription is required
+   for Mod Economy itself; get this DLL from GitHub.
 
-Install — Option 2 (Manual — GitHub Releases Archive):
-1. Switch Dirt Town to the "staging5" branch in Steam (see above).
-2. Download DirtTownModEconomy-v1.2.5-win64.zip from:
-   https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
-3. Extract BOTH VERSION.dll and mod_shop_prices.toml next to dirttown.exe.
-   (Per Dirt Town Steam Workshop rules, native .dll files are hosted on
-   GitHub Releases rather than Steam Workshop.)
+PLAY
+- Open Forward Station > Mod Economy. The catalog has 279 hand-priced items
+  from 62 optional packs. Only installed items appear. Other packs get
+  automatic prices by default. Optional vehicle collection:
+  https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859
+- Click +Plan beside a paid item, add missing items from a pack or import
+  favorites. The list holds 64 items. Set a reserve and compare Priority
+  (use ^ to move a row to the top) with Cheapest first. [OK] rows fit one
+  shared budget. Click a name to inspect it. Nothing is bought automatically.
+- Owned, free and missing items do not add to the total. Keep a missing item
+  in the plan to see it again when its pack returns. X removes a plan row;
+  it never removes a machine. Clear list asks for confirmation.
+- +AB compares two items. Choose an owned one and a paid replacement for an
+  estimate after resale. Return deployed equipment before selling. Quotes
+  use current shop prices before any test drive credit. Reserves are advisory.
+- History: filter the last 200 transactions by item, type and solo/host/guest.
+  The deposit is credited only once. Portfolio lets you clear a savings goal
+  even if the corresponding pack is no longer installed.
+- A test drive normally costs 5% for 60 seconds (vehicles and trailers only).
+  Buy during the drive for credit of the amount paid. Modded equipment can be
+  sold with confirmation, normally for 80% of its recorded price.
 
-Customization (optional):
-- Edit mod_shop_prices.toml (or create mod_shop_prices.local.toml in the
-  same folder so your overrides survive updates):
-  - price_multiplier = 1.0           (global scale, e.g. 0.5 easier, 1.5 harder)
-  - vehicle_price_percent = 100.0    (category % for vehicles/machines; 0 = free)
-  - trailer_price_percent = 100.0    (category % for trailers; 0 = free)
-  - attachment_price_percent = 100.0 (category % for attachments/tools; 0 = free)
-  - Set price = 0 or free = true on any item to make it free again.
-  - Set auto_price_unlisted = false to leave unlisted future mods free.
-  - allow_sell_mod_items = true      (in-game Sell button for modded vehicles & attachments)
-  - sell_refund_percent = 80.0       (refund % of purchase price, 0..95)
-  - allow_test_drive = true          (in-game Test Drive for unowned modded vehicles only)
-  - test_drive_duration_sec = 60     (duration in seconds, 30..600; default 60 = 1 min)
-  - test_drive_fee_percent = 5.0     (fee % of shop price, 0..50)
-  - test_drive_credit_on_buy = true  (credit paid Test Drive fee toward purchase)
-  - Set require_mod_in_coop = false on the host to allow unmodded friends to join (default: true).
-  - Or edit all settings right inside the game via the "Mod Economy" panel in Forward Station!
-  - In co-op, connected modded players automatically adopt the host's economy settings.
-  - Set language = "auto" | "en" | "ru".
-- Check dirttown_mod_economy.log next to dirttown.exe for diagnostics.
+SETTINGS AND SAVE-GUARD
+Change difficulty, prices, language, resale and test drives in Settings.
+For manual changes see the comments in mod_shop_prices.toml. The host controls
+co-op prices; plan, favorites, goal and language stay local. The plan lives in
+player/mod_economy_prefs.toml, not the game save. Back that file up before a
+downgrade: older versions do not preserve the new fields when saving.
 
-Uninstall / Save-Guard:
-- Delete VERSION.dll and mod_shop_prices.toml from the Dirt Town folder.
-- Safe to add and safe to remove on existing saves at any time: Dirt Town
-  stores purchased item IDs in player/owned.toml and cleanly ignores
-  uninstalled mod IDs without errors.
+Safe to add to and remove from existing saves. End your test drive and close
+the game. Use installer rollback or remove this mod's VERSION.dll and
+mod_shop_prices.toml. Keep player/owned.toml and your profile files. Without
+the mod, Workshop equipment goes back to the game's usual free behavior.
+If the panel is missing, check staging5 and dirttown_mod_economy.log next to
+dirttown.exe. For installation help and source:
+https://github.com/druidqwerty/DirtTownModEconomy
+
+© 2026 druidqwerty. MIT License.
 
 ------------------------------------------------------------------------
 
-[РУССКИЙ]
+РУССКИЙ
 
-ОБЯЗАТЕЛЬНОЕ ТРЕБОВАНИЕ: тестовый билд "Staging 5" (staging5)
--------------------------------------------------------------
-Для работы мода ОБЯЗАТЕЛЕН тестовый билд игры "staging5" в Steam
-(0.2.0 d92831bb5c11, билд 20263610013, Steam buildid 27700264)!
-Как установить Staging 5 через Steam:
-1. В библиотеке Steam нажмите ПКМ по «Dirt Town» -> Свойства...
-2. Откройте вкладку «Версии и бета-версии» (или «Бета-версии»).
-3. Выберите «staging5» — код доступа не требуется.
-4. Дождитесь завершения обновления игры в Steam, затем установите мод.
+Требования: Steam > Dirt Town > Свойства > Версии и бета-версии > staging5.
+Дождитесь обновления. Целевая версия: Dirt Town 0.2.0 d92831bb5c11, сборка
+Steam 27700264. Другие версии игры не поддерживаются.
 
-Что делает аддон:
-- Делает всю технику, краны, дробилки, конвейеры и навесное оборудование
-  из модов Steam Workshop платными в магазине передовой станции вместо
-  бесплатного спавна.
-- Содержит вручную сбалансированные цены и описания (EN/RU) для 276
-  позиций из 62 популярных модов Workshop (опциональная коллекция Steam
-  Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859),
-  а также калиброванный авторасчёт v4 для любых других модов.
-- Внутриигровая 4-вкладочная панель «Экономика» в передовой станции (живые
-  настройки, пресеты в 1 клик, предпросмотр формул, правка цены выбранной
-  машины, авто-бэкап .bak, Быстрый каталог с фильтрами по мод-пакам/цене и
-  Избранным, Комплекты паков, Сравнение A vs B, История на 200 операций,
-  Цель накопления в HUD, Портфель и счётчик контейнеров на карте).
-- Продажа модовой техники и обвесов из магазина за 80% от цены покупки
-  (с HMAC-защитой от абьюза), 1-минутный тест-драйв модовой техники за 5%
-  (кнопка «Купить» в HUD + зачёт 5% при покупке, без обвесов) и живая
-  синхронизация настроек от хоста (v2).
-
-Установка — Способ 1 (рекомендуемый — единый .bat-установщик в 1 клик):
-1. Переключите Dirt Town на ветку «staging5» в Steam (инструкция выше).
-2. Скачайте текстовый DirtTownModInstaller.bat с:
+УСТАНОВКА И ОБНОВЛЕНИЕ
+1. Завершите тест-драйв, закройте игру и сделайте копию профиля. Личные
+   настройки перенесите в mod_shop_prices.local.toml, чтобы сохранить их.
+2. Используйте DirtTownModInstaller.bat отсюда:
    https://github.com/druidqwerty/DirtTownModInstaller/releases/latest
-3. Запустите DirtTownModInstaller.bat — он проверит staging5, сверит SHA-256,
-   сделает бэкап сейвов, установит VERSION.dll + mod_shop_prices.toml и умеет
-   чисто откатывать изменения или чинить запуск.
+   ИЛИ скачайте DirtTownModEconomy-v1.3.0-win64.zip:
+   https://github.com/druidqwerty/DirtTownModEconomy/releases/tag/v1.3.0
+3. Вручную: сверьте архив с SHA256SUMS.txt. В Steam выберите «Управление» >
+   «Просмотреть локальные файлы». Поместите ОБА файла — VERSION.dll и
+   mod_shop_prices.toml — рядом с dirttown.exe. Заменяйте только старые файлы
+   Mod Economy, не чужую DLL. Прежняя инструкция в Мастерской недоступна.
+   Подписка для самого Mod Economy не нужна: DLL скачивается с GitHub.
 
-Установка — Способ 2 (вручную — архив с GitHub Releases):
-1. Переключите Dirt Town на ветку «staging5» в Steam (инструкция выше).
-2. Скачайте DirtTownModEconomy-v1.2.5-win64.zip с:
-   https://github.com/druidqwerty/DirtTownModEconomy/releases/latest
-3. Распакуйте ОБА файла (VERSION.dll и mod_shop_prices.toml) рядом с dirttown.exe.
-   (По правилам Steam Workshop Dirt Town нативные .dll размещаются на GitHub.)
+КАК ПОЛЬЗОВАТЬСЯ
+- На передовой станции откройте «Экономика». В прайсе 279 позиций из 62 паков.
+  В каталоге видна только установленная техника. Остальные моды по умолчанию
+  оцениваются автоматически. Необязательная коллекция техники:
+  https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859
+- Нажмите «+План» у платной модели, добавьте недостающее из комплекта или
+  импортируйте избранное. В списке до 64 позиций. Установите резерв и сравните
+  «По приоритету» (^ переносит строку в начало) и «Сначала дешёвые». Меткой
+  [OK] отмечены позиции, на которые хватит одного общего бюджета. Нажатие на
+  название открывает карточку без покупки.
+- Купленное, бесплатное и недоступное не входит в сумму. При возврате пака
+  цена появится снова. X убирает позицию из списка, но не продаёт технику.
+  Для полной очистки списка нужно подтверждение.
+- Кнопка «+AB» сравнивает две модели. Выберите свою и новую платную модель,
+  чтобы оценить доплату после продажи. Технику с карты нужно сначала вернуть.
+  Расчёт идёт по ценам магазина без зачёта тест-драйва. Резерв не блокирует деньги.
+- В «Истории» выберите модель, вид сделки и режим игры. Итоги рассчитываются
+  по последним 200 операциям без двойного зачёта залога. В «Портфеле» можно
+  снять цель накопления даже после удаления соответствующего пака.
+- По умолчанию тест-драйв машины или прицепа длится 60 секунд и стоит 5%.
+  При выкупе во время поездки засчитывается списанная сумма. Модовую технику
+  можно продать с подтверждением, обычно за 80% от цены покупки.
 
-Настройка (по желанию):
-- Отредактируйте mod_shop_prices.toml (или создайте mod_shop_prices.local.toml
-  рядом — личные правки не затрутся при обновлениях):
-  - price_multiplier = 1.0           (общий множитель, напр. 0.5 дешевле, 1.5 сложнее)
-  - vehicle_price_percent = 100.0    (% цены техники / машин; 0 = бесплатно)
-  - trailer_price_percent = 100.0    (% цены прицепов; 0 = бесплатно)
-  - attachment_price_percent = 100.0 (% цены навесного / обвесов; 0 = бесплатно)
-  - Укажите price = 0 или free = true для любой позиции, чтобы сделать её бесплатной.
-  - Укажите auto_price_unlisted = false, чтобы новые моды вне списка оставались бесплатными.
-  - allow_sell_mod_items = true      (кнопка продажи модовой техники и обвесов в магазине)
-  - sell_refund_percent = 80.0       (% возврата от цены покупки, 0..95)
-  - allow_test_drive = true          (тест-драйв модовой техники, без обвесов)
-  - test_drive_duration_sec = 60     (длительность в секундах, 30..600; по умолчанию 60 = 1 мин)
-  - test_drive_fee_percent = 5.0     (стоимость тест-драйва в %, 0..50)
-  - test_drive_credit_on_buy = true  (зачёт залога тест-драйва при выкупе)
-  - Укажите require_mod_in_coop = false у хоста, чтобы пускать в кооп друзей без мода (по умолчанию true).
-  - Или меняйте все параметры прямо внутри игры через кнопку «Экономика» в передовой станции!
-  - В коопе все подключившиеся игроки с модом автоматически прислушиваются к настройкам хоста.
-  - Язык описаний: language = "auto" | "en" | "ru".
-- Лог работы пишется в dirttown_mod_economy.log рядом с dirttown.exe.
+НАСТРОЙКИ И SAVE-GUARD
+Сложность, цены, язык, продажа и тест-драйв меняются в «Настройках».
+Для ручной правки см. комментарии в mod_shop_prices.toml. Цены в коопе задаёт
+хост. План, избранное, цель и язык у каждого свои. План хранится в файле
+player/mod_economy_prefs.toml, отдельно от сохранения игры. Сделайте его копию
+перед откатом: старые версии при записи не сохраняют новые поля.
 
-Удаление и Save-Guard:
-- Удалите VERSION.dll и mod_shop_prices.toml из папки Dirt Town.
-- Безопасно добавлять и удалять в существующем сохранении в любой момент:
-  игра сохраняет купленные ID в player/owned.toml и без ошибок игнорирует
-  отсутствующие моды.
+Можно установить и удалить мод в текущем сохранении. Завершите тест-драйв,
+закройте игру, используйте откат установщика или удалите только VERSION.dll и
+mod_shop_prices.toml этого мода. Не удаляйте player/owned.toml и файлы профиля.
+Без мода техника из Мастерской снова станет бесплатной.
+Если панели нет, проверьте ветку staging5 и журнал dirttown_mod_economy.log
+рядом с dirttown.exe. Помощь и исходники:
+https://github.com/druidqwerty/DirtTownModEconomy
 
-Copyright (c) 2026 druidqwerty. MIT License.
+© 2026 druidqwerty. Лицензия MIT.

@@ -3,66 +3,46 @@ visibility=public
 description=[url=https://boosty.to/lrgpp][img]https://raw.githubusercontent.com/druidqwerty/DirtTownModEconomy/3ec17e813dea2fa1891e30998925ff3173507a39/docs/banner-ru.png[/img][/url]
 description=Бесплатно, исходники открыты. Код пишет нейросеть, а с меня — постановка задач, тесты и время. Если мод сделал игру лучше: [url=https://boosty.to/lrgpp]поддержать на Boosty[/url].
 description=
-description=[h1]Dirt Town: Mod Economy — Экономика для модовой техники[/h1]
+description=[h1]Соберите свой парк техники[/h1]
+description=Обычно техника из Мастерской достаётся бесплатно. Mod Economy переносит её в [b]магазин передовой станции[/b]: у машин и навесного оборудования появляются цены и карточки. Заработайте на экскаватор, попробуйте его в деле и решите, стоит ли покупать.
 description=
-description=В ваниле модовая техника бесплатна. [b]Mod Economy[/b] переносит её в [b]магазин передовой станции[/b] с балансом цен, превью и RU/EN описаниями!
+description=[b]Здесь только инструкция.[/b] Подписка не устанавливает мод. Нужны ветка Steam [b]staging5[/b] и файлы с GitHub. В Мастерской нет DLL, установщиков или архивов.
 description=
-description=[b]Коллекция техники (62 мода, опционально):[/b] [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859]Коллекция техники с балансом цен (62 мода)[/url] — 62 пака (276 позиций) с ручным балансом. Подписываться [b]не нужно[/b]: аддон сам оценивает любые моды!
-description=
-description=[h2]ОБЯЗАТЕЛЬНО: билд «staging5»[/h2]
-description=[b]Нужен тестовый билд «staging5»[/b] (на старых билдах и обычной ветке мод отключится):
-description=[olist]
-description=[*]Steam -> ПКМ по [b]Dirt Town[/b] -> [b]Свойства[/b] -> [b]Бета-версии[/b].
-description=[*]Выберите [b]staging5[/b] (код не нужен) и дождитесь обновления.
-description=[/olist]
-description=
-description=[h2]Возможности (v1.2.5)[/h2]
+description=[h2]Что нового в v1.3.0[/h2]
 description=[list]
-description=[*][b]276 позиций / 62 мода (550–1.295M кр):[/b] экскаваторы, бульдозеры (вкл. Cat D11 Mining и Extra Power), погрузчики, самосвалы (TA 230 XL, Maz L50+/L60+), МАЗ-537, JCB, Bobcat, Cat 299D3, G 350 d (8 машин), дробилки, краны (LTM 11200/1650), тралы, мосты, 120+ обвесов; авто-прайсер v4 для новинок.
-description=[*][b]Панель «Экономика» (4 вкладки, HiDPI / 4K и ресайз):[/b] живые цены и %, пресеты ([i]Лёгкий / Стандарт / Хардкор / Беспл. обвесы[/i]), формулы, правка цены, бэкап [code].bak[/code], [b]Каталог[/b], [b]Комплекты[/b], [b]A vs B[/b], [b]История (200)[/b], [b]Цель HUD[/b], [b]Портфель + контейнеры (16)[/b].
-description=[*][b]Продажа (80%):[/b] 2 клика с HMAC-защитой, блокировкой на карте и анти-арбитражем (ваниль не продаётся).
-description=[*][b]Тест-драйв (1 мин, 5%):[/b] аренда модовой техники (без обвесов; настраивается 30–600с), таймер, [b]«Купить» в HUD[/b] с зачётом фактически списанного залога; без записи в сейвы.
-description=[*][b]Синк хоста v2:[/b] гости принимают цены и правила хоста на лету (язык свой).
+description=[*][b]План закупок.[/b] В «Экономике» откройте «Каталог» и нажмите [b]+План[/b] у нужной модели. Можно добавить недостающее из комплекта или избранного. На вкладке «План» поместится до 64 позиций из разных паков. Задайте резерв и сравните два варианта: по своим приоритетам или сначала дешёвые. Кнопка показа открывает карточку без покупки. Резерв не блокирует деньги.
+description=[*][b]Расчёт замены.[/b] Отметьте кнопкой [b]+AB[/b] свою машину и ту, на которую хотите её заменить. Сравнение покажет доплату с учётом продажи и сколько не хватает с резервом. Автоматической продажи нет. Технику с карты сначала нужно вернуть.
+description=[*][b]Отчёт о расходах.[/b] Из последних 200 операций выберите нужную модель, тип сделки и режим: одиночная игра, хост или гость. Итоги пересчитаются по выборке, без двойного зачёта залога.
+description=[*][b]279 позиций с ручными ценами из 62 паков.[/b] Добавлены Liebherr R 920, R 924 и Volvo L350H Classic. [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859]Коллекция техники[/url] необязательна. Ставьте любые паки, для остальных по умолчанию действует автооценка.
 description=[/list]
 description=
-description=[h2]Установка (Гайд • GitHub)[/h2]
-description=[i]По правилам Workshop Dirt Town файлы [code].dll[/code], [code].exe[/code] и скрипты здесь не размещаются. CI-сборки (SLSA Build Provenance) — на GitHub.[/i]
-description=
-description=[b]Способ 1 — установщик в 1 клик (рекомендуется):[/b]
-description=[olist]
-description=[*]Скачайте текстовый [b]DirtTownModInstaller.bat[/b]: [url=https://github.com/druidqwerty/DirtTownModInstaller/releases/latest]GitHub Releases[/url] (или уберите точку: [code].github.com/druidqwerty/DirtTownModInstaller/releases/latest[/code]).
-description=[*]Запустите — проверит [b]staging5[/b], SHA-256, сделает бэкап сейвов, умеет чинить запуск и откатывать.
-description=[/olist]
-description=
-description=[b]Способ 2 — вручную:[/b]
-description=[olist]
-description=[*]Скачайте [b]DirtTownModEconomy-v1.2.5-win64.zip[/b]: [url=https://github.com/druidqwerty/DirtTownModEconomy/releases/latest]GitHub Releases[/url] (или уберите точку: [code].github.com/druidqwerty/DirtTownModEconomy/releases/latest[/code]).
-description=[*]Распакуйте [code]VERSION.dll[/code] и [code]mod_shop_prices.toml[/code] рядом с [code]dirttown.exe[/code] (Steam -> [b]Локальные файлы[/b]).
-description=[/olist]
-description=
-description=[h2]Save-Guard, кооп и совместимость[/h2]
+description=[h2]В магазине[/h2]
 description=[list]
-description=[*][b]Безопасно:[/b] техника сохраняется; удаление [code]VERSION.dll[/code] и [code]mod_shop_prices.toml[/code] (или откат) не ломает сейвы ([code]player/owned.toml[/code]).
-description=[*][b]Кооп:[/b] патчи в памяти без правки [code]data.pack[/code] (можно к ванильному хосту). У мод-хоста [code]require_mod_in_coop = true[/code] (переключается) синхронизирует цены и отсекает гостей без мода.
+description=[*]Тест-драйв машины или прицепа по умолчанию длится минуту и стоит 5%. При выкупе во время поездки засчитывается фактически списанная сумма. Купленную модовую технику можно продать с подтверждением, обычно за 80% от цены покупки.
+description=[*]Закрепите цель на экране, сравните характеристики, проверьте слоты контейнеров и стоимость парка. Цены, сложность и язык меняются прямо в панели.
+description=[*]В коопе цены и правила задаёт хост с модом. План, избранное и язык у каждого свои. По умолчанию хост требует мод и у гостей.
 description=[/list]
 description=
-description=[h2]Информация и безопасность[/h2]
-description=[list]
-description=[*][b]Билд:[/b] Dirt Town [code]0.2.0 d92831bb5c11[/code] [b]staging5[/b] ([code]20263610013[/code], buildid [code]27700264[/code]).
-description=[*][b]Open Source (CI):[/b] только [code]KERNEL32.dll[/code], без DirectX-хуков и отдельных сетевых подключений; SLSA Build Provenance.
-description=[*][b]SHA-256:[/b] Сверьте суммы с [code]SHA256SUMS.txt[/code] из того же релиза.
-description=[*][b]VirusTotal (v1.0.0):[/b] [url=https://www.virustotal.com/gui/file/8d9162c2b1a37113e06b10c01da865d2702b66e3bd124b0e46196c4dd1baef5e]1/65[/url] — ложная эвристика [code]Tamiza: Heur.Win32.DllSideload.ProxyHijack[/code] на прокси-[code]VERSION.dll[/code] ([code]src/version_proxy.cpp[/code]).
-description=[*][b]Исходники (уберите точку):[/b] [code].github.com/druidqwerty/DirtTownModEconomy[/code]
-description=[/list]
+description=[h2]Установка и обновление • Windows x64[/h2]
+description=[olist]
+description=[*]Steam → ПКМ по Dirt Town → Свойства → Версии и бета-версии → [b]staging5[/b]. Дождитесь обновления. Версия игры: 0.2.0 d92831bb5c11, сборка Steam 27700264.
+description=[*]Закройте игру и сделайте копию профиля. Запустите [url=https://github.com/druidqwerty/DirtTownModInstaller/releases/latest]установщик DirtTownModInstaller.bat[/url] или скачайте [url=https://github.com/druidqwerty/DirtTownModEconomy/releases/latest]DirtTownModEconomy-v1.3.0-win64.zip[/url].
+description=[*]Вручную положите [b]оба[/b] файла, VERSION.dll и mod_shop_prices.toml, рядом с dirttown.exe. Сохраните mod_shop_prices.local.toml. Не заменяйте чужую VERSION.dll. Сверьте архив с SHA256SUMS.txt из того же релиза.
+description=[/olist]
+description=
+description=[h2]Save-Guard[/h2]
+description=Можно добавить мод в текущую игру и удалить его без потери сохранения. Завершите тест-драйв, закройте Dirt Town, затем используйте откат установщика или уберите два файла мода. Записи о покупках останутся в player/owned.toml, техника снова станет бесплатной. Не удаляйте профиль, если хотите сохранить план.
+description=
+description=Неподписанная прокси-DLL может вызвать эвристические предупреждения. Проверьте [url=https://github.com/druidqwerty/DirtTownModEconomy/blob/v1.3.0/src/version_proxy.cpp]исходник[/url], аттестацию сборки GitHub и [url=https://www.virustotal.com/gui/home/search]хеш на VirusTotal[/url].
 description=
 description=[h2]Мои моды для Dirt Town[/h2]
 description=[list]
 description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3864281015]Dirt Town: Fast Load[/url]
 description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3862873969]Character Skins Pack[/url]
-description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3862616563]Dirt Town Radio[/url]
+description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3862616563]Dirt Town Radio[/url] (предварительная версия)
 description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3862313240]Mercedes-Benz G 350 d Pack[/url]
-description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859]Коллекция техники (62 мода)[/url]
-description=[*][b]DirtTownModInstaller[/b]: [code].github.com/druidqwerty/DirtTownModInstaller/releases/latest[/code]
+description=[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863798859]Коллекция техники[/url]
+description=[*][url=https://github.com/druidqwerty/DirtTownModInstaller/releases/latest]Dirt Town Mod Installer[/url]
 description=[/list]
 description=
 description=© 2026 druidqwerty. Лицензия MIT.

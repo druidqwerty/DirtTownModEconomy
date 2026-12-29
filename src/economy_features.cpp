@@ -1,5 +1,6 @@
 #include "economy_features.h"
 #include "economy_ui.h"
+#include "shopping.h"
 #include "ledger.h"
 #include "logger.h"
 #include "profile_store.h"
@@ -163,9 +164,9 @@ constexpr size_t kBoardSelectedItemOff  = 0x90; // LibstdcxxString
 constexpr int kImGuiColText              = 0;
 constexpr int kImGuiColWindowBg          = 2;
 constexpr int kImGuiColBorder            = 5;
-constexpr int kImGuiColButton            = 21;
-constexpr int kImGuiColButtonHovered     = 22;
-constexpr int kImGuiColButtonActive      = 23;
+constexpr int kImGuiColButton            = dtme::ui::kColButton;
+constexpr int kImGuiColButtonHovered     = dtme::ui::kColButtonHovered;
+constexpr int kImGuiColButtonActive      = dtme::ui::kColButtonActive;
 constexpr int kImGuiCondAlways           = 1;
 constexpr int kImGuiHoveredAllowDisabled = 1 << 10; // 0x400
 constexpr int kImGuiHudWindowFlags =
@@ -2248,15 +2249,18 @@ void RenderEconomyPanelOverlay(void* game, void* boardState) {
     {
         FeatureLockGuard lock;
         EnsureLedgerLoadedLocked();
-        EnsureProfileStoreLoadedLocked();
+        if (EnsureProfileStoreLoadedLocked()) {
+            ctx.prefs_available = g_profileStore.PrefsAvailable();
+            ctx.history_available = g_profileStore.HistoryAvailable();
+            if (ctx.history_available) ctx.history = g_profileStore.History();
+            if (ctx.prefs_available) prefsSnap = g_profileStore.Prefs();
+        }
         ctx.ledger_loaded = g_ledger.IsLoaded();
         ctx.ledger_tampered = g_ledger.WasTampered();
         ctx.ledger_entry_count = g_ledger.EntryCount();
         ledgerSnap = g_ledger.Entries();
-        ctx.history = g_profileStore.History();
-        ctx.history_summary = g_profileStore.ComputeSummary();
-        prefsSnap = g_profileStore.Prefs();
     }
+    ctx.plan = std::move(prefsSnap.plan);
     ctx.show_goal_in_hud = prefsSnap.show_goal_in_hud;
     ctx.goal_item_id = prefsSnap.goal_item_id;
 
@@ -2295,13 +2299,9 @@ void RenderEconomyPanelOverlay(void* game, void* boardState) {
 
             LibstdcxxStringView sv{ id.size(), id.data() };
             const ShopEntry* entry = g_findShopEntry(&sv);
-            if (entry && std::isfinite(entry->price) && entry->price > 0.0f) {
-                row.shop_price = static_cast<double>(entry->price);
-                row.is_free = false;
-            } else {
-                row.shop_price = 0.0;
-                row.is_free = true;
-            }
+            // Deliberately free items have no shop entry. A malformed entry is
+            // different: keep it out of the catalog and flag its plan row as unavailable.
+            if (!dtme::ui::SetCatalogPrice(row, entry ? static_cast<double>(entry->price) : 0.0)) continue;
 
             auto ruleIt = ctx.effective_cfg.items.find(id);
             row.is_auto_priced = (ruleIt == ctx.effective_cfg.items.end() || (!ruleIt->second.has_price && !ruleIt->second.free));
@@ -2312,14 +2312,14 @@ void RenderEconomyPanelOverlay(void* game, void* boardState) {
                 row.unscaled_base = ComputeUnscaledBasePrice(ctx.effective_cfg, id, si.cat, nullptr);
             }
 
-            if (!row.is_free && row.cat != 1 && ctx.effective_cfg.settings.allow_test_drive) {
+            if (ctx.effective_cfg.settings.enabled && !row.is_owned && !row.is_free && row.cat != 1 && ctx.effective_cfg.settings.allow_test_drive) {
                 row.td_fee = dtme::ledger::ComputeTestDriveFee(row.shop_price, ctx.effective_cfg.settings.test_drive_fee_percent);
             }
 
             auto ledIt = ledgerSnap.find(id);
             const bool hasLed = (ledIt != ledgerSnap.end());
             const double ledPaid = hasLed ? ledIt->second : 0.0;
-            if (!row.is_free && ctx.effective_cfg.settings.allow_sell_mod_items) {
+            if (row.is_owned && !row.is_free && ctx.effective_cfg.settings.enabled && ctx.effective_cfg.settings.allow_sell_mod_items) {
                 const dtme::ledger::SellRefundCalc calc = dtme::ledger::ComputeSellRefund(
                     hasLed, ledPaid, row.shop_price, row.unscaled_base, ctx.effective_cfg.settings.sell_refund_percent, ctx.is_mp
                 );
@@ -2364,6 +2364,9 @@ void RenderEconomyPanelOverlay(void* game, void* boardState) {
     } target{ game, boardState, ctx.use_ru };
     ctx.user = &target;
 
+    ctx.count_deployed = [](void* u, const std::string& itemId) {
+        return CountDeployedUnits(static_cast<PanelActionTarget*>(u)->game, itemId);
+    };
     ctx.on_select_shop_item = [](void* u, const std::string& itemId, uint8_t cat) {
         auto* t = static_cast<PanelActionTarget*>(u);
         if (!t || !t->boardState || !g_stdStringAssign || !IsValidItemId(itemId)) {
@@ -2378,24 +2381,23 @@ void RenderEconomyPanelOverlay(void* game, void* boardState) {
         g_stdStringAssign(dstStr, &facade);
         ClearSellConfirmIfActive();
     };
-    ctx.on_toggle_favorite = [](void* /*u*/, const std::string& itemId) {
+    ctx.on_toggle_favorite = [](void*, const std::string& itemId) {
         FeatureLockGuard lock;
-        if (EnsureProfileStoreLoadedLocked()) {
-            g_profileStore.ToggleFavorite(itemId);
-        }
+        return EnsureProfileStoreLoadedLocked() && g_profileStore.ToggleFavorite(itemId);
     };
-    ctx.on_set_goal = [](void* /*u*/, const std::string& itemId) {
+    ctx.on_set_goal = [](void*, const std::string& itemId) {
         FeatureLockGuard lock;
-        if (EnsureProfileStoreLoadedLocked()) {
-            g_profileStore.SetGoalItem(itemId);
-            g_goalReachedToastId.clear();
-        }
+        if (!EnsureProfileStoreLoadedLocked() || !g_profileStore.SetGoalItem(itemId)) return false;
+        g_goalReachedToastId.clear();
+        return true;
     };
-    ctx.on_set_show_goal_in_hud = [](void* /*u*/, bool show) {
+    ctx.on_set_show_goal_in_hud = [](void*, bool show) {
         FeatureLockGuard lock;
-        if (EnsureProfileStoreLoadedLocked()) {
-            g_profileStore.SetShowGoalInHud(show);
-        }
+        return EnsureProfileStoreLoadedLocked() && g_profileStore.SetShowGoalInHud(show);
+    };
+    ctx.on_set_plan = [](void*, const dtme::profile::PurchasePlan& plan) {
+        FeatureLockGuard lock;
+        return EnsureProfileStoreLoadedLocked() && g_profileStore.SetPurchasePlan(plan);
     };
     ctx.on_apply_settings = [](void* u, const Settings& s, const std::unordered_map<std::string, ItemPriceRule>& ov, std::string& msg) -> bool {
         auto* t = static_cast<PanelActionTarget*>(u);
@@ -2547,8 +2549,11 @@ void __fastcall Hook_hud_overlay(void* game, float dt) {
             snap = g_localTestDrive;
             hasTd = true;
         }
-        if (g_profileStore.IsLoaded()) {
-            prefsSnap = g_profileStore.Prefs();
+        // The closed panel must not copy favorites or the purchase plan every HUD frame.
+        if (g_profileStore.PrefsAvailable()) {
+            const auto& prefs = g_profileStore.Prefs();
+            prefsSnap.show_goal_in_hud = prefs.show_goal_in_hud;
+            if (prefs.show_goal_in_hud) prefsSnap.goal_item_id = prefs.goal_item_id;
         }
     }
 

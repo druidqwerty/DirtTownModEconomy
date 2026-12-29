@@ -12,6 +12,12 @@
 
 namespace dtme::ui {
 
+// Upstream v1.92.9-docking has CheckboxSelectedBg before the slider/button colors.
+// Share the exact indices between the panel, station actions and test-drive HUD.
+inline constexpr int kColButton = 22;
+inline constexpr int kColButtonHovered = 23;
+inline constexpr int kColButtonActive = 24;
+
 struct Vec2 {
     float x;
     float y;
@@ -59,7 +65,6 @@ struct CatalogRow {
     bool is_auto_priced = false;
     bool is_favorite = false;
     bool is_goal = false;
-    size_t deployed_count = 0;
     double sell_refund = 0.0;
     double td_fee = 0.0;
 
@@ -105,7 +110,9 @@ struct EconomyPanelContext {
 
     std::vector<CatalogRow> catalog;
     std::vector<profile::HistoryEntry> history;
-    profile::HistorySummary history_summary;
+    profile::PurchasePlan plan;
+    bool prefs_available = false;
+    bool history_available = false;
 
     bool ledger_loaded = false;
     bool ledger_tampered = false;
@@ -118,10 +125,12 @@ struct EconomyPanelContext {
     bool show_goal_in_hud = true;
     std::string goal_item_id;
 
+    size_t (*count_deployed)(void* user, const std::string& itemId) = nullptr;
     void (*on_select_shop_item)(void* user, const std::string& itemId, uint8_t cat) = nullptr;
-    void (*on_toggle_favorite)(void* user, const std::string& itemId) = nullptr;
-    void (*on_set_goal)(void* user, const std::string& itemId) = nullptr;
-    void (*on_set_show_goal_in_hud)(void* user, bool show) = nullptr;
+    bool (*on_toggle_favorite)(void* user, const std::string& itemId) = nullptr;
+    bool (*on_set_goal)(void* user, const std::string& itemId) = nullptr;
+    bool (*on_set_show_goal_in_hud)(void* user, bool show) = nullptr;
+    bool (*on_set_plan)(void* user, const profile::PurchasePlan& plan) = nullptr;
     bool (*on_apply_settings)(
         void* user,
         const Settings& newSettings,
@@ -142,6 +151,7 @@ struct PanelLayoutInput {
     float presets_row_w = 560.0f;
     bool has_config_banner = false;
     bool pack_picker_open = false;
+    bool has_notice = false;
 };
 
 struct PanelLayoutMetrics {
@@ -174,6 +184,7 @@ struct PanelLayoutMetrics {
     float pack_picker_h = 130.0f;
     float catalog_bottom_h = 145.0f;
     float catalog_list_y = -190.0f;   // negative = dynamic fill; positive = guaranteed min height on cramped viewports
+    float plan_list_y = 0.0f;
     float history_list_y = -28.0f;    // negative = dynamic fill; positive = guaranteed min height on cramped viewports
     float portfolio_list_y = 0.0f;    // 0/negative = dynamic fill; positive = guaranteed min height on cramped viewports
     float portfolio_feedback_reserve_h = 28.0f;

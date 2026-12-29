@@ -4,6 +4,7 @@
 #include "ledger.h"
 #include "logger.h"
 #include "profile_store.h"
+#include "shopping.h"
 #include "sync_codec.h"
 
 #ifndef WIN32_LEAN_AND_MEAN
@@ -3056,6 +3057,14 @@ struct State {
     bool overlappedSameLine = false;
     std::string overlapMsg;
     int negativeChildCount = 0;
+    int childDepth = 0;
+    int colorDepth = 0;
+    std::vector<bool> disabled;
+    bool unbalanced = false;
+    bool hideChildren = false;
+    std::string click;
+    std::string text;
+    std::vector<std::string> buttons;
 };
 
 State g_s{};
@@ -3105,9 +3114,12 @@ bool __fastcall BeginChild(const char*, const dtme::ui::Vec2* sz, int, int) {
     if (sz && sz->y < 0.0f) {
         ++g_s.negativeChildCount;
     }
-    return true;
+    ++g_s.childDepth;
+    return !g_s.hideChildren;
 }
-void __fastcall EndChild() {}
+void __fastcall EndChild() {
+    if (--g_s.childDepth < 0) g_s.unbalanced = true;
+}
 bool __fastcall Button(const char* label, const dtme::ui::Vec2* sz) {
     if (sz) {
         const dtme::ui::Vec2 tsz = CalcTextSize(label, nullptr, true, -1.0f);
@@ -3121,6 +3133,12 @@ bool __fastcall Button(const char* label, const dtme::ui::Vec2* sz) {
             g_s.clippedBtnMsg = std::string("Short button '") + (label ? label : "") + "'";
         }
     }
+    g_s.buttons.emplace_back(label);
+    const auto* id = std::strstr(label, "##");
+    if (id && g_s.click == id && std::find(g_s.disabled.begin(), g_s.disabled.end(), true) == g_s.disabled.end()) {
+        g_s.click.clear();
+        return true;
+    }
     return false;
 }
 void __fastcall SameLine(float offsetX, float) {
@@ -3129,8 +3147,11 @@ void __fastcall SameLine(float offsetX, float) {
         g_s.overlapMsg = "SameLine offset <= preceding label width";
     }
 }
-void __fastcall BeginDisabled(bool) {}
-void __fastcall EndDisabled() {}
+void __fastcall BeginDisabled(bool disabled) { g_s.disabled.push_back(disabled); }
+void __fastcall EndDisabled() {
+    if (g_s.disabled.empty()) g_s.unbalanced = true;
+    else g_s.disabled.pop_back();
+}
 void __cdecl TextColored(const dtme::ui::Vec4*, const char* fmt, ...) {
     char buf[512]{};
     va_list ap;
@@ -3138,9 +3159,13 @@ void __cdecl TextColored(const dtme::ui::Vec4*, const char* fmt, ...) {
     _vsnprintf_s(buf, sizeof(buf), _TRUNCATE, fmt ? fmt : "", ap);
     va_end(ap);
     g_s.lastTextW = CalcTextSize(buf, nullptr, true, -1.0f).x;
+    g_s.text.append(buf).push_back('\n');
 }
-void __fastcall PushStyleCol(int, uint32_t) {}
-void __fastcall PopStyleCol(int) {}
+void __fastcall PushStyleCol(int, uint32_t) { ++g_s.colorDepth; }
+void __fastcall PopStyleCol(int count) {
+    g_s.colorDepth -= count;
+    if (g_s.colorDepth < 0) g_s.unbalanced = true;
+}
 bool __fastcall IsHovered(int) { return false; }
 void __cdecl SetTooltip(const char*, ...) {}
 
@@ -3196,7 +3221,7 @@ bool Test19_V121AdaptiveUiLayoutAndScaling() {
                     "Child panes must fit required lines");
     }
 
-    // 2. Full mock ImGui render across all 4 tabs on 4K (30px font) in RU & EN
+    // 2. Full mock ImGui render across all 5 tabs on 4K (30px font) in RU & EN
     dtme::ui::ResetUiState();
     mock_econ_ui::g_s = mock_econ_ui::State{};
     mock_econ_ui::SetDisp(3840.0f, 2160.0f);
@@ -3226,11 +3251,14 @@ bool Test19_V121AdaptiveUiLayoutAndScaling() {
     row.mass_kg = 4200.0;
     row.power_kw = 210.0;
     ctx.catalog.push_back(row);
+    ctx.plan.item_ids = { row.id, "missing" };
+    ctx.prefs_available = true;
+    ctx.history_available = true;
 
     dtme::ui::SetEconomyPanelOpen(true);
     for (int lang = 0; lang < 2; ++lang) {
         ctx.use_ru = (lang == 0);
-        for (int tab = 0; tab < 4; ++tab) {
+        for (int tab = 0; tab < 5; ++tab) {
             dtme::ui::SetEconomyActiveTab(tab);
             dtme::ui::RenderEconomyPanelToggleAndWindow(ctx);
             EXPECT_TRUE(!mock_econ_ui::g_s.clippedBtn, mock_econ_ui::g_s.clippedBtnMsg.c_str());
@@ -3324,7 +3352,7 @@ bool Test20_SettlementAndCatalog(const wchar_t* catalog) {
         EXPECT_TRUE(ReadWholeFile(catalog, bytes) && !bytes.empty(), "read shipped price catalog");
         dtme::Config host{};
         EXPECT_TRUE(dtme::ParseConfigToml(std::string(bytes.begin(), bytes.end()), host), "parse shipped catalog");
-        EXPECT_EQ_U64(host.items.size(), 276, "shipped price count");
+        EXPECT_EQ_U64(host.items.size(), 279, "shipped price count");
         const auto packet = dtme::sync::EncodeHostSyncPacket(host);
         dtme::sync::HostSyncPayload decoded{};
         EXPECT_TRUE(dtme::sync::DecodeHostSyncPacket(packet.data(), packet.size(), decoded, nullptr), "catalog sync");
@@ -3338,6 +3366,341 @@ bool Test20_SettlementAndCatalog(const wchar_t* catalog) {
         std::printf("PASS: Catalog sync (%zu items, %zu bytes)\n", host.items.size(), packet.size());
     }
     std::printf("PASS: Test 20 (delivery and rounding)\n");
+    return true;
+}
+
+dtme::ui::CatalogRow MakeQuote(std::string id, double price, std::string pack = "pack") {
+    dtme::ui::CatalogRow row{};
+    row.id = id;
+    row.display_name = "Model " + id;
+    row.shop_price = price;
+    row.is_free = price == 0;
+    row.mod_id = pack;
+    row.mod_name = "Test pack";
+    return row;
+}
+
+bool Test21_PlanBudget() {
+    using namespace dtme::ui;
+    using dtme::profile::PurchasePlan;
+    std::vector<CatalogRow> catalog{MakeQuote("crane", 90), MakeQuote("fork", 50), MakeQuote("bucket", 50),
+        MakeQuote("free", 0), MakeQuote("paid", 25), MakeQuote("trailer", 300, "other")};
+    catalog[4].is_owned = true;
+    catalog[4].is_favorite = catalog[5].is_favorite = true;
+    PurchasePlan plan{{"offline", "crane", "bucket", "fork", "paid", "free"}, 20, false};
+    const auto ordered = BuildPlanReport(plan, catalog, 120);
+    EXPECT_TRUE(ordered.budget == 100 && ordered.pending == 3 && ordered.due == 190 && ordered.shortfall == 90,
+                "reserve and full plan cost exclude unavailable, owned and free rows");
+    EXPECT_TRUE(ordered.lines.size() == 6 && ordered.missing == 1 && ordered.owned == 1 &&
+                ordered.lines[0].status == PlanStatus::Missing && !ordered.lines[0].item &&
+                ordered.lines[4].status == PlanStatus::Owned && ordered.lines[5].status == PlanStatus::Free,
+                "unavailable rows retained without a shop link");
+    EXPECT_TRUE(ordered.ready == 1 && ordered.ready_cost == 90 && ordered.next == &catalog[0],
+                "fund higher priority first rather than counting the same wallet three times");
+    plan.cheapest_first = true;
+    const auto cheap = BuildPlanReport(plan, catalog, 120);
+    EXPECT_TRUE(cheap.ready == 2 && cheap.ready_cost == 100 && cheap.next == &catalog[2] &&
+                cheap.lines[1].item == &catalog[1] && cheap.lines[0].priority == 2 && plan.item_ids[0] == "offline",
+                "cheapest-first maximizes quantity, keeps ties stable and never reorders saved IDs");
+    EXPECT_TRUE(cheap.lines[2].status == PlanStatus::Later && cheap.lines[3].status == PlanStatus::Missing,
+                "unfunded and unavailable lines are distinct");
+    plan.cheapest_first = false;
+    const auto skip = BuildPlanReport(plan, catalog, 70);
+    EXPECT_TRUE(skip.ready == 1 && skip.next == &catalog[2] && skip.ready_cost == 50, "skip over expensive item");
+    const auto noCash = BuildPlanReport(plan, catalog, 10);
+    EXPECT_TRUE(!noCash.next && noCash.ready == 0 && noCash.budget == 0 && noCash.shortfall == 200,
+                "unfunded part of reserve included in shortfall");
+    EXPECT_TRUE(BuildPlanReport(plan, catalog, 210).ready == 3 && BuildPlanReport(plan, catalog, 209).ready == 2,
+                "exact boundary vs one credit short");
+    EXPECT_TRUE(BuildPlanReport(plan, catalog, std::numeric_limits<double>::infinity()).ready == 0,
+                "invalid cash cannot enable shopping links");
+    catalog[0].shop_price = 40; // new host quote; the planner must not use the unscaled base
+    catalog[1].is_owned = true;
+    catalog[2].is_free = true;
+    catalog.push_back(MakeQuote("offline", 20));
+    const auto changed = BuildPlanReport(plan, catalog, 80);
+    EXPECT_TRUE(changed.due == 60 && changed.ready == 2 && changed.shortfall == 0 && !changed.missing && changed.owned == 2,
+                "refresh after a host change, purchase, free setting and pack reinstall");
+    catalog[0].shop_price = std::numeric_limits<double>::quiet_NaN();
+    EXPECT_TRUE(BuildPlanReport(plan, catalog, 80).missing == 1, "unusable quote not treated as free");
+    plan = {};
+    EXPECT_TRUE(AddToPlan(plan, catalog, "pack") == PlanAddResult::Invalid && plan.item_ids.empty(), "reject malformed batch");
+    catalog[0].shop_price = 40;
+    EXPECT_TRUE(AddToPlan(plan, catalog, "pack") == PlanAddResult::Added && plan.item_ids.size() == 2 &&
+                plan.Contains("crane") && plan.Contains("offline"), "pack adds only missing paid items");
+    EXPECT_TRUE(AddToPlan(plan, catalog, "pack") == PlanAddResult::NothingNew, "no duplicates");
+    EXPECT_TRUE(AddToPlan(plan, catalog, {}) == PlanAddResult::Added && plan.item_ids.size() == 3 && plan.Contains("trailer"),
+                "favorites can span packs");
+    plan = {};
+    for (size_t i = 0; i < dtme::profile::kMaxPlanItems - 1; ++i) plan.item_ids.push_back("x_" + std::to_string(i));
+    const auto before = plan.item_ids;
+    EXPECT_TRUE(AddToPlan(plan, catalog, "pack") == PlanAddResult::Full && plan.item_ids == before, "never partially append a pack");
+    EXPECT_TRUE(AddToPlan(plan, catalog, {}) == PlanAddResult::Added && plan.IsValid(), "exact capacity allowed");
+    std::printf("PASS: Test 21 (priority, cheapest-first, host repricing, reserve and atomic batches)\n");
+    return true;
+}
+
+bool Test22_PlanPersistence() {
+    using namespace dtme::profile;
+    wchar_t tempRoot[MAX_PATH]{};
+    const DWORD n = GetTempPathW(MAX_PATH, tempRoot);
+    EXPECT_TRUE(n > 0 && n < MAX_PATH, "get plan test root");
+    const std::wstring dir = std::wstring(tempRoot) + L"dtme_plan_" + std::to_wstring(GetCurrentProcessId());
+    EXPECT_TRUE(CreateDirectoryW(dir.c_str(), nullptr), "create fresh test profile");
+    const std::wstring prefs = dir + L"\\mod_economy_prefs.toml";
+    const std::wstring history = dir + L"\\mod_economy_history.toml";
+    TempDirCleanup cleanup{dir, {prefs, history}};
+    ProfileStore store;
+    EXPECT_TRUE(WriteWholeFile(prefs, "[prefs]\r\ngoal_item_id = \"r914\"\r\nshow_goal_in_hud = false\r\n"
+                                "favorites = [\r\n \"bucket\", # existing\r\n \"r914\",\r\n]\r\n"), "write v1.2 preferences");
+    EXPECT_TRUE(store.Load(dir) && store.Prefs().plan.item_ids.empty() && store.Prefs().plan.reserve == 0 &&
+                !store.Prefs().plan.cheapest_first && store.IsFavorite("bucket"), "read pre-planner preferences");
+    PurchasePlan plan{{"z_last", std::string(128, 'a'), "b-2"}, 25000, true};
+    EXPECT_TRUE(store.SetPurchasePlan(plan) && store.ToggleFavorite("more") && store.Load(dir), "save plan and favorite");
+    EXPECT_TRUE(store.Prefs().plan.item_ids == plan.item_ids && store.Prefs().plan.reserve == 25000 &&
+                store.Prefs().plan.cheapest_first && store.IsFavorite("r914") && store.IsFavorite("more") &&
+                store.Prefs().goal_item_id == "r914" && !store.Prefs().show_goal_in_hud, "exact order, favorites, goal and HUD survive");
+    EXPECT_TRUE(GetFileAttributesW(history.c_str()) == INVALID_FILE_ATTRIBUTES &&
+                GetFileAttributesW((dir + L"\\owned.toml").c_str()) == INVALID_FILE_ATTRIBUTES &&
+                GetFileAttributesW((dir + L"\\mod_economy_ledger.toml").c_str()) == INVALID_FILE_ATTRIBUTES,
+                "planning never creates ownership, ledger or history");
+    EXPECT_TRUE(!store.SetPurchasePlan({{"same", "same"}, 0, false}) && !store.SetPurchasePlan({{"invalid/id"}, 0, false}) &&
+                !store.SetPurchasePlan({{}, -1, true}) && !store.SetPurchasePlan({{}, kMaxPlanReserve + 1, false}),
+                "invalid IDs, duplicates or reserve rejected before I/O");
+    PurchasePlan full{};
+    for (size_t i = 0; i <= kMaxPlanItems; ++i) full.item_ids.push_back("item_" + std::to_string(i));
+    EXPECT_TRUE(!store.SetPurchasePlan(full), "reject oversized plan");
+    full.item_ids.pop_back();
+    full.reserve = kMaxPlanReserve;
+    HANDLE held = CreateFileW(prefs.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    EXPECT_TRUE(held != INVALID_HANDLE_VALUE, "hold plan file");
+    const bool refused = !store.SetPurchasePlan(full);
+    CloseHandle(held);
+    EXPECT_TRUE(refused && store.Prefs().plan.item_ids == plan.item_ids && store.Prefs().plan.cheapest_first &&
+                store.Prefs().plan.reserve == plan.reserve && store.Load(dir) && store.Prefs().plan.item_ids == plan.item_ids,
+                "failed replacement rolls back memory and disk");
+    EXPECT_TRUE(store.SetPurchasePlan(full) && store.Load(dir) && store.Prefs().plan.item_ids == full.item_ids &&
+                store.Prefs().plan.reserve == kMaxPlanReserve, "full plan persists");
+    EXPECT_TRUE(WriteWholeFile(prefs, "[prefs]\nplan_items = [\n\"one\", # priority\n\"two\",\n]\n") && store.Load(dir) &&
+                store.Prefs().plan.item_ids.size() == 2, "multiline plan, comments and trailing comma");
+    for (const char* bad : {"plan_items = [\"a\", \"a\"]", "plan_items = [\"ok\", bad]", "plan_items = [\"x\"",
+                            "plan_items = [\"a\" \"b\"]", "plan_items = [\"\"]", "plan_items = [\"ok\"] junk",
+                            "plan_reserve = -1", "plan_reserve = 123x", "plan_reserve = 9999999999999999999",
+                            "plan_cheapest_first = 1", "plan_items = []\nplan_items = []", "favorites = [\"a\",,\"b\"]",
+                            "goal_item_id = \"ab\\q\"", "goal_item_id = \"a\"\ngoal_item_id = \"b\""}) {
+        const std::string bytes = std::string("[prefs]\n# Preserve malformed input\n") + bad + "\n";
+        EXPECT_TRUE(WriteWholeFile(prefs, bytes) && !store.Load(dir) && !store.PrefsAvailable() && store.HistoryAvailable() &&
+                    !store.SetPurchasePlan({}) && !store.ToggleFavorite("bad") && !store.SetGoalItem("a"), "corrupt preferences protected");
+        std::vector<uint8_t> raw;
+        EXPECT_TRUE(ReadWholeFile(prefs, raw) && std::string(raw.begin(), raw.end()) == bytes, "preserve corrupt file verbatim");
+    }
+    EXPECT_TRUE(WriteWholeFile(prefs, "[prefs]\n") && WriteWholeFile(history, "bad history") && !store.Load(dir) &&
+                !store.HistoryAvailable() && store.PrefsAvailable() && store.SetPurchasePlan(plan), "history failure is isolated from preferences");
+    std::printf("PASS: Test 22 (legacy preferences, rollback, malformed files and isolation)\n");
+    return true;
+}
+
+bool Test23_PlanAndReportInteractions() {
+    using namespace dtme::ui;
+    using namespace dtme::profile;
+    struct Actions {
+        PurchasePlan plan;
+        std::string selected;
+        std::string goal;
+        int planWrites = 0;
+        int selections = 0;
+        int otherWrites = 0;
+        bool refuse = false;
+    } actions{};
+    auto& mock = mock_econ_ui::g_s;
+    mock = {};
+    mock_econ_ui::SetDisp(1280, 720);
+    mock.fontH = 14;
+    mock.charW = 7;
+    EconomyPanelContext ctx{};
+    ctx.imgui = mock_econ_ui::MakeApi();
+    ctx.user = &actions;
+    ctx.full_data_populated = ctx.prefs_available = ctx.history_available = ctx.can_select_shop_item = true;
+    ctx.is_mp = ctx.is_host_sync_active = true; // a synced guest can edit only personal data
+    ctx.credits = 120000;
+    ctx.catalog = {MakeQuote("truck", 90000), MakeQuote("bucket", 50000), MakeQuote("fork", 50000, "tools"),
+                   MakeQuote("owned", 12000), MakeQuote("free", 0)};
+    ctx.catalog[2].is_favorite = true;
+    ctx.catalog[3].is_owned = true;
+    ctx.selected_is_mod = true;
+    actions.selected = "truck";
+    ctx.on_select_shop_item = [](void* data, const std::string& id, uint8_t) {
+        auto& a = *static_cast<Actions*>(data);
+        a.selected = id;
+        ++a.selections;
+    };
+    ctx.on_set_goal = [](void* data, const std::string& id) {
+        static_cast<Actions*>(data)->goal = id;
+        return true;
+    };
+    ctx.on_set_plan = [](void* data, const PurchasePlan& plan) {
+        auto& a = *static_cast<Actions*>(data);
+        if (a.refuse || !plan.IsValid()) return false;
+        ++a.planWrites;
+        a.plan = plan;
+        return true;
+    };
+    ctx.on_apply_settings = [](void* data, const dtme::Settings&, const std::unordered_map<std::string,dtme::ItemPriceRule>&, std::string&) {
+        ++static_cast<Actions*>(data)->otherWrites;
+        return false;
+    };
+    const auto frame = [&](std::string click = {}) {
+        ctx.plan = actions.plan;
+        ctx.goal_item_id = actions.goal;
+        ctx.selected_item_id = actions.selected;
+        mock.text.clear();
+        mock.buttons.clear();
+        mock.click = std::move(click);
+        RenderEconomyPanelToggleAndWindow(ctx);
+        return mock.click.empty() && !mock.clippedBtn && !mock.unbalanced && !mock.colorDepth &&
+               !mock.childDepth && mock.disabled.empty() && mock.activeWin.empty();
+    };
+    ResetUiState();
+    SetEconomyPanelOpen(true);
+    SetEconomyActiveTab(1);
+    EXPECT_TRUE(frame("##plan_truck") && actions.plan.Contains("truck") && actions.selections == 0, "catalog plan click not a shop action");
+    EXPECT_TRUE(frame("##plan_pack") && actions.plan.item_ids.size() == 2 && actions.plan.Contains("bucket"), "add missing members of selected pack");
+    EXPECT_TRUE(frame("##tab4") && frame("##plan_favs") && actions.plan.item_ids.size() == 3, "merge favorites");
+    EXPECT_TRUE(frame("##res25") && frame() && mock.text.find("95,000") != std::string::npos && mock.text.find("1 of 3") != std::string::npos,
+                "quote updates after saving reserve");
+    EXPECT_TRUE(frame("##res_minus") && frame("##order_cheapest") && frame() && mock.text.find("2 of 3") != std::string::npos,
+                "choose two cheaper items at the exact budget");
+    EXPECT_TRUE(frame("##plan_next") && actions.selected == "bucket" && actions.selections == 1 && actions.planWrites == 6,
+                "next opens exactly the first funded card and never writes preferences");
+    EXPECT_TRUE(frame("##order_priority") && frame("##first_fork") && actions.plan.item_ids.front() == "fork", "raise priority");
+    EXPECT_TRUE(frame("##target_truck") && actions.goal == "truck" && frame("##drop_truck") && !actions.plan.Contains("truck") &&
+                actions.goal == "truck", "removing from the plan preserves the dedicated goal");
+    ctx.catalog[2].is_owned = true;
+    actions.plan.item_ids.push_back("removed");
+    EXPECT_TRUE(frame("##plan_prune") && actions.plan.item_ids.size() == 2 && actions.plan.Contains("removed") &&
+                !actions.plan.Contains("fork"), "remove owned only, never drop missing mods");
+    EXPECT_TRUE(!frame("##view_removed") && actions.selections == 1 && frame("##drop_removed"), "missing pack is removable but not selectable");
+    EXPECT_TRUE(frame("##plan_clear") && frame("##tab3") && frame("##tab4") && !frame("##plan_confirm") &&
+                actions.plan.Contains("bucket"), "changing tab cancels destructive confirmation");
+    actions.refuse = true;
+    EXPECT_TRUE(frame("##drop_bucket") && frame() && mock.text.find("rolled back") != std::string::npos &&
+                actions.plan.Contains("bucket"), "preference write failure shown and no optimistic state");
+    actions.refuse = false;
+    EXPECT_TRUE(frame("##plan_clear") && frame("##plan_confirm") && actions.plan.item_ids.empty() && actions.plan.reserve == 20000,
+                "confirmed clear preserves the reserve");
+    actions.goal = "no_longer_installed";
+    EXPECT_TRUE(frame("##tab3") && mock.text.find("Goal unavailable") != std::string::npos && frame("##clr_gl") && actions.goal.empty(),
+                "can clear an orphan goal even without its pack");
+    ctx.history = {{"10:00",HistoryKind::TestDrive,"bucket","Rental",-5000,0,115000,"Host"},
+                   {"10:01",HistoryKind::BuyWithTdCredit,"bucket","Purchase",-95000,5000,20000,"Host"},
+                   {"10:02",HistoryKind::Sell,"bucket","Sale",80000,0,100000,"Host"},
+                   {"10:03",HistoryKind::Buy,"fork","Solo",-600,0,99400,"SP"},
+                   {"10:04",HistoryKind::Buy,"fork","Guest",-700,0,98700,"Co-op"}};
+    EXPECT_TRUE(frame("##tab2") && mock.text.find("-21,300 cr") != std::string::npos &&
+                mock.text.find("10:04") < mock.text.find("10:00"), "net cashflow newest first, credit not counted twice");
+    EXPECT_TRUE(frame("##hc2") && frame("##hf_item") && mock.text.find("3 of 5") != std::string::npos &&
+                mock.text.find("-20,000 cr") != std::string::npos, "combine context and selection");
+    EXPECT_TRUE(frame("##hf1") && mock.text.find("1 of 5") != std::string::npos && mock.text.find("-95,000 cr") != std::string::npos &&
+                mock.text.find("credit 5,000") != std::string::npos, "purchases include TD credit");
+    EXPECT_TRUE(frame("##hf2") && mock.text.find("+80,000 cr") != std::string::npos && frame("##hf3") &&
+                mock.text.find("-5,000 cr") != std::string::npos, "sale and rental summaries match filtered rows");
+    EXPECT_TRUE(frame("##hc3") && mock.text.find("No transactions match") != std::string::npos &&
+                frame("##hf_reset") && mock.text.find("5 of 5") != std::string::npos, "reset empty intersection");
+    EXPECT_TRUE(frame("##hc1") && mock.text.find("-600 cr") != std::string::npos, "solo-only summary");
+    ctx.use_ru = true;
+    ctx.history_available = false;
+    EXPECT_TRUE(frame() && mock.text.find("Журнал недоступен") != std::string::npos, "Russian unreadable history feedback");
+    ctx.prefs_available = false;
+    EXPECT_TRUE(frame("##tab4") && mock.text.find("mod_economy_prefs.toml") != std::string::npos && !frame("##plan_favs"),
+                "unreadable preferences prevent plan actions");
+    ctx.history_available = ctx.prefs_available = true;
+    ctx.is_mp = ctx.is_host_sync_active = false;
+    actions.plan.item_ids = {"bucket", "missing"};
+    mock.hideChildren = true;
+    for (int tab = 0; tab <= 4; ++tab) {
+        SetEconomyActiveTab(tab);
+        EXPECT_TRUE(frame(), "balance all ImGui stacks for hidden children");
+    }
+    EXPECT_TRUE(actions.otherWrites == 0 && actions.selections == 1 && ctx.credits == 120000, "no config edits, purchases or wallet changes");
+    ResetUiState();
+    std::printf("PASS: Test 23 (catalog, plan, history, orphan goals, profile errors and ImGui stacks)\n");
+    return true;
+}
+
+bool Test24_ReplacementEstimate() {
+    using namespace dtme::ui;
+    CatalogRow item{};
+    EXPECT_TRUE(!SetCatalogPrice(item, -1) && !SetCatalogPrice(item, std::numeric_limits<double>::infinity()) &&
+                !SetCatalogPrice(item, std::numeric_limits<double>::quiet_NaN()) && !SetCatalogPrice(item, 100000001.0) &&
+                !item.is_free, "broken station quotes cannot become free entries");
+    EXPECT_TRUE(SetCatalogPrice(item, 0) && item.is_free && SetCatalogPrice(item, 100000000.0) && !item.is_free,
+                "intentional free entry and maximum configured price accepted");
+    auto old = MakeQuote("old", 150000);
+    auto newer = MakeQuote("new", 190000);
+    old.is_owned = true;
+    old.sell_refund = dtme::ledger::ComputeSellRefund(true, 200000, old.shop_price, old.unscaled_base, 80, true).refund_amount;
+    const auto swap = EstimateSwap(old, newer, 75000, 25000, true, 0);
+    EXPECT_TRUE(swap.status == SwapStatus::Quoted && swap.difference == 70000 && swap.shortfall == 20000,
+                "use co-op-capped refund, not shop difference or last paid amount");
+    EXPECT_TRUE(EstimateSwap(old, newer, 95000, 25000, true, 0).shortfall == 0, "reserve boundary");
+    EXPECT_TRUE(EstimateSwap(old, newer, 25000, 0, true, 3).status == SwapStatus::Deployed &&
+                EstimateSwap(old, newer, 25000, 0, false, 0).status == SwapStatus::Unavailable,
+                "deployed and disabled resale do not fund a quote");
+    EXPECT_TRUE(EstimateSwap(newer, old, 25000, 0, true, 0).status == SwapStatus::NotApplicable &&
+                EstimateSwap(old, old, 0, 0, true, 0).status == SwapStatus::NotApplicable,
+                "no estimates for unowned source or same item");
+    newer.shop_price = 100000;
+    const auto cheaper = EstimateSwap(old, newer, 0, 25000, true, 0);
+    EXPECT_TRUE(cheaper.difference == -20000 && cheaper.shortfall == 5000, "surplus can still leave reserve short");
+    newer.is_free = true;
+    EXPECT_TRUE(EstimateSwap(old, newer, 0, 0, true, 0).status == SwapStatus::NotApplicable, "no purchase needed");
+    newer.is_free = false;
+    old.sell_refund = 0;
+    EXPECT_TRUE(EstimateSwap(old, newer, 500000, 0, true, 0).status == SwapStatus::Unavailable, "no refund to claim");
+    old.sell_refund = 120000;
+
+    // B is owned: the panel automatically quotes selling B and buying A. No mutation callbacks installed.
+    struct Query { size_t count = 0; int calls = 0; std::string last; } q;
+    EconomyPanelContext ctx{};
+    ctx.full_data_populated = ctx.prefs_available = true;
+    ctx.credits = 100000;
+    ctx.catalog = {newer, old};
+    ctx.imgui = mock_econ_ui::MakeApi();
+    ctx.user = &q;
+    ctx.count_deployed = [](void* user, const std::string& id) {
+        auto& query = *static_cast<Query*>(user);
+        ++query.calls;
+        query.last = id;
+        return query.count;
+    };
+    ResetUiState();
+    auto& mock = mock_econ_ui::g_s;
+    mock = {};
+    mock_econ_ui::SetDisp(1920, 1080);
+    SetEconomyActiveTab(1);
+    SetEconomyPanelOpen(true);
+    mock.click = "##cm_new";
+    RenderEconomyPanelToggleAndWindow(ctx);
+    EXPECT_TRUE(q.calls == 0, "one-sided comparison does not scan deployment");
+    mock.click = "##cm_old";
+    RenderEconomyPanelToggleAndWindow(ctx);
+    EXPECT_TRUE(q.calls == 1 && q.last == "old" && mock.text.find("B -> A: surplus 20,000") != std::string::npos,
+                "reverse swap uses only the owned item");
+    ctx.prefs_available = false;
+    ctx.plan.reserve = 250000;
+    mock.text.clear();
+    RenderEconomyPanelToggleAndWindow(ctx);
+    EXPECT_TRUE(mock.text.find("Shortfall excl. reserve: 0 cr") != std::string::npos, "no false reserve claim if preferences unavailable");
+    q.count = 2;
+    mock.text.clear();
+    RenderEconomyPanelToggleAndWindow(ctx);
+    EXPECT_TRUE(q.calls == 3 && mock.text.find("return deployed units first (2)") != std::string::npos &&
+                mock.text.find("surplus") == std::string::npos, "deployment warning replaces estimate");
+    SetEconomyPanelOpen(false);
+    RenderEconomyPanelToggleAndWindow(ctx);
+    EXPECT_TRUE(q.calls == 3, "closed panel makes no deployment queries");
+    ResetUiState();
+    std::printf("PASS: Test 24 (replacement estimate, co-op cap, reserve, sale restrictions and query scope)\n");
     return true;
 }
 
@@ -3382,6 +3745,10 @@ int wmain(int argc, wchar_t** argv) {
     Test18_V12TestDriveDepositCreditAntiArbitrage();
     Test19_V121AdaptiveUiLayoutAndScaling();
     Test20_SettlementAndCatalog(argc >= 4 ? argv[3] : nullptr);
+    Test21_PlanBudget();
+    Test22_PlanPersistence();
+    Test23_PlanAndReportInteractions();
+    Test24_ReplacementEstimate();
 
     if (g_failures > 0) {
         std::fprintf(stderr, "\nTOTAL FAILURES: %d\n", g_failures);

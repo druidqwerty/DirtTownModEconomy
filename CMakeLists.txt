@@ -31,6 +31,7 @@ add_library(VERSION SHARED
     src/config.cpp
     src/ledger.cpp
     src/profile_store.cpp
+    src/shopping.cpp
     src/sync_codec.cpp
     src/aob.cpp
     src/economy_ui.cpp
@@ -64,6 +65,7 @@ add_executable(test_mod_economy
     src/config.cpp
     src/ledger.cpp
     src/profile_store.cpp
+    src/shopping.cpp
     src/sync_codec.cpp
     src/economy_ui.cpp
     src/aob.cpp
@@ -87,3 +89,26 @@ add_test(NAME economy_offline COMMAND test_mod_economy $<TARGET_FILE:VERSION>
     --skip-game-exe "${CMAKE_CURRENT_SOURCE_DIR}/config/mod_shop_prices.toml")
 set_tests_properties(economy_offline PROPERTIES ENVIRONMENT
     "TMP=${CMAKE_CURRENT_BINARY_DIR}/test-temp;TEMP=${CMAKE_CURRENT_BINARY_DIR}/test-temp")
+
+# Optional offline integration test. No download, platform backend or OS input.
+# The proxy never links ImGui; only the test uses a separate, pinned source tree.
+set(DTME_IMGUI_DIR "" CACHE PATH "Dear ImGui v1.92.9-docking sources for panel tests")
+if(DTME_IMGUI_DIR)
+    add_library(test_imgui STATIC
+        "${DTME_IMGUI_DIR}/imgui.cpp"
+        "${DTME_IMGUI_DIR}/imgui_draw.cpp"
+        "${DTME_IMGUI_DIR}/imgui_widgets.cpp"
+        "${DTME_IMGUI_DIR}/imgui_tables.cpp")
+    target_include_directories(test_imgui SYSTEM PUBLIC "${DTME_IMGUI_DIR}")
+    target_compile_definitions(test_imgui PRIVATE IMGUI_DISABLE_WIN32_DEFAULT_CLIPBOARD_FUNCTIONS
+        IMGUI_DISABLE_WIN32_DEFAULT_IME_FUNCTIONS IMGUI_DISABLE_DEFAULT_SHELL_FUNCTIONS)
+    add_executable(test_imgui_panel tests/test_imgui_panel.cpp
+        src/logger.cpp src/config.cpp src/ledger.cpp src/profile_store.cpp src/shopping.cpp src/economy_ui.cpp)
+    target_include_directories(test_imgui_panel PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_compile_definitions(test_imgui_panel PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
+    if(MSVC)
+        target_compile_options(test_imgui_panel PRIVATE /W4 /WX /utf-8)
+    endif()
+    target_link_libraries(test_imgui_panel PRIVATE test_imgui)
+    add_test(NAME economy_imgui COMMAND test_imgui_panel)
+endif()
